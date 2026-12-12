@@ -1967,14 +1967,15 @@ setInterval(() => {
   .cam { position: fixed; left: 12px; bottom: 56px; z-index: 1001; width: 340px; padding: 14px; background: var(--surface);
     border: 1px solid #333; border-radius: var(--r); font: 500 13px/1.45 var(--body); color: var(--ink); }
   .cam[hidden] { display: none; }
-  /* never taller than the window: the panel scrolls inside, with the picture pinned at its top */
+  /* never taller than the window: as a last resort the panel scrolls inside */
   .cam { max-height: calc(100vh - 68px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .cam .view { position: sticky; top: -14px; z-index: 1; }
-  .cam details.setup { margin-top: 6px; border-top: 1px solid #333; }
-  .cam details.setup > summary { padding: 8px 0 2px; font-weight: 700; color: var(--ink); cursor: pointer; list-style: none; }
-  .cam details.setup > summary::-webkit-details-marker { display: none; }
-  .cam details.setup > summary::before { content: "▸ "; color: var(--muted); }
-  .cam details.setup[open] > summary::before { content: "▾ "; }
+  /* shorter windows: picture and its controls on the left, all settings on the right, so everything shows */
+  @media (max-height: 880px) and (min-width: 820px) {
+    .cam:not(.big) { width: 700px; display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 18px; align-content: start; }
+    .cam:not(.big) > * { grid-column: 1; }
+    .cam:not(.big) > .setup { grid-column: 2; grid-row: 1 / span 6; }
+    .cam:not(.big) > .setup > label:first-child { margin-top: 0; }
+  }
   /* festival-goers never see the camera: only organizers get the panel and the feed */
   body:not(.admin) .cam-toggle, body:not(.admin) .cam, body.picking .cam-toggle, body.picking .cam { display: none !important; }
   .kiosk-feed { margin-top: 14px; padding: 0 22px; }
@@ -2019,7 +2020,7 @@ setInterval(() => {
         <div class="count num" hidden><span>0</span><small>people</small></div>
         <p class="msg">Looking for the Hikvision camera…</p>
       </div>
-      <details class="setup" open><summary>Camera settings</summary>
+      <div class="setup">
       <label>Camera <select data-k="device"><option value="hik">Hikvision (direct)</option><option value="">Laptop / USB camera</option></select></label>
       <div data-k="login">
         <label>User <input data-k="user" value="admin" autocomplete="username" spellcheck="false"></label>
@@ -2034,7 +2035,7 @@ setInterval(() => {
       <label class="chk"><input type="checkbox" data-k="count" checked> Count people and feed the map</label>
       <label class="chk"><input type="checkbox" data-k="near"> Only count people close to the camera</label>
       <label class="chk"><input type="checkbox" data-k="private"> Privacy view: boxes only, no picture</label>
-      </details>
+      </div>
       <label>Count zone <span class="zone"><span>Drag the corners on the picture</span><button type="button" data-act="zone-reset">Reset</button></span></label>
       <p class="multi" data-k="multi">Only this camera on this spot.</p>
       <div class="row"><button class="go" type="button" data-act="start">Start</button><button type="button" data-act="stop" disabled>Stop</button></div>
@@ -2347,7 +2348,7 @@ setInterval(() => {
       }
       if (counting()) { await ensureModel(); bindSpot(); }
       say('');
-      running = true; box.querySelector('details.setup').open = false; btnStop.disabled = false; countEl.hidden = !counting(); toggle.classList.add('on');
+      running = true; btnStop.disabled = false; countEl.hidden = !counting(); toggle.classList.add('on');
       draw(); loop();
     } catch (e) {
       say(e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it in the address bar and press Start again.'
@@ -2362,7 +2363,7 @@ setInterval(() => {
     hikImg.removeAttribute('src');               // closes the live stream
     if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
     unbindSpot(); raw = []; lastBoxes = [];
-    btnStart.disabled = false; btnStop.disabled = true; countEl.hidden = true; box.querySelector('details.setup').open = true; toggle.classList.remove('on');
+    btnStart.disabled = false; btnStop.disabled = true; countEl.hidden = true; toggle.classList.remove('on');
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     say('Stopped. The Live Kiosk shows 0 until the camera runs again.');
     applyCount(); render();
