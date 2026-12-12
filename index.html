@@ -2375,7 +2375,14 @@ function createOperator({request, qr}) {
   .cam h3 { margin: 0 0 10px; font: 400 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
   .cam .view { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rule); overflow: hidden; }
   .cam video { display: none; }
+  .cam canvas, .kiosk-feed canvas { object-fit: contain; }
   .cam canvas { width: 100%; height: 100%; display: block; }
+  .cam .zone-fields { margin: 8px 0 0; border: 1px solid #444; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .cam .zone-fields label { grid-template-columns: 1fr 60px; margin: 0; }
+  .cam .zone-fields input, .cam .zone-fields button { height: 44px; color: var(--ink); background: #17191c; border: 1px solid #666; }
+  .zone-fields button { grid-column: 1/-1; }
+  .cam .zone-info, .cam .zone-rate { margin: 8px 0; }
+  .cam .zone-rate { color: #ffc400; }
   .cam .count { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: rgba(0,0,0,.75); font: 400 26px/1.1 var(--display); }
   .cam .count small { font: 600 11px var(--body); color: var(--muted); margin-left: 4px; }
   .cam .msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: var(--muted); }
@@ -2418,6 +2425,17 @@ function createOperator({request, qr}) {
       <label class="chk"><input type="checkbox" data-k="near"> Only count people close to the camera</label>
       <label class="chk"><input type="checkbox" data-k="private"> Privacy view: boxes only, no picture</label>
       <div class="row"><button class="go" type="button" data-act="start">Start</button><button type="button" data-act="stop" disabled>Stop</button></div>
+      <div class="row"><button type="button" data-zone-set aria-pressed="false">Set queue zone</button>
+        <button type="button" data-zone-reset>Reset zone</button></div>
+      <fieldset class="zone-fields"><legend>Queue zone · % of frame</legend>
+        <label>Left<input data-edge="left" type="number" min="0" max="100" value="0"></label>
+        <label>Top<input data-edge="top" type="number" min="0" max="100" value="0"></label>
+        <label>Right<input data-edge="right" type="number" min="0" max="100" value="100"></label>
+        <label>Bottom<input data-edge="bottom" type="number" min="0" max="100" value="100"></label>
+        <button type="button" data-zone-apply>Apply</button>
+      </fieldset>
+      <p class="zone-info" role="status">Service runs toward the bottom of the zone.</p>
+      <p class="zone-rate num">Data unavailable</p>
       <p class="note">Counting runs in this browser. No video is saved or sent.</p>
     </section>`);
 
@@ -2663,6 +2681,7 @@ function createOperator({request, qr}) {
   }
   function invalidateCount() {
     filterVersion++;
+    queue = null; rate.textContent = 'Data unavailable';
     clearTimeout(staleTimer);
     raw = []; lastBoxes = [];
     countEl.hidden = true;
@@ -2771,12 +2790,28 @@ function createOperator({request, qr}) {
           lastVideo = video.currentTime;
         }
         const src = hik() ? detCanvas : video;
+        const detectStart = performance.now();
         const found = await model.detect(src, 50, model.minScore || MIN_SCORE);
+        const detectMs = Math.round(performance.now()-detectStart);
         if (id !== generation || filter !== filterVersion || !counting()) return;
         if (performance.now() - t0 >= 5000) throw new Error('Detection too old');
-        const fh = src.videoHeight || src.height, nearOnly = sel('near').checked;
-        lastBoxes = found.filter(d => d.class === 'person').map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh }));
-        raw.push(lastBoxes.filter(d => d.near).length); if (raw.length > SMOOTH) raw.shift();
+        const width = src.videoWidth || src.width, height = src.videoHeight || src.height;
+        const nearOnly = sel('near').checked, points = [];
+        lastBoxes = [];
+        for (const d of found) {
+          if (d.class !== 'person') continue;
+          const [x,y,w,h] = d.bbox;
+          const point = {x:(x+w/2)/width,y:(y+h)/height,near:!nearOnly || h >= NEAR*height};
+          points.push(point);
+          lastBoxes.push({...d,near:QWatchDecisions.inZone(point,zone)});
+        }
+        const now = performance.now();
+        if (queue && now - queue.lastAt >= 5000) raw = [];
+        queue = QWatchDecisions.queueStep(queue,{now,zone,points,width,height});
+        rate.textContent = 'Estimated crossings · last 60s: ' + queue.perMinute + ' · Waiting: ' + queue.waiting +
+          ' · ' + (queue.waitMinutes === null ? 'Calibrating' : 'Estimated wait: ' + queue.waitMinutes.toFixed(1) + ' min') +
+          ' · Detector: ' + detectMs + ' ms';
+        raw.push(queue.count); if (raw.length > SMOOTH) raw.shift();
         countNum.textContent = liveCount();
         liveSpot.detectedAt = performance.now();
         countEl.hidden = false;
@@ -2810,9 +2845,10 @@ function createOperator({request, qr}) {
       ctx.setLineDash(d.near ? [] : [fs / 2, fs / 3]);
       if (priv && d.near) { ctx.fillStyle = 'rgba(0,255,0,.12)'; ctx.fillRect(x, y, w, h); }
       ctx.strokeStyle = c; ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = c; ctx.fillText(d.near ? Math.round(d.score * 100) + '%' : 'too far', x + 4, y + fs + 2);
+      ctx.fillStyle = c; ctx.fillText(d.near ? Math.round(d.score * 100) + '%' : 'excluded', x + 4, y + fs + 2);
     }
     ctx.setLineDash([]);
+    drawZone(vw,vh);
     if (feed.isConnected) {          // organizer has the camera kiosk open: copy the picture there
       if (feedCanvas.width !== canvas.width || feedCanvas.height !== canvas.height) { feedCanvas.width = canvas.width; feedCanvas.height = canvas.height; }
       feedCtx.drawImage(canvas, 0, 0);
@@ -2841,8 +2877,54 @@ function createOperator({request, qr}) {
       sel('count').checked = false; say('Could not load the person detector: ' + e.message);
     }
   };
-  // click the picture to make the panel bigger or smaller
-  box.querySelector('.view').onclick = () => box.classList.toggle('big');
+  const fullZone = {left:0,top:0,right:1,bottom:1};
+  const edges = box.querySelectorAll('[data-edge]'), zoneButton = box.querySelector('[data-zone-set]');
+  const zoneInfo = box.querySelector('.zone-info'), rate = box.querySelector('.zone-rate');
+  let zone = fullZone, queue = null, corner = null;
+  function editZone(active) {
+    zoneButton.setAttribute('aria-pressed', String(active));
+    zoneButton.textContent = active ? 'Cancel selection' : 'Set queue zone';
+    corner = null;
+    zoneInfo.textContent = active ? 'Tap two opposite corners on the picture.' : 'Service runs toward the bottom of the zone.';
+  }
+  function applyZone(next) {
+    editZone(false);
+    if (!Object.values(next).every(n => Number.isFinite(n) && n >= 0 && n <= 1) ||
+        next.right-next.left < .1 - 1e-10 || next.bottom-next.top < .1 - 1e-10) {
+      zoneInfo.textContent = 'Zone unchanged. Use 0–100%, at least 10% wide and high.';
+      return;
+    }
+    zone = next;
+    for (const input of edges) input.value = Math.round(zone[input.dataset.edge]*100);
+    zoneInfo.textContent = 'Zone applied. Service boundary at 80%.';
+    if (running && liveSpot) invalidateCount();
+  }
+  zoneButton.onclick = () => editZone(zoneButton.getAttribute('aria-pressed') !== 'true');
+  box.querySelector('[data-zone-reset]').onclick = () => applyZone(fullZone);
+  box.querySelector('[data-zone-apply]').onclick = () => applyZone(Object.fromEntries(
+    Array.from(edges, el => [el.dataset.edge,el.valueAsNumber/100])));
+  box.querySelector('.view').onclick = e => {
+    if (zoneButton.getAttribute('aria-pressed') !== 'true') return box.classList.toggle('big');
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width/canvas.width, rect.height/canvas.height);
+    const normalize = (offset,outer,size) => Math.round(Math.max(0, Math.min(1, .5 + (offset-outer/2)/(size*scale)))*100)/100;
+    const x = normalize(e.clientX-rect.left,rect.width,canvas.width);
+    const y = normalize(e.clientY-rect.top,rect.height,canvas.height);
+    if (!corner) { corner = {x,y}; zoneInfo.textContent = 'Now tap the opposite corner.'; return; }
+    applyZone({left:Math.min(corner.x,x), top:Math.min(corner.y,y), right:Math.max(corner.x,x), bottom:Math.max(corner.y,y)});
+  };
+  function drawZone(w,h) {
+    const x = zone.left*w, y = zone.top*h, width = (zone.right-zone.left)*w, height = (zone.bottom-zone.top)*h;
+    const serviceY = y + .8*height, mid = x + width/2, a = Math.min(width/5,height/10,w/45);
+    ctx.save();
+    ctx.strokeStyle = '#ffc400'; ctx.lineWidth = Math.max(3, w/260);
+    ctx.strokeRect(x,y,width,height);
+    ctx.setLineDash([a,a/2]); ctx.beginPath(); ctx.moveTo(x,serviceY); ctx.lineTo(x+width,serviceY); ctx.stroke();
+    ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(mid,serviceY-2*a); ctx.lineTo(mid,serviceY+a);
+    ctx.moveTo(mid-a,serviceY); ctx.lineTo(mid,serviceY+a); ctx.lineTo(mid+a,serviceY); ctx.stroke();
+    if (corner) { ctx.beginPath(); ctx.arc(corner.x*w,corner.y*h,Math.max(3,w/100),0,Math.PI*2); ctx.stroke(); }
+    ctx.restore();
+  }
   sel('pass').addEventListener('keydown', e => { if (e.key === 'Enter' && !btnStart.disabled) start(); });
   sel('spot').onchange = () => { if (running && counting()) { invalidateCount(); bindSpot(); render(); } };
   sel('scale').onchange = applyCount;

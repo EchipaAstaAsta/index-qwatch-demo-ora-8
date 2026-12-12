@@ -14,3 +14,49 @@ test('Additional orders, not redemptions, generate margin. Break-even is not pro
   for (const bad of [{orders:''},{orders:11},{margin:-1},{margin:101},{funded:1.2},{funded:11},{staffing:1001},{staffing:NaN}])
     assert.throws(() => calc(bad), RangeError);
 });
+
+const frame = {width:1600,height:900,zone:{left:0,top:0,right:1,bottom:1}};
+const point = (y,x=.5,near=true) => ({x,y,near});
+const step = (previous,now,...points) => decisions.queueStep(previous,{...frame,now,points});
+
+test('Zone boundaries are inclusive; near filter, service row and ghosts are distinct', () => {
+  const zone = {left:.1,right:.9,top:.1,bottom:.9};
+  const initial = decisions.queueStep(null,{...frame,now:0,zone,points:[point(.1,.1),point(.9,.9),point(.2,.099),point(.5,.4,false)]});
+  assert.equal(initial.count,2); assert.equal(initial.waiting,1);
+  const gap = step(initial,2000);
+  assert.equal(gap.count,0); assert.equal(gap.tracks.length,2);
+  assert.equal(step(gap,2001).tracks.length,0);
+  assert.equal(step(initial,300,point(.1,.28)).tracks.length,3); // 18% horizontal exceeds 15% diagonal
+  assert.equal(step(initial,300,point(.3,.1)).tracks.length,2);
+});
+
+test('Only an armed forward crossing counts; jitter and a return cannot count twice', () => {
+  let s = null, now = 0;
+  for (const y of [.76,.81,.79,.87,.7,.73,.8]) s = step(s,now+=300,point(y));
+  assert.equal(s.perMinute,0);
+  const once = step(s,now+=300,point(.87));
+  assert.equal(once.perMinute,1); assert.equal(s.perMinute,0);
+  s = once;
+  for (const y of [.81,.7,.73,.8,.87]) s = step(s,now+=300,point(y));
+  assert.equal(s.perMinute,1);
+  assert.equal(step(s,now+5000,point(.7)).perMinute,0);
+  const armed = step(step(null,0,point(.7)),500,point(.73));
+  assert.equal(step(armed,2501,point(.87)).perMinute,0);
+  const tie = step(armed,1000,point(.87),point(.87));
+  assert.equal(tie.count,2); assert.equal(tie.perMinute,1);
+  assert.equal(tie.tracks[0].crossed,true);
+});
+
+test('Throughput needs a full minute and three recent crossings; exact 60s edge expires', () => {
+  for (const n of [2,3]) {
+    let s = step(null,0);
+    for (const [i,y] of [.70,.73,.80,.87].entries())
+      s = step(s,(i+1)*500,...[.2,.5,.8].slice(0,n).map(x=>point(y,x)));
+    for (let now=4000;now<60000;now+=2000) s=step(s,now,point(.25));
+    assert.equal(s.waitMinutes,null);
+    s=step(s,60000,point(.25));
+    assert.equal(s.perMinute,n); assert.equal(s.waitMinutes,n===3 ? 1/3 : null);
+    assert.equal(step(s,65000,point(.25)).waitMinutes,null);
+    assert.equal(step(s,62000).perMinute,0);
+  }
+});
