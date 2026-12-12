@@ -524,6 +524,17 @@
   .brand__name { display: grid; gap: 4px; }
   .brand__name .logo { font-size: 40px; line-height: .9; letter-spacing: .01em; }
   .brand__name span:last-child { color: var(--muted); font-size: 13px; font-weight: 600; }
+  /* "Made for Beach, Please!": each word is liquid chrome in a BP colour (one tint per shader) */
+  .entry__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+  .bp-lock { display: grid; justify-items: end; gap: 2px; }
+  .bp-lock__for { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .bp-word { display: flex; gap: .22em; font: 400 72px/1 var(--display); }
+  .lm-word { position: relative; display: inline-block; padding: .06em .04em; }
+  .lm-word > span { color: var(--c); }                 /* static fallback until WebGL draws */
+  .lm-word.lit > span { visibility: hidden; }
+  .lm-word canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  html[data-device="phone"] .bp-lock { justify-items: start; }
+  html[data-device="phone"] .bp-word { font-size: 46px; }
   html[data-device="phone"] .qmark { width: 88px; height: 88px; }
   html[data-device="phone"] .brand__name .logo { font-size: 32px; }
 
@@ -555,9 +566,18 @@
 <div id="app">
 
 <section class="entry" id="entry" aria-labelledby="entrytitle">
-  <div class="brand">
-    <div class="qmark" id="qmark" role="img" aria-label="QWATCH logo: a Q drawn as a watch"></div>
-    <div class="brand__name"><span class="logo">QWATCH</span><span>for Beach, Please!</span></div>
+  <div class="entry__top">
+    <div class="brand">
+      <div class="qmark" id="qmark" role="img" aria-label="QWATCH logo: a Q drawn as a watch"></div>
+      <div class="brand__name"><span class="logo">QWATCH</span><span>Queue maps that move the line</span></div>
+    </div>
+    <div class="bp-lock" role="img" aria-label="Made for Beach, Please!">
+      <span class="bp-lock__for" aria-hidden="true">Made for</span>
+      <div class="bp-word" aria-hidden="true">
+        <span class="lm-word" data-tint="#2BFF5A" style="--c:#2BFF5A"><span>BEACH,</span></span>
+        <span class="lm-word" data-tint="#9B3DFF" style="--c:#9B3DFF"><span>PLEASE!</span></span>
+      </div>
+    </div>
   </div>
   <div class="entry__main">
     <h1 id="entrytitle">Know the line before you join&nbsp;it</h1>
@@ -2364,28 +2384,47 @@ setInterval(() => {
 })();
 </script>
 <script type="module">
-/* QWATCH logo as liquid metal: @paper-design/shaders 0.0.84 (Apache-2.0, by Paper), vendored in
-   vendor/paper-shaders, no React. Same setup as their React <LiquidMetal>: the mark's alpha is pre-processed
-   into an edge map, then drawn by ShaderMount. If WebGL or processing fails, the static SVG stays. */
+/* Liquid-metal brand on the start screen: @paper-design/shaders 0.0.84 (Apache-2.0, by Paper), vendored in
+   vendor/paper-shaders, no React. Same setup as their React <LiquidMetal>: the shape's alpha is pre-processed
+   into an edge map, then drawn by ShaderMount. If WebGL or processing fails, the static version stays.
+   - QWATCH mark (brand/qwatch-mark.svg), lime tint
+   - "BEACH, PLEASE!" wordmark: each word drawn in Anton on a transparent canvas (an SVG used as an image can't
+     load web fonts), green and purple tint, the Beach, Please! colours */
 import { ShaderMount, liquidMetalFragmentShader, toProcessedLiquidMetal, getShaderColorFromString,
          ShaderFitOptions, LiquidMetalShapes, defaultObjectSizing } from './vendor/paper-shaders/index.js';
-const box = document.getElementById('qmark');
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-try {
-  const { pngBlob } = await toProcessedLiquidMetal('brand/qwatch-mark.svg');
+const still = matchMedia('(prefers-reduced-motion: reduce)'), mounts = [];
+async function liquid(box, src, tint, scale, look = {}) {
+  const { pngBlob } = await toProcessedLiquidMetal(src);
   const img = new Image(); img.src = URL.createObjectURL(pngBlob); await img.decode();
   const z = defaultObjectSizing;
-  const mount = new ShaderMount(box, liquidMetalFragmentShader, {
+  mounts.push(new ShaderMount(box, liquidMetalFragmentShader, {
     u_colorBack: getShaderColorFromString('#00000000'),   // transparent: the page shows through
-    u_colorTint: getShaderColorFromString('#B6FF00'),     // festival lime burned into the chrome
+    u_colorTint: getShaderColorFromString(tint),
     u_image: img, u_isImage: true, u_shape: LiquidMetalShapes.none,
-    u_repetition: 2, u_softness: .1, u_shiftRed: .3, u_shiftBlue: .3, u_distortion: .07, u_contour: .4, u_angle: 70,
-    u_fit: ShaderFitOptions.contain, u_scale: .8, u_rotation: z.rotation, u_offsetX: z.offsetX, u_offsetY: z.offsetY,
+    u_repetition: 2, u_softness: .1, u_shiftRed: .3, u_shiftBlue: .3, u_distortion: .07, u_contour: .4, u_angle: 70, ...look,
+    u_fit: ShaderFitOptions.contain, u_scale: scale, u_rotation: z.rotation, u_offsetX: z.offsetX, u_offsetY: z.offsetY,
     u_originX: z.originX, u_originY: z.originY, u_worldWidth: z.worldWidth, u_worldHeight: z.worldHeight,
-  }, undefined, still.matches ? 0 : 1, 0, 2, undefined, ['u_image']);
+  }, undefined, still.matches ? 0 : 1, 0, 2, undefined, ['u_image']));
   box.classList.add('lit');
-  still.addEventListener('change', () => mount.setSpeed(still.matches ? 0 : 1));
-} catch (e) { console.warn('QWATCH logo: showing the static mark', e); }
+}
+// a word as a white-on-transparent PNG, cropped tight to the letters
+async function wordImage(text) {
+  await document.fonts.load('400 240px Anton');
+  const c = document.createElement('canvas'), g = c.getContext('2d'), font = '400 240px Anton, Impact, sans-serif';
+  g.font = font; const m = g.measureText(text), pad = 12;
+  c.width = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + pad * 2;
+  c.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + pad * 2;
+  g.font = font; g.fillStyle = '#fff'; g.fillText(text, pad + m.actualBoundingBoxLeft, pad + m.actualBoundingBoxAscent);
+  return URL.createObjectURL(await new Promise(r => c.toBlob(r, 'image/png')));
+}
+liquid(document.getElementById('qmark'), 'brand/qwatch-mark.svg', '#B6FF00', .8)
+  .catch(e => console.warn('QWATCH logo: showing the static mark', e));
+for (const box of document.querySelectorAll('.lm-word'))
+  // text: fewer, softer stripes so thin letter strokes stay readable
+  wordImage(box.textContent.trim()).then(src => liquid(box, src, box.dataset.tint, 1,
+    { u_repetition: 1.5, u_softness: .3, u_contour: .25, u_distortion: .05, u_shiftRed: .2, u_shiftBlue: .2 }))
+    .catch(e => console.warn('Beach, Please! wordmark: showing the static text', e));
+still.addEventListener('change', () => mounts.forEach(m => m.setSpeed(still.matches ? 0 : 1)));
 </script>
 </body>
 </html>
