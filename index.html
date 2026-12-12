@@ -1993,8 +1993,9 @@ setInterval(() => {
   .cam .row button:disabled { opacity: .4; cursor: default; }
   .cam .row .go { background: var(--green); color: #000; border-color: var(--green); }
   .cam .note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); }
-  .cam .zone { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .cam .zone input { width: 100%; accent-color: var(--green); }
+  .cam .zone { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .cam .zone button { height: 26px; padding: 0 10px; background: #000; color: var(--ink); border: 1px solid #333; border-radius: var(--r); font: 700 12px var(--body); cursor: pointer; }
+  .cam .view.drag-corner { cursor: grab; } .cam .view.drag-move { cursor: move; } .cam .view.dragging { cursor: grabbing; }
   .cam .multi { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
   .pin.cam-live::after { content: "LIVE"; position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 0 4px;
     background: var(--red); color: #fff; font: 800 9px/14px var(--body); letter-spacing: .06em; border-radius: 2px; }`;
@@ -2018,8 +2019,7 @@ setInterval(() => {
       </div>
       <label>Feeds spot <select data-k="spot"></select></label>
       <label>Camera code <input data-k="code" maxlength="6" spellcheck="false" autocomplete="off"></label>
-      <label>Count zone <span class="zone"><input type="range" data-k="z0" min="0" max="100" step="5" aria-label="Count zone starts at, percent of the picture width">
-        <input type="range" data-k="z1" min="0" max="100" step="5" aria-label="Count zone ends at, percent of the picture width"></span></label>
+      <label>Count zone <span class="zone"><span>Drag the corners on the picture</span><button type="button" data-act="zone-reset">Reset</button></span></label>
       <p class="multi" data-k="multi">Only this camera on this spot.</p>
       <label>Demo scale <select data-k="scale">
         <option value="1" selected>×1 (real count)</option><option value="3">×3 each person</option>
@@ -2046,11 +2046,22 @@ setInterval(() => {
   const store = (k, v) => { try { v === undefined ? (v = localStorage.getItem('qw.' + k)) : localStorage.setItem('qw.' + k, v); } catch (_) {} return v; };
   const cleanCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   sel('code').value = cleanCode(store('camcode')) || 'CAM' + 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)];
-  sel('z0').value = store('z0') ?? 0; sel('z1').value = store('z1') ?? 100;
   const camCode = () => sel('code').value || 'CAM';
-  const zone = () => { const a = +sel('z0').value / 100, b = +sel('z1').value / 100; return a <= b ? [a, b] : [b, a]; };
+  // Count zone: 4 corners as fractions of the picture (0..1), clockwise from top left. The organizer drags the
+  // corners, or the whole shape, on the picture. A CCTV camera sees more than the line: only feet inside count.
+  const FULL = [[.02, .02], [.98, .02], [.98, .98], [.02, .98]];
+  let zonePts = (() => { try { const z = JSON.parse(store('zone')); if (Array.isArray(z) && z.length === 4) return z; } catch (_) {} return FULL.map(p => [...p]); })();
+  const saveZone = () => { store('zone', JSON.stringify(zonePts.map(p => p.map(v => Math.round(v * 1000) / 1000)))); zoneNote(); };
+  const inside = (x, y) => {                         // point in polygon, ray casting
+    let r = false;
+    for (let i = 0, j = 3; i < 4; j = i++) {
+      const [xi, yi] = zonePts[i], [xj, yj] = zonePts[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
+    }
+    return r;
+  };
   sel('code').onchange = () => { sel('code').value = cleanCode(sel('code').value) || 'CAM'; store('camcode', sel('code').value); tracks = []; };
-  sel('z0').oninput = sel('z1').oninput = () => { store('z0', sel('z0').value); store('z1', sel('z1').value); zoneNote(); };
+  box.querySelector('[data-act="zone-reset"]').onclick = () => { zonePts = FULL.map(p => [...p]); saveZone(); };
   store('camcode', sel('code').value);
 
   // Person IDs: match each new box to last detection's boxes by overlap (or nearby centre), so the same person
@@ -2102,8 +2113,9 @@ setInterval(() => {
   }
   // the zone in words, next to the other cameras on the spot
   function zoneNote() {
-    const [a, b] = zone(), t = sel('multi').textContent.replace(/^Counts .*? of the picture\. /, '');
-    sel('multi').textContent = `Counts ${Math.round(a * 100)}–${Math.round(b * 100)}% of the picture. ` + t;
+    const full = zonePts.every((p, i) => p[0] === FULL[i][0] && p[1] === FULL[i][1]);
+    const t = sel('multi').textContent.replace(/^Counts [^.]*\. /, '');
+    sel('multi').textContent = (full ? 'Counts the whole picture. ' : 'Counts only inside the green shape. ') + t;
   }
   zoneNote();
   const othersSum = () => Object.values(others).reduce((a, b) => a + b, 0);
@@ -2394,12 +2406,10 @@ setInterval(() => {
         // a person counts as "in line" only if they are close to the camera (tall box),
         // so people walking around in the background are not counted
         const fh = src.videoHeight || src.height, nearOnly = sel('near').checked;
-        const fw = src.videoWidth || src.width, [z0, z1] = zone();
-        // a person belongs to this camera's zone if their feet (bottom centre of the box) stand in it
-        lastBoxes = track(found.filter(d => d.class === 'person')).map(d => {
-          const fx = (d.bbox[0] + d.bbox[2] / 2) / fw;
-          return { ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh, inZone: fx >= z0 && fx <= z1 };
-        });
+        const fw = src.videoWidth || src.width;
+        // a person counts only if their feet (bottom centre of the box) stand inside the count zone
+        lastBoxes = track(found.filter(d => d.class === 'person')).map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh,
+          inZone: inside((d.bbox[0] + d.bbox[2] / 2) / fw, Math.min(1, (d.bbox[1] + d.bbox[3]) / fh)) }));
         console.debug(`detect: ${lastBoxes.length} people, ${lastBoxes.filter(d => d.near).length} close`,
           lastBoxes.map(d => `${Math.round(d.score * 100)}% h=${Math.round(d.bbox[3])}`).join(', '));
         raw.push(lastBoxes.filter(d => d.near && d.inZone).length); if (raw.length > SMOOTH) raw.shift();
@@ -2427,13 +2437,14 @@ setInterval(() => {
     if (priv) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); } else ctx.drawImage(frame, 0, 0, vw, vh);
     const fs = Math.round(vw / 40);
     ctx.lineWidth = Math.max(2, vw / 320); ctx.font = `700 ${fs}px Montserrat, sans-serif`;
-    // outside this camera's count zone: shaded, another camera counts the people there
-    const [z0, z1] = zone();
-    ctx.fillStyle = 'rgba(0,0,0,.55)';
-    if (z0 > 0) ctx.fillRect(0, 0, z0 * vw, vh);
-    if (z1 < 1) ctx.fillRect(z1 * vw, 0, (1 - z1) * vw, vh);
-    ctx.strokeStyle = '#00FF00'; ctx.setLineDash([fs / 2, fs / 3]);
-    for (const z of [z0, z1]) if (z > 0 && z < 1) { ctx.beginPath(); ctx.moveTo(z * vw, 0); ctx.lineTo(z * vw, vh); ctx.stroke(); }
+    // outside the count zone: shaded, nobody there is counted; the zone has a green outline and corner handles
+    ctx.beginPath(); ctx.rect(0, 0, vw, vh);
+    zonePts.forEach(([x, y], i) => i ? ctx.lineTo(x * vw, y * vh) : ctx.moveTo(x * vw, y * vh)); ctx.closePath();
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill('evenodd');
+    ctx.beginPath(); zonePts.forEach(([x, y], i) => i ? ctx.lineTo(x * vw, y * vh) : ctx.moveTo(x * vw, y * vh)); ctx.closePath();
+    ctx.strokeStyle = '#00FF00'; ctx.setLineDash([fs / 2, fs / 3]); ctx.stroke(); ctx.setLineDash([]);
+    const hs = Math.max(10, vw / 45);
+    for (const [x, y] of zonePts) { ctx.fillStyle = '#00FF00'; ctx.fillRect(x * vw - hs / 2, y * vh - hs / 2, hs, hs); ctx.strokeStyle = '#000'; ctx.strokeRect(x * vw - hs / 2, y * vh - hs / 2, hs, hs); }
     // green = counted, with the person's ID; grey dashed = seen but too far away or in another camera's zone
     for (const d of lastBoxes) {
       const counted = d.near && d.inZone, [x, y, w, h] = d.bbox, c = counted ? '#00FF00' : 'rgba(200,200,200,.6)';
@@ -2471,8 +2482,39 @@ setInterval(() => {
       unbindSpot(); raw = []; lastBoxes = []; countEl.hidden = true; render();
     }
   };
-  // click the picture to make the panel bigger or smaller
-  box.querySelector('.view').onclick = () => box.classList.toggle('big');
+  // On the picture: drag a corner to reshape the count zone, drag inside it to move it; a plain click (no drag)
+  // still makes the panel bigger or smaller.
+  const view = box.querySelector('.view');
+  let drag = null;
+  const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r]; };
+  const hit = e => {
+    const [x, y, r] = at(e), tol = 14;              // corner grab radius, CSS pixels
+    const c = zonePts.findIndex(([px, py]) => Math.hypot((px - x) * r.width, (py - y) * r.height) < tol);
+    return c >= 0 ? { corner: c } : inside(x, y) ? { move: true } : null;
+  };
+  const clamp = v => Math.min(1, Math.max(0, v));
+  view.addEventListener('pointerdown', e => {
+    if (!running) return;
+    const h = hit(e); if (!h) return;
+    const [x, y] = at(e);
+    drag = { ...h, x, y, start: zonePts.map(p => [...p]), moved: false };
+    try { view.setPointerCapture(e.pointerId); } catch (_) {}
+    view.classList.remove('drag-corner', 'drag-move'); view.classList.add('dragging');
+  });
+  view.addEventListener('pointermove', e => {
+    if (!drag) { const h = running && hit(e); view.classList.toggle('drag-corner', h?.corner !== undefined); view.classList.toggle('drag-move', !!h?.move); return; }
+    const [x, y] = at(e), dx = x - drag.x, dy = y - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > .005) drag.moved = true;
+    if (drag.corner !== undefined) zonePts[drag.corner] = [clamp(drag.start[drag.corner][0] + dx), clamp(drag.start[drag.corner][1] + dy)];
+    else {                                           // move the whole shape, kept inside the picture
+      const xs = drag.start.map(p => p[0]), ys = drag.start.map(p => p[1]);
+      const mx = Math.min(Math.max(dx, -Math.min(...xs)), 1 - Math.max(...xs)), my = Math.min(Math.max(dy, -Math.min(...ys)), 1 - Math.max(...ys));
+      zonePts = drag.start.map(([px, py]) => [px + mx, py + my]);
+    }
+  });
+  const endDrag = () => { if (!drag) return; if (drag.moved) { saveZone(); view.dataset.dragged = '1'; } drag = null; view.classList.remove('dragging'); };
+  view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag);
+  view.onclick = () => { if (view.dataset.dragged) { delete view.dataset.dragged; return; } box.classList.toggle('big'); };
   sel('pass').addEventListener('keydown', e => { if (e.key === 'Enter' && !btnStart.disabled) start(); });
   sel('spot').onchange = () => { if (running) { bindSpot(); applyCount(); render(); } };
   sel('scale').onchange = applyCount;
