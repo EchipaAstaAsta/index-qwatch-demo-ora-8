@@ -273,8 +273,24 @@ async function pump() {
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const readBody = req => new Promise(ok => { let b = ''; req.on('data', c => { b += c; if (b.length > 4096) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b)); } catch (_) { ok({}); } }); });
 
+// Multi-camera counts: each camera's browser posts its own count for the spot it feeds, and reads back the
+// counts of the other cameras on that spot. Each camera counts only its own zone, so the sum is not doubled.
+const counts = {};            // spot -> camera code -> { n, t }
+function postCount(u) {
+  const cam = String(u.cam || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), spot = Number(u.spot), n = Number(u.n);
+  if (cam && Number.isInteger(spot) && spot >= 0 && spot < 100 && Number.isFinite(n) && n >= 0 && n <= 1000)
+    (counts[spot] ||= {})[cam] = { n: Math.round(n), t: Date.now() };
+  const old = Date.now() - 60000;
+  for (const s in counts) for (const c in counts[s]) if (counts[s][c].t < old) delete counts[s][c];
+  return counts;
+}
+
 http.createServer(async (req, res) => {
   const p = decodeURIComponent(req.url.split('?')[0]);
+  if (p === '/counts') {
+    if (PUBLIC_DEMO) return json(res, 403, { error: 'Camera features are disabled in the public demo.' });
+    return json(res, 200, req.method === 'POST' ? postCount(await readBody(req)) : counts);
+  }
   if (PUBLIC_DEMO && ['/cam/login', '/cam/forget', '/cam.jpg', '/cam.mjpg'].includes(p)) {
     return json(res, 403, { error: 'Camera features are disabled in the public demo.' });
   }

@@ -1949,6 +1949,13 @@ setInterval(() => {
   self.QW_IOU = 0.6;
   const SMOOTH = 3;           // median of the last N counts, so one missed frame doesn't jump the pin
   const NEAR = 0.4;           // "close to the camera": person box at least 40% of the frame height
+  // Several cameras on one line: every camera has its own code, every person it sees gets an ID made of that code
+  // and a track number (A-07), and every camera counts only the people whose feet stand in its own count zone.
+  // Zones of different cameras must not overlap on the ground, so nobody is counted twice. The server adds up the
+  // counts of all cameras that feed the same spot (/counts).
+  const TRACK_IOU = 0.25;     // a box overlapping last frame's box this much is the same person
+  const TRACK_KEEP = 4;       // a person missed for this many detections (about 3 s) loses their ID
+  const SHARE_MS = 10000;     // another camera's count older than this is ignored (camera stopped)
 
   const css = `
   .cam-toggle { position: fixed; left: 12px; bottom: 12px; z-index: 1001; display: flex; align-items: center; gap: 8px;
@@ -1986,6 +1993,9 @@ setInterval(() => {
   .cam .row button:disabled { opacity: .4; cursor: default; }
   .cam .row .go { background: var(--green); color: #000; border-color: var(--green); }
   .cam .note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); }
+  .cam .zone { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cam .zone input { width: 100%; accent-color: var(--green); }
+  .cam .multi { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
   .pin.cam-live::after { content: "LIVE"; position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 0 4px;
     background: var(--red); color: #fff; font: 800 9px/14px var(--body); letter-spacing: .06em; border-radius: 2px; }`;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
@@ -2007,6 +2017,10 @@ setInterval(() => {
         <label class="chk"><input type="checkbox" data-k="remember" checked> Remember the login on this computer</label>
       </div>
       <label>Feeds spot <select data-k="spot"></select></label>
+      <label>Camera code <input data-k="code" maxlength="6" spellcheck="false" autocomplete="off"></label>
+      <label>Count zone <span class="zone"><input type="range" data-k="z0" min="0" max="100" step="5" aria-label="Count zone starts at, percent of the picture width">
+        <input type="range" data-k="z1" min="0" max="100" step="5" aria-label="Count zone ends at, percent of the picture width"></span></label>
+      <p class="multi" data-k="multi">Only this camera on this spot.</p>
       <label>Demo scale <select data-k="scale">
         <option value="1" selected>×1 (real count)</option><option value="3">×3 each person</option>
         <option value="5">×5 each person</option><option value="10">×10 each person</option></select></label>
@@ -2027,6 +2041,72 @@ setInterval(() => {
   sel('spot').value = String(Math.max(0, SPOTS.findIndex(s => s.cam)));
 
   toggle.onclick = () => { box.hidden = !box.hidden; toggle.setAttribute('aria-expanded', !box.hidden); };
+
+  // camera code and count zone are kept per computer: every camera keeps its own
+  const store = (k, v) => { try { v === undefined ? (v = localStorage.getItem('qw.' + k)) : localStorage.setItem('qw.' + k, v); } catch (_) {} return v; };
+  const cleanCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  sel('code').value = cleanCode(store('camcode')) || 'CAM' + 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)];
+  sel('z0').value = store('z0') ?? 0; sel('z1').value = store('z1') ?? 100;
+  const camCode = () => sel('code').value || 'CAM';
+  const zone = () => { const a = +sel('z0').value / 100, b = +sel('z1').value / 100; return a <= b ? [a, b] : [b, a]; };
+  sel('code').onchange = () => { sel('code').value = cleanCode(sel('code').value) || 'CAM'; store('camcode', sel('code').value); tracks = []; };
+  sel('z0').oninput = sel('z1').oninput = () => { store('z0', sel('z0').value); store('z1', sel('z1').value); zoneNote(); };
+  store('camcode', sel('code').value);
+
+  // Person IDs: match each new box to last detection's boxes by overlap (or nearby centre), so the same person
+  // keeps the same number while they stand in line. New people get the next number.
+  let tracks = [], nextId = 1;
+  const iou = (a, b) => {
+    const x = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
+    const y = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+    const i = x * y; return i / (a[2] * a[3] + b[2] * b[3] - i || 1);
+  };
+  function track(dets) {
+    const free = new Set(tracks), out = [];
+    for (const d of [...dets].sort((a, b) => b.score - a.score)) {
+      let best = null, bestScore = 0;
+      for (const t of free) {
+        const o = iou(d.bbox, t.bbox);
+        const dx = (d.bbox[0] + d.bbox[2] / 2) - (t.bbox[0] + t.bbox[2] / 2), dy = (d.bbox[1] + d.bbox[3] / 2) - (t.bbox[1] + t.bbox[3] / 2);
+        const near = Math.hypot(dx, dy) < .5 * Math.max(d.bbox[2], d.bbox[3]);
+        const sc = o >= TRACK_IOU ? 1 + o : near ? .5 : 0;
+        if (sc > bestScore) { best = t; bestScore = sc; }
+      }
+      if (best) free.delete(best);
+      const t = best || { id: nextId++ };
+      if (nextId > 999) nextId = 1;
+      t.bbox = d.bbox; t.miss = 0; d.id = t.id; out.push(t);
+    }
+    for (const t of free) if (++t.miss < TRACK_KEEP) out.push(t);
+    tracks = out;
+    return dets;
+  }
+  const pid = d => `${camCode()}-${String(d.id).padStart(2, '0')}`;
+
+  // counts from the other cameras on the same spot, shared through the server
+  let others = {};            // code -> count, for the spot this camera feeds
+  async function share(n) {
+    try {
+      const r = await fetch('counts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cam: camCode(), spot: +sel('spot').value, n }) });
+      if (!r.ok) return;
+      const all = (await r.json())[sel('spot').value] || {}, now = Date.now();
+      others = {};
+      for (const [c, v] of Object.entries(all)) if (c !== camCode() && now - v.t < SHARE_MS) others[c] = v.n;
+    } catch (_) { others = {}; }
+    const list = Object.entries(others);
+    sel('multi').textContent = list.length
+      ? `Also on this spot: ${list.map(([c, n]) => `${c} (${n})`).join(', ')}. Their zones must not overlap this one.`
+      : 'Only this camera on this spot.';
+    zoneNote();
+  }
+  // the zone in words, next to the other cameras on the spot
+  function zoneNote() {
+    const [a, b] = zone(), t = sel('multi').textContent.replace(/^Counts .*? of the picture\. /, '');
+    sel('multi').textContent = `Counts ${Math.round(a * 100)}–${Math.round(b * 100)}% of the picture. ` + t;
+  }
+  zoneNote();
+  const othersSum = () => Object.values(others).reduce((a, b) => a + b, 0);
 
   let stream = null, model = null, running = false, timer = 0, raw = [], liveSpot = null, lastBoxes = [];
   let frame = null;            // what is drawn and detected: the <video> or the last Hikvision ImageBitmap
@@ -2257,7 +2337,7 @@ setInterval(() => {
     let changed = false;
     for (const s of SPOTS) {
       if (s !== liveSpot && !s.cam) continue;
-      const n = s === liveSpot ? liveCount() * +sel('scale').value : 0;
+      const n = s === liveSpot ? (liveCount() + othersSum()) * +sel('scale').value : 0;
       if (s.people !== n) changed = true;
       s.people = s.base = n;
       if (s.avg0) s.avg = s.avg0;
@@ -2314,10 +2394,16 @@ setInterval(() => {
         // a person counts as "in line" only if they are close to the camera (tall box),
         // so people walking around in the background are not counted
         const fh = src.videoHeight || src.height, nearOnly = sel('near').checked;
-        lastBoxes = found.filter(d => d.class === 'person').map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh }));
+        const fw = src.videoWidth || src.width, [z0, z1] = zone();
+        // a person belongs to this camera's zone if their feet (bottom centre of the box) stand in it
+        lastBoxes = track(found.filter(d => d.class === 'person')).map(d => {
+          const fx = (d.bbox[0] + d.bbox[2] / 2) / fw;
+          return { ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh, inZone: fx >= z0 && fx <= z1 };
+        });
         console.debug(`detect: ${lastBoxes.length} people, ${lastBoxes.filter(d => d.near).length} close`,
           lastBoxes.map(d => `${Math.round(d.score * 100)}% h=${Math.round(d.bbox[3])}`).join(', '));
-        raw.push(lastBoxes.filter(d => d.near).length); if (raw.length > SMOOTH) raw.shift();
+        raw.push(lastBoxes.filter(d => d.near && d.inZone).length); if (raw.length > SMOOTH) raw.shift();
+        share(liveCount());
         countNum.textContent = liveCount();
         applyCount();
       } else lastBoxes = [];
@@ -2341,13 +2427,24 @@ setInterval(() => {
     if (priv) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); } else ctx.drawImage(frame, 0, 0, vw, vh);
     const fs = Math.round(vw / 40);
     ctx.lineWidth = Math.max(2, vw / 320); ctx.font = `700 ${fs}px Montserrat, sans-serif`;
-    // green = counted (close to the camera), grey dashed = seen but too far away to be in line
+    // outside this camera's count zone: shaded, another camera counts the people there
+    const [z0, z1] = zone();
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    if (z0 > 0) ctx.fillRect(0, 0, z0 * vw, vh);
+    if (z1 < 1) ctx.fillRect(z1 * vw, 0, (1 - z1) * vw, vh);
+    ctx.strokeStyle = '#00FF00'; ctx.setLineDash([fs / 2, fs / 3]);
+    for (const z of [z0, z1]) if (z > 0 && z < 1) { ctx.beginPath(); ctx.moveTo(z * vw, 0); ctx.lineTo(z * vw, vh); ctx.stroke(); }
+    // green = counted, with the person's ID; grey dashed = seen but too far away or in another camera's zone
     for (const d of lastBoxes) {
-      const [x, y, w, h] = d.bbox, c = d.near ? '#00FF00' : 'rgba(200,200,200,.6)';
-      ctx.setLineDash(d.near ? [] : [fs / 2, fs / 3]);
-      if (priv && d.near) { ctx.fillStyle = 'rgba(0,255,0,.12)'; ctx.fillRect(x, y, w, h); }
+      const counted = d.near && d.inZone, [x, y, w, h] = d.bbox, c = counted ? '#00FF00' : 'rgba(200,200,200,.6)';
+      ctx.setLineDash(counted ? [] : [fs / 2, fs / 3]);
+      if (priv && counted) { ctx.fillStyle = 'rgba(0,255,0,.12)'; ctx.fillRect(x, y, w, h); }
       ctx.strokeStyle = c; ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = c; ctx.fillText(d.near ? Math.round(d.score * 100) + '%' : 'too far', x + 4, y + fs + 2);
+      const label = !d.inZone ? 'other zone' : !d.near ? 'too far' : pid(d);
+      const tw = ctx.measureText(label).width + 8;
+      if (counted) { ctx.fillStyle = '#00FF00'; ctx.fillRect(x, y, tw, fs + 8); ctx.fillStyle = '#000'; }
+      else ctx.fillStyle = c;
+      ctx.fillText(label, x + 4, y + fs + 2);
     }
     ctx.setLineDash([]);
     if (feed.isConnected) {          // organizer has the camera kiosk open: copy the picture there
