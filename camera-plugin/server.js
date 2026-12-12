@@ -29,6 +29,7 @@ const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');                       // the app folder
 const PORT = +process.env.PORT || 8080;
+const PUBLIC_DEMO = process.env.QWATCH_PUBLIC_DEMO === '1';
 const CONFIG = process.env.CAM_CONFIG || path.join(ROOT, 'camera.config.json');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
                 '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
@@ -274,7 +275,11 @@ const readBody = req => new Promise(ok => { let b = ''; req.on('data', c => { b 
 
 http.createServer(async (req, res) => {
   const p = decodeURIComponent(req.url.split('?')[0]);
+  if (PUBLIC_DEMO && ['/cam/login', '/cam/forget', '/cam.jpg', '/cam.mjpg'].includes(p)) {
+    return json(res, 403, { error: 'Camera features are disabled in the public demo.' });
+  }
   if (p === '/cam/status') {
+    if (PUBLIC_DEMO) return json(res, 200, { disabled: true, ip: null, loggedIn: false, saved: false, video: 'disabled' });
     if (!cam.ip || req.url.includes('rescan')) await findCamera();
     if (!cam.channel && autoLogging) await autoLogging;
     return json(res, 200, { ip: cam.ip, model: cam.model, loggedIn: !!cam.channel, saved: cam.saved, error: cam.error,
@@ -311,5 +316,6 @@ http.createServer(async (req, res) => {
   process.exit(1);
 }).listen(PORT, '0.0.0.0', async () => {
   console.log(`Queue Watch: http://localhost:${PORT}   (Ctrl+C to stop)`);
-  if (!(await autoLogin())) await findCamera();
+  if (PUBLIC_DEMO) console.log('Public demo mode: camera controls and network discovery are disabled.');
+  else if (!(await autoLogin())) await findCamera();
 });

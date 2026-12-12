@@ -89,6 +89,8 @@ Hikvision camera --(Ethernet, ISAPI snapshot + Digest auth)--> camera-plugin/ser
 | `GET /cam.jpg` | one fresh JPEG frame (409 not logged in, 502 camera error) |
 
 Optional environment variables: `PORT`, `CAM_IP`, `CAM_USER`, `CAM_PASS`, `CAM_CONFIG`.
+For a public demo deployment, set `QWATCH_PUBLIC_DEMO=1` to disable camera
+login, saved-login removal, image/stream endpoints, and network discovery.
 
 ## Coding further
 
