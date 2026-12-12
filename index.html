@@ -10,40 +10,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand/qwatch.css">
 <style>
-  :root {
-    --bg: #000;
-    --surface: #0C0C0C;
-    --rule: #222;
-    --ink: #F2F2F2;
-    --muted: #8C8C8C;
-    --green: #00FF00;
-    --amber: #FFC400;
-    --red: #FF3B3B;
-    --r: 4px;
-    --display: "Anton", Impact, "Arial Narrow", sans-serif;
-    --body: "Montserrat", system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
-  #app { --pad: clamp(16px, calc(var(--aw, 1vw) * 4), 48px); position: relative; overflow: auto; transform: translateZ(0); transform-origin: 0 0; background: var(--bg); }
-  html.framed body { background: #161616; }
-  html.framed #app { position: absolute; outline: 1px solid #3A3A3A; border-radius: 18px; scrollbar-width: none; }
-  html.framed[data-device="desktop"] #app { border-radius: 8px; }
-  body { background: var(--bg); color: var(--ink); font: 500 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
-  a { color: inherit; text-decoration: none; }
-  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-  .num { font-variant-numeric: tabular-nums; }
-
-  /* buttons: one shape, two weights */
-  .btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: var(--r); font-weight: 700; font-size: 15px; }
-  .btn--primary { background: var(--green); color: #000; }
-  .btn--primary:hover { background: #5CFF5C; }
-  .btn--line { box-shadow: inset 0 0 0 2px var(--ink); }
-  .btn--line:hover { box-shadow: inset 0 0 0 2px var(--green); color: var(--green); }
-  .btn--s { height: 36px; padding: 0 14px; font-size: 14px; }
-  .btn svg { width: 18px; height: 18px; }
+  #app { --pad: clamp(16px, 4vw, 48px); position: relative; overflow: auto; background: var(--bg); }
 
   /* ---------- home ---------- */
   .nav { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 28px; height: 72px; padding: 0 var(--pad); border-bottom: 1px solid rgba(255,255,255,.1); }
@@ -86,7 +56,7 @@
   }
   html[data-device="phone"] .hero { align-items: center; padding: 24px 18px 44px; }
   html[data-device="phone"] .hero-content { align-items: center; gap: 22px; width: 100%; }
-  html[data-device="phone"] .hero .headline { font-size: calc(var(--aw, 1vw) * 13.6); line-height: .88; letter-spacing: -.015em; text-align: center; }
+  html[data-device="phone"] .hero .headline { font-size: min(76px, 13.6vw); line-height: .88; letter-spacing: -.015em; text-align: center; }
   @media (prefers-reduced-motion: reduce) {
     .headline-line { clip-path: none; animation: none; }
     .map-btn { opacity: 1; animation: none; }
@@ -95,8 +65,6 @@
   /* ---------- map ---------- */
   .mapview { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
   .mapview[hidden] { display: none; }
-  .maphead { display: flex; align-items: center; gap: 20px; height: 64px; padding: 0 var(--pad); border-bottom: 1px solid var(--rule); }
-  .maphead h2 { font: 400 28px/1 var(--display); text-transform: uppercase; margin: 0; }
   .demo-badge { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
   .maphead .updated { color: var(--muted); font-size: 13px; }
   .key { display: flex; gap: 16px; margin-left: auto; font-size: 13px; color: var(--muted); }
@@ -163,9 +131,9 @@
   html[data-device="phone"] body:not(.admin) .panel:not(.open) { transform: translateY(calc(100% - 172px)); }
   html[data-device="phone"] body:not(.admin) .panel:not(.open) .close { visibility: hidden; }
   html[data-device="phone"] .close { display: inline-flex; }
-  html[data-device="phone"] .maphead { gap: 12px; }
+  html[data-device="phone"] .maphead { gap: 8px; }
   html[data-device="phone"] .maphead .btn { white-space: nowrap; }
-  html[data-device="phone"] .maphead .updated, html[data-device="phone"] body.admin .maphead h2 { display: none; }
+  html[data-device="phone"] .maphead .updated { display: none; }
   html[data-device="phone"] .alerts { margin-left: auto; white-space: nowrap; }
   html[data-device="phone"] .wait b { font-size: 72px; }
 
@@ -260,7 +228,26 @@
     --sys: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   }
   body.admin .mapview { font: 400 14px/1.5 var(--sys); letter-spacing: -.005em; background: var(--bg); }
-  body.admin .maphead { height: 56px; gap: 16px; border-color: var(--rule); }
+  body.admin .maphead { gap: 8px 12px; border-color: var(--rule); }
+  body.admin .maphead :is(.btn, button), .switch-view, .game__pick select, .gps select { min-height: 44px; }
+  .roles + .steps { margin-top: 32px; }
+  @media (max-width: 899px) {
+    body.admin .viewtabs { order: 2; }
+    body.admin .maphead .demo-badge { flex: 1 0 100%; }
+    body.admin .maphead .alerts { order: 3; }
+    html[data-device="phone"] .entry { padding-block: 16px; }
+    html[data-device="phone"] .entry__main { padding-top: 16px; }
+    html[data-device="phone"] .entry h1 { font-size: clamp(30px,8vw,52px); margin-bottom: 12px; }
+    html[data-device="phone"] .lead { line-height: 1.4; margin-bottom: 16px; }
+    .role { display: grid; grid-template-columns: auto 1fr; padding: 16px; }
+    .role b { font-size: 24px; }
+    .role span { grid-column: 1/-1; font-size: 14px; }
+  }
+  @media (max-width: 540px) {
+    .demo-badge { font-size: 10px; white-space: normal; }
+    .maphead .demo-badge { flex: 1; min-width: 80px; }
+    body.admin .maphead .alerts { font-size: 12px; padding-inline: 5px; }
+  }
   body.admin .maphead h2 { font: 600 15px/1 var(--sys); text-transform: none; letter-spacing: 0; }
   body.admin .maphead .updated { font-size: 13px; }
   body.admin .alerts { font-size: 13px; font-weight: 500; text-decoration: none; padding: 5px 10px; border-radius: var(--r); background: rgba(229,72,77,.12); }
@@ -438,6 +425,11 @@
   .pl-item b { color: var(--ink); }
   .pl-item b.cut { color: var(--green); }
   .questview .maphead a { margin-left: auto; }
+  @media (min-width: 900px) {
+    .questbody { align-items: stretch; overflow: hidden; }
+    .questmain, .prices { overflow: auto; min-height: 0; }
+    .prices { position: static; }
+  }
   html[data-device="phone"] .questbody { grid-template-columns: minmax(0, 1fr); }
   html[data-device="phone"] .qgrid { grid-template-columns: 1fr; }
   html[data-device="phone"] .prices { position: static; border-left: 0; border-top: 1px solid var(--rule); }
@@ -457,18 +449,28 @@
   /* minigame dialog: a game from MINIGAMES draws itself into .game__box */
   .game { position: absolute; inset: 0; z-index: 5; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 16px; background: rgba(0,0,0,.82); }
   .game[hidden] { display: none; }
-  .game__card { display: flex; flex-direction: column; gap: 12px; width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 24px; background: var(--surface); border: 1px solid #333; border-radius: var(--r); }
+  .game__card { display: flex; flex-direction: column; gap: 8px; width: min(460px, 100%); height: min(1020px,100%); min-height: 0; padding: 16px; background: var(--surface); border: 1px solid #333; border-radius: var(--r); }
+  .game__card:has(.game__box:empty) { height: auto; max-height: 100%; overflow: auto; }
+  .game__instructions { max-height: min(18dvh, 132px); overflow: auto; }
+  .game__instructions .quest__note { color: #bbb; }
+  .games-frame { width: 100%; height: 100%; border: 0; }
+  .games-error { margin: auto; padding: var(--pad); }
   .game__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .game__card .quest__name { margin: 0; }
-  .game__box { height: 600px; min-height: 280px; }
+  .game__box { flex: 1; min-height: 0; }
   .game__frame { display: block; width: 100%; height: 100%; border: 1px solid #333; border-radius: var(--r); background: #0A0A12; }
   .game__box:empty { display: none; }
   .game__pick { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; }
   .game__pick select { flex: 1; min-width: 0; height: 36px; padding: 0 10px; background: var(--bg); color: var(--ink); border: 1px solid #3A3A3A; border-radius: var(--r); font: 600 14px var(--body); }
   .game__pick select:focus-visible { outline: 2px solid var(--green); }
-  html[data-device="phone"] .game { padding: 8px; }
-  html[data-device="phone"] .game__card { padding: 12px; gap: 8px; }
-  html[data-device="phone"] .game__card .quest__name { font-size: 24px; }
+  html[data-device="phone"] .game { padding: max(4px, env(safe-area-inset-top)) 4px max(4px, env(safe-area-inset-bottom)); }
+  html[data-device="phone"] .game__card { padding: 8px; gap: 6px; }
+  html[data-device="phone"] .game__card .quest__name { font-size: 20px; }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .game .game__card { width: 100%; display: grid; grid-template-columns: minmax(190px,32%) 1fr; grid-template-rows: auto auto minmax(0,1fr); }
+    .game .game__instructions { max-height: 100%; }
+    .game .game__box, .game .game__result { grid-area: 1/2/4/3; overflow: auto; }
+  }
   .game__result:empty { display: none; }
   .game__result { display: grid; gap: 12px; }
   .game__result p { margin: 0; font-weight: 700; }
@@ -549,6 +551,20 @@
   .toast .quest__kicker { font-size: 12px; }
   .toast__actions { display: flex; gap: 8px; }
   body.admin .toast { display: none; }
+  @media (max-height: 480px) {
+    html[data-device="phone"] .hero .headline { font-size: min(13.6vw, 15dvh); }
+    html[data-device="phone"] .hero { padding-block: 68px max(16px, env(safe-area-inset-bottom)); }
+    html[data-device="phone"] .hero-content { gap: 16px; }
+  }
+  @media (max-width: 600px) {
+    .fc-act, .fc-ev__foot { flex-wrap: wrap; }
+    .fc-ev { min-width: 0; padding: 12px; }
+    .fc-tbl td { white-space: normal; }
+  }
+  .maphead .btn, .zoom button, .close, .fc-act .btn { min-height: 44px; }
+  .zoom button, .close { min-width: 44px; }
+  .pin::after { content: ''; position: absolute; inset: -9px -4px; }
+  .game__result .btn { justify-content: center; }
 </style>
 </head>
 <body>
@@ -562,11 +578,6 @@
   <div class="entry__main">
     <h1 id="entrytitle">Know the line before you join&nbsp;it</h1>
     <p class="lead">Explore a festival queue map demo for Beach, Please! In this public demo, queue counts, wait times, GPS targeting and offers are simulated. Try the festival-goer map or organizer view.</p>
-    <ol class="steps">
-      <li><b>Count</b><span>Demo queue counts update over time. Local installations can connect a camera; the public demo does not.</span></li>
-      <li><b>Calculate</b><span>The demo estimates waits from queue size, service time and open registers.</span></li>
-      <li><b>Act</b><span>Explore nearby water, food and drinks, then switch to the organizer view to see simulated alerts.</span></li>
-    </ol>
     <h2 class="choose">Choose a view</h2>
     <div class="roles">
       <button class="role" type="button" data-role="user">
@@ -580,6 +591,11 @@
         <span>Operations map. Lines over 15 min are flagged, with a suggestion for how many registers to open.</span>
       </button>
     </div>
+    <ol class="steps">
+      <li><b>Count</b><span>Demo queue counts update over time. Local installations can connect a camera; the public demo does not.</span></li>
+      <li><b>Calculate</b><span>The demo estimates waits from queue size, service time and open registers.</span></li>
+      <li><b>Act</b><span>Explore nearby water, food and drinks, then switch to the organizer view to see simulated alerts.</span></li>
+    </ol>
   </div>
   <p class="entry__foot">Public interactive demo. Queue data and GPS are simulated. Not the official Beach, Please! site.</p>
 </section>
@@ -591,7 +607,7 @@
     </filter>
   </defs>
 </svg>
-<main class="hero">
+<main class="hero" inert>
   <canvas id="sky" aria-hidden="true"></canvas>
   <button class="switch-view" type="button" data-switch-view>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>Switch view
@@ -616,7 +632,7 @@
       </svg>
       <span>Quests</span><span class="qcount num" id="qcount"></span>
     </a>
-    <a href="games/arcade.html" class="map-btn map-btn--line" target="_blank" rel="noopener" aria-label="Games (opens in a new tab)">
+    <a href="#games" class="map-btn map-btn--line" data-open-games>
       <svg class="map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M7 6h10c3 0 4 5 5 11 0 3-3 3-5 0l-2-2H9l-2 2c-2 3-5 3-5 0C3 11 4 6 7 6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/>
       </svg>
@@ -709,7 +725,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span>
     </button>
     <h2 id="questtitle">Quests</h2>
-    <a class="btn btn--line btn--s" href="games/arcade.html" target="_blank" rel="noopener" aria-label="Games (opens in a new tab)">Games</a>
+    <a class="btn btn--line btn--s" href="#games" data-open-games>Games</a>
   </div>
   <div class="questbody">
     <div class="questmain">
@@ -730,27 +746,31 @@
   <div class="game" id="game" hidden role="dialog" aria-modal="true" aria-labelledby="gametitle"></div>
 </section>
 
+<section class="questview" id="gamesview" hidden aria-labelledby="gamestitle">
+  <div class="maphead">
+    <button class="btn btn--line btn--s" type="button" data-close-games>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back
+    </button>
+    <h2 id="gamestitle">Games</h2>
+  </div>
+  <div class="games-error" hidden role="alert">
+    <p>The arcade didn’t load.</p>
+    <button class="btn btn--primary" type="button" data-retry-games>Retry</button>
+    <a class="btn btn--line" href="games/arcade.html">Open arcade</a>
+  </div>
+</section>
 <div class="toast" id="toast" hidden role="status"></div>
 
 </div>
 
 <script>
-/* Adapt the app layout to the actual viewport. S is used by the map's pointer maths. */
-let S = 1;
 const appEl = document.getElementById('app');
 function layoutDevice() {
-  const vw = innerWidth, vh = innerHeight, real = vw <= 500;   // a real phone: no switch, no frame
-  const d = real ? 'phone' : (vw < 700 ? 'phone' : 'desktop');
-  let w = vw, h = vh, sc = 1, framed = false;
-  if (d === 'phone' && !real) { framed = true; w = 390; h = Math.min(844, vh - 76); }
-  if (d === 'desktop' && vw < 1280) { framed = true; w = 1280; h = 800; sc = Math.min((vw - 24) / w, (vh - 76) / h); }
-  S = sc;
-  const root = document.documentElement;
-  root.dataset.device = d; root.classList.toggle('framed', framed); root.classList.toggle('bare', real);
-  appEl.style.width = w + 'px'; appEl.style.height = h + 'px';
-  appEl.style.left = framed ? (vw - w * sc) / 2 + 'px' : '0'; appEl.style.top = framed ? '16px' : '0';
-  appEl.style.transform = sc !== 1 ? `scale(${sc})` : '';
-  appEl.style.setProperty('--aw', w / 100 + 'px'); appEl.style.setProperty('--ah', h + 'px');
+  document.documentElement.dataset.device = innerWidth < 900 ? 'phone' : 'desktop';
+  appEl.style.width = innerWidth + 'px';
+  appEl.style.height = innerHeight + 'px';
+  appEl.style.setProperty('--aw', innerWidth / 100 + 'px');
+  appEl.style.setProperty('--ah', innerHeight + 'px');
 }
 addEventListener('resize', layoutDevice); layoutDevice();
 </script>
@@ -1290,7 +1310,7 @@ function renderTrend() {
 
 /* open / close map. History is optional: sandboxed viewers block it. */
 const mapview = document.getElementById('mapview');
-let pushed = false;
+const gamesview = document.getElementById('gamesview');
 function showMap() {
   if (!mapview.hidden) return;
   mapview.hidden = false; (appEl.scrollTop = 0, appEl.style.overflow = 'hidden');
@@ -1298,24 +1318,105 @@ function showMap() {
 }
 function hideMap() { if (mapview.hidden) return; mapview.hidden = true; appEl.style.overflow = ''; }
 
-document.querySelectorAll('[data-open-map]').forEach(a => a.onclick = e => {
-  e.preventDefault(); showMap();
-  try { history.pushState({ map: true }, '', '#map'); pushed = true; } catch (_) { pushed = false; }
-});
-document.querySelector('[data-close-map]').onclick = () => {
+let disposeHub;
+function hideGames() {
+  disposeHub?.();
+  disposeHub = null;
+  gamesview.hidden = true;
+  gamesview.querySelector('.games-error').hidden = true;
+}
+function showGames() {
+  hideGames();
+  gamesview.hidden = false;
+  const frame = document.createElement('iframe');
+  frame.className = 'games-frame';
+  frame.title = 'QWATCH arcade';
+  const error = gamesview.querySelector('.games-error');
+  const onMessage = e => {
+    if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
+    if (e.data?.type === 'arcade-ready') clearTimeout(timer);
+    if (e.data?.type === 'arcade-exit') goBack();
+  };
+  const timer = setTimeout(() => {
+    disposeHub();
+    error.hidden = false;
+    error.querySelector('button').focus();
+  }, 5000);
+  disposeHub = () => {
+    clearTimeout(timer);
+    removeEventListener('message', onMessage);
+    frame.remove();
+  };
+  addEventListener('message', onMessage);
+  frame.src = 'games/arcade.html?embed=hub';
+  gamesview.append(frame);
+}
+
+const hero = document.querySelector('.hero');
+const surfaces = ['map','quests','games'];
+let route = {view:'home', from:null}, localHistory = false, previousQuest, homeTrigger;
+const questPanes = () => [questview.querySelector('.questbody'), qlist.parentElement, plist.parentElement, qlist, plist];
+function navigate(view, {replace=false, restore=false}={}) {
+  const old = route.view;
+  const swap = (old === 'map' && view === 'quests') || (old === 'quests' && view === 'map');
+  const from = replace || view === 'home' ? null : swap ? route.from : old;
+  if (restore) {
+    route = history.state?.view === view ? history.state : {view,from:null};
+  } else {
+    route = {view,from};
+    try {
+      history[replace || swap ? 'replaceState' : 'pushState'](route, '',
+        location.pathname + location.search + (view === 'home' ? '' : '#' + view));
+    } catch { localHistory = true; }
+  }
+  if (old === 'home' && view !== 'home') homeTrigger = hero.querySelector('[data-open-' + view + ']');
+  if (old === 'quests' && view === 'games') {
+    previousQuest = {scroll:questPanes().map(el => el.scrollTop), focus:document.activeElement,
+      id:document.activeElement.dataset.play || document.activeElement.dataset.qmap};
+  }
+  clearTimeout(toastTimer);
+  toast.hidden = true;
+  hideGames(); hideMap(); hideQuests();
+  hero.inert = view !== 'home';
+  if (view === 'map') showMap();
+  if (view === 'quests') showQuests();
+  if (view === 'games') showGames();
+  appEl.style.overflow = view === 'home' ? '' : 'hidden';
+  let focus = view === 'home' ? homeTrigger || hero.querySelector('[data-open-map]')
+    : document.querySelector('[data-close-' + view + ']');
+  if (view === 'quests' && old === 'games' && previousQuest) {
+    const {scroll, id, focus:target} = previousQuest;
+    questPanes().forEach((el,i) => el.scrollTop = scroll[i]);
+    if (id) focus = questview.querySelector('[data-play="' + id + '"], [data-qmap="' + id + '"]') || focus;
+    else if (questview.contains(target)) focus = target;
+  }
+  focus?.focus({preventScroll:true});
+}
+function goBack() {
   if (admin) return showEntry();
-  hideMap();
-  if (pushed) { pushed = false; try { history.back(); } catch (_) {} }
+  if (!localHistory && route.from) {
+    try { history.back(); return; } catch { localHistory = true; }
+  }
+  const caller = route.from || 'home';
+  navigate(caller, {replace:true});
+  if (localHistory && caller === 'quests') route.from = 'home';
+}
+for (const view of surfaces) {
+  document.querySelectorAll('[data-open-' + view + ']').forEach(a => a.onclick = e => {
+    e.preventDefault(); navigate(view);
+  });
+  document.querySelector('[data-close-' + view + ']').onclick = goBack;
+}
+gamesview.querySelector('[data-retry-games]').onclick = () => {
+  showGames(); gamesview.querySelector('[data-close-games]').focus();
 };
+const hashView = () => surfaces.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
 addEventListener('popstate', () => {
-  if (admin) return;
-  if (location.hash === '#map') showMap(); else { pushed = false; hideMap(); }
-  if (location.hash === '#quests') showQuests(); else { qPushed = false; hideQuests(); }
+  if (!admin && entry.hidden) navigate(hashView(), {restore:true});
 });
 
 /* quest page (festival-goers) */
 const questview = document.getElementById('questview'), qlist = document.getElementById('qlist'), plist = document.getElementById('plist');
-let qPushed = false;
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const clock = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const newCode = () => 'BP-' + Array.from({ length: 4 }, () => 'ACDEFGHJKMNPQRTUVWXY3479'[Math.floor(Math.random() * 24)]).join('');
@@ -1394,23 +1495,12 @@ function hideQuests() {
   closeGame();
   if (mapview.hidden) appEl.style.overflow = '';
 }
-document.querySelectorAll('[data-open-quests]').forEach(a => a.onclick = e => {
-  e.preventDefault(); showQuests();
-  try { history.pushState({ quests: true }, '', '#quests'); qPushed = true; } catch (_) { qPushed = false; }
-});
-questview.querySelector('[data-close-quests]').onclick = () => {
-  hideQuests();
-  if (qPushed) { qPushed = false; try { history.back(); } catch (_) {} }
-};
 questview.addEventListener('click', e => {
   const b = e.target.closest('button[data-play], button[data-qmap]'); if (!b || b.closest('#game')) return;
   const q = quests.find(x => x.id === +(b.dataset.play || b.dataset.qmap)); if (!q) return;
   if (b.dataset.play) return openGame(q);
   // show the quiet spot on the map; Back from the map returns to the festival page
-  hideQuests();
-  try { if (qPushed) history.replaceState({ map: true }, '', '#map'); else history.pushState({ map: true }, '', '#map'); pushed = true; } catch (_) { pushed = false; }
-  qPushed = false;
-  showMap(); select(q.target); requestAnimationFrame(() => focusSpot(q.target));
+  navigate('map'); select(q.target); requestAnimationFrame(() => focusSpot(q.target));
 });
 
 /* GPS (simulated): where this festival-goer stands. Default: in the first long line that has a quest. */
@@ -1430,7 +1520,7 @@ gpsSel.onchange = () => { gpsAt = gpsSel.value === '' ? null : SPOTS[gpsSel.valu
 const toast = document.getElementById('toast'), notified = new Set();
 let toastTimer = 0;
 function notifyQuests(live) {
-  if (admin || !entry.hidden) return;
+  if (admin || !entry.hidden || !gamesview.hidden) return;
   const q = live.find(q => !q.mine && !notified.has(q.id)); if (!q) return;
   live.forEach(x => notified.add(x.id));
   if (!questview.hidden) return;                              // already looking at it
@@ -1446,27 +1536,34 @@ toast.addEventListener('click', e => {
   if (e.target.closest('[data-toast-close]')) { toast.hidden = true; return; }
   if (!e.target.closest('[data-toast-open]')) return;
   toast.hidden = true;
-  if (!mapview.hidden) {                                      // from the map: swap #map for #quests
-    hideMap(); try { if (pushed) history.replaceState({ quests: true }, '', '#quests'); else history.pushState({ quests: true }, '', '#quests'); qPushed = true; } catch (_) { qPushed = false; }
-    pushed = false; showQuests();
-  } else document.querySelector('[data-open-quests]').click();
+  navigate('quests');
 });
 
 /* minigames: winning one gives a quest code, while the quest still has codes left.
    Each game: { id, name, how, play(box, signal) } -> Promise<{ won, text }>. play() builds its UI inside box,
    resolves when the round ends, and must stop when signal aborts (dialog closed).
-   The games come from BP Arcade (games/arcade.html, run with ?quest=<id>): the 5 that work in a loud, bright,
-   crowded festival line. Picked for: no sound needed (bass and crowd drown it), big high-contrast targets,
-   one hand, under a minute, nobody else needed. Left out: 1 intro quiz, 2 tap on beat and 10 singing line
-   (need sound), 8 trace the logo (precise drawing while people bump you), 9 duel (needs a second person).
-   A win is the game's own "good round" rule, the one that unlocks its badge. */
-const arcadeGame = (id, name, how) => ({ id, name, how, play: (box, signal) => new Promise(done => {
-  box.innerHTML = `<iframe class="game__frame" src="games/arcade.html?quest=${id}" title="${name}"></iframe>`;
-  const frame = box.firstChild;
-  const finish = r => { removeEventListener('message', onMsg); box.innerHTML = ''; done(r); };
-  const onMsg = e => { if (e.source === frame.contentWindow && e.data?.type === 'bp-quest') finish({ won: !!e.data.won, text: e.data.text || '' }); };
+   All seven run locally and use the same win condition as their arcade badge. */
+const arcadeGame = (id, name, how) => ({ id, name, how, offline:true, play: (box, signal) => new Promise(done => {
+  const frame = document.createElement('iframe');
+  frame.className = 'game__frame';
+  frame.title = name;
+  const finish = result => {
+    removeEventListener('message', onMsg);
+    signal.removeEventListener('abort', abort);
+    frame.remove(); done(result);
+  };
+  const abort = () => finish(null);
+  const onMsg = e => {
+    if (signal.aborted || signal !== gameRun?.ctl.signal || e.origin !== location.origin || e.source !== frame.contentWindow) return;
+    const data = e.data;
+    if (data?.type === 'arcade-exit') return closeGame();
+    if (data?.type !== 'bp-quest' || data.game !== id || typeof data.won !== 'boolean') return;
+    finish({ won:data.won, text:typeof data.text === 'string' ? data.text : '' });
+  };
   addEventListener('message', onMsg);
-  signal.addEventListener('abort', () => finish({ won: false, text: '' }));
+  signal.addEventListener('abort', abort);
+  frame.src = 'games/arcade.html?quest=' + id;
+  box.append(frame);
 }) });
 const MINIGAMES = [
   arcadeGame(3, 'Catch the wristbands', 'Slide to catch the BP wristbands and dodge the obstacles. Win: 100 points.'),
@@ -1474,20 +1571,38 @@ const MINIGAMES = [
   arcadeGame(5, 'Find the gold wristband', 'Find the gold wristband hidden in 3 scenes, 20 s each. Win: find them all.'),
   arcadeGame(6, 'Simon BP', 'Watch the neon pads light up, then repeat the sequence. Win: reach round 5.'),
   arcadeGame(7, 'Emoji line-up', 'Guess the artist or song from the emoji. Win: 80 points.'),
+  arcadeGame(11, 'Light Rig', 'Light all nine in 25s. Each tap flips one light and its neighbors above, below, left and right. Reset keeps the clock running.'),
+  arcadeGame(12, 'Queue Switch', 'Assign four people per round. Minimize the longer wait in at least two of three rounds before 30s. Undo before the fourth choice.'),
 ];
+let bag = [], lastDraw;
+function drawGame() {
+  if (!bag.length) {
+    bag = MINIGAMES.slice();
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    const end = bag.length - 1;
+    if (bag[end] === lastDraw) [bag[0], bag[end]] = [bag[end], bag[0]];
+  }
+  lastDraw = bag.pop();
+  return lastDraw;
+}
 const gameEl = document.getElementById('game');
 let gameRun = null, gameChoice = '';                 // '' = random, as festival-goers get it
 function closeGame() {
   if (gameEl.hidden) return;
   gameRun?.ctl.abort(); const q = gameRun?.q; gameRun = null;
-  gameEl.hidden = true; gameEl.innerHTML = '';
+  gameEl.hidden = true; gameEl.replaceChildren();
+  questview.querySelector('.maphead').inert = questview.querySelector('.questbody').inert = false;
   renderQuests();
-  if (q) questview.querySelector(`[data-play="${q.id}"], [data-qmap="${q.id}"]`)?.focus();
+  if (q) (questview.querySelector('[data-play="' + q.id + '"], [data-qmap="' + q.id + '"]') || questview.querySelector('[data-close-quests]')).focus();
 }
 async function openGame(q, focusPick) {
   gameRun?.ctl.abort();
   const run = gameRun = { q, ctl: new AbortController() };
-  const game = MINIGAMES.find(g => String(g.id) === gameChoice) || MINIGAMES[Math.floor(Math.random() * MINIGAMES.length)];
+  const game = MINIGAMES.find(g => String(g.id) === gameChoice) || drawGame();
+  questview.querySelector('.maphead').inert = questview.querySelector('.questbody').inert = true;
   gameEl.hidden = false;
   gameEl.innerHTML = `
     <div class="game__card">
@@ -1498,12 +1613,14 @@ async function openGame(q, focusPick) {
           <option value="">Random (festival mode)</option>
           ${MINIGAMES.map(g => `<option value="${g.id}"${String(g.id) === gameChoice ? ' selected' : ''}>${g.name}</option>`).join('')}
         </select></label>
-      <h3 class="quest__name" id="gametitle">${game.name}</h3>
-      <p class="quest__note">${game.how}</p>
+      <div class="game__instructions">
+        <h3 class="quest__name" id="gametitle">${game.name}</h3>
+        <p class="quest__note">${game.how}</p>
+      </div>
       <div class="game__box"></div>
       <div class="game__result" aria-live="polite"></div>
     </div>`;
-  if (focusPick) gameEl.querySelector('[data-game-pick]').focus();
+  gameEl.querySelector(focusPick ? '[data-game-pick]' : '[data-game-close]').focus();
   const r = await game.play(gameEl.querySelector('.game__box'), run.ctl.signal);
   if (gameRun !== run) return;                              // closed or restarted meanwhile
   const res = gameEl.querySelector('.game__result'), left = q.codes - q.won, note = r.text ? `<p class="quest__note">${esc(r.text)}</p>` : '';
@@ -1529,17 +1646,25 @@ gameEl.addEventListener('change', e => {
   if (!e.target.matches('[data-game-pick]') || !gameRun) return;
   gameChoice = e.target.value; openGame(gameRun.q, true);
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') closeGame(); });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (!gameEl.hidden) closeGame();
+  else if (!toast.hidden) toast.hidden = true;
+  else if (!admin && route.view !== 'home') goBack();
+});
 
 /* start screen: festival-goer or organizer */
 const entry = document.getElementById('entry');
 function showEntry() {
-  hideMap(); if (pushed) { pushed = false; try { history.back(); } catch (_) {} }
+  navigate('home', {replace:true});
+  hero.inert = true;
+  admin = false;
+  document.body.classList.remove('admin', 'fc');
   entry.hidden = false; (appEl.scrollTop = 0, appEl.style.overflow = 'hidden');
   document.body.classList.add('picking');          // start page: no organizer camera button
   entry.querySelector('.role').focus();
 }
-function chooseRole(role) {
+function chooseRole(role, view = 'home') {
   admin = role === 'admin';
   document.body.classList.toggle('admin', admin);
   document.body.classList.remove('picking');
@@ -1549,7 +1674,11 @@ function chooseRole(role) {
   selected = null; mode = 'list'; panel.classList.remove('open');
   entry.hidden = true; appEl.style.overflow = '';
   render();
-  if (admin) showMap();
+  if (admin) {
+    hero.inert = true;
+    showMap();
+    mapview.querySelector('[data-close-map]').focus();
+  } else navigate(view, {replace:true});
 }
 /* organizer: Live / Forecast tabs */
 const fcEl = document.getElementById('forecast');
@@ -1613,7 +1742,7 @@ fcEl.addEventListener('click', e => {
 });
 document.getElementById('alerts').onclick = () => { selected = null; mode = 'list'; panel.classList.add('open'); render(); };
 entry.querySelectorAll('[data-role]').forEach(b => b.onclick = () => chooseRole(b.dataset.role));
-document.querySelector('[data-switch-view]').onclick = () => { toast.hidden = true; showEntry(); };
+document.querySelector('[data-switch-view]').onclick = showEntry;
 
 
 /* pinch / drag / wheel zoom */
@@ -1680,8 +1809,8 @@ addEventListener('pointermove', e => {
   if (!moved && (p.length > 1 || Math.hypot(c.x - g.c.x, c.y - g.c.y) > 6)) { moved = true; stage.classList.add('dragging'); }
   if (!moved) return;
   const nz = Math.min(MAXZ, Math.max(1, g.d && p.length > 1 ? g.z * spread(p) / g.d : g.z));
-  const mx = ((g.c.x - r.left) / S - g.tx) / g.z, my = ((g.c.y - r.top) / S - g.ty) / g.z;   // map point under the fingers at start
-  z = nz; tx = (c.x - r.left) / S - mx * z; ty = (c.y - r.top) / S - my * z; apply();
+  const mx = (g.c.x - r.left - g.tx) / g.z, my = (g.c.y - r.top - g.ty) / g.z;
+  z = nz; tx = c.x - r.left - mx * z; ty = c.y - r.top - my * z; apply();
 });
 function endPointer(e) {
   if (!touches.delete(e.pointerId)) return;
@@ -1696,7 +1825,7 @@ stage.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preve
 stage.addEventListener('wheel', e => {
   e.preventDefault();
   const r = stage.getBoundingClientRect();
-  zoomAt(z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025)), (e.clientX - r.left) / S, (e.clientY - r.top) / S);
+  zoomAt(z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025)), e.clientX - r.left, e.clientY - r.top);
 }, { passive: false });
 // Safari: stop the page itself from zooming
 ['gesturestart', 'gesturechange'].forEach(t => stage.addEventListener(t, e => e.preventDefault()));
@@ -1718,6 +1847,7 @@ function focusSpot(s) {
 /* live updates */
 let last = Date.now();
 render();
+if (hashView() !== 'home') chooseRole('user', hashView());
 setInterval(() => { tick(); questTick(); forecastTick(); if (t % 20 === 0) minuteTick(); render(); last = Date.now(); }, 3000);
 setInterval(() => {                      // quest countdowns tick every second
   if (!questview.hidden) questview.querySelectorAll('[data-ends]').forEach(el => el.textContent = mmss(+el.dataset.ends - Date.now()));

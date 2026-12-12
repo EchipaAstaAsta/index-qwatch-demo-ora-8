@@ -11,8 +11,10 @@ In this demo one line (the **Live Kiosk**) is counted by a real Hikvision camera
 - **Quests:** when a line gets long, a quieter place nearby lowers its prices (3 for 2, 2 for 1, up to -35%).
   GPS (simulated in the demo) sends the quest only to phones standing in the long line. A code is won by playing a
   short minigame; each quest has only as many codes as people needed to even out the two lines.
-- **Games:** Choose **Festival-goer → Games** to open all 10 BP Arcade games in a new tab. No quest is required.
-  To win a discount code, choose **Quests → Play to win a code** in a line with an active offer. Five games are available for quests.
+- **Games:** Choose **Festival-goer → Games** for 12 arcade games, including Light Rig and Queue Switch.
+  No quest is required. Back returns to the festival or Quests. The standalone gallery is at `/games/arcade.html`.
+  Choose **Quests → Play to win a code** in a line with an active offer for seven quest games.
+  Arcade points, rewards and quest codes are simulations, not merchant vouchers.
 - **Organizer view:** lines over 15 min flagged, registers to open, festival totals, 30-minute trend, live camera.
 - **Forecast:** predicts lines from the lineup and opening hours (set ends, headliner, closings, exit) so quest codes
   and registers can be prepared before a line forms.
@@ -54,7 +56,8 @@ camera-plugin/server.js  the camera plugin and web server (plain Node, no packag
 vendor/yolox/            person detector, kept offline: YOLOX-s (Apache-2.0) + onnxruntime-web 1.20.1 (MIT)
 vendor/paper-shaders/   liquid-metal logo engine: @paper-design/shaders 0.0.84 (Apache-2.0, by Paper)
 brand/qwatch-mark.svg    QWATCH mark (a Q drawn as a watch); also the favicon
-games/arcade.html        BP Arcade; 5 of its games are the quest minigames (?quest=<id>)
+games/arcade.html        12 arcade games; 7 quest options (?quest=<id>)
+brand/qwatch.css         Shared fan colors, typography, controls and headers
 vendor/                  fallback detector if YOLOX fails: TensorFlow.js 4.22, COCO-SSD 2.2.3, SSDLite MobileNet v2
 camera.config.json       created after the first login (saved camera login, this computer only, git-ignored)
 start.command            Mac launcher
