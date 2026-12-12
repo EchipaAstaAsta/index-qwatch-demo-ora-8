@@ -51,7 +51,14 @@ const QWatchDecisions = (() => {
     return {tracks,crossings,startedAt,lastAt:now,count:current.length,waiting,perMinute,waitMinutes};
   }
 
-  return {sponsorResult, inZone, queueStep};
+  function artistTrip({walk,wait,service,back,minutesLeft}) {
+    const total = walk + wait + service + back;
+    const required = Math.ceil(total) + 3;
+    const spare = minutesLeft - required;
+    return {total,required,spare,fits:spare >= 0};
+  }
+
+  return {sponsorResult, inZone, queueStep, artistTrip};
 })();
 
 if (typeof module !== 'undefined') module.exports = QWatchDecisions;

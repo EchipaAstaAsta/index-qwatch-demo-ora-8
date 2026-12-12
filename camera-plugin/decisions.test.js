@@ -60,3 +60,12 @@ test('Throughput needs a full minute and three recent crossings; exact 60s edge 
     assert.equal(step(s,62000).perMinute,0);
   }
 });
+
+test('Return trips add the buffer after rounding once, and accept exact equality', () => {
+  const trip = minutesLeft => decisions.artistTrip({walk:3, wait:5, service:1, back:3, minutesLeft});
+  assert.deepEqual(trip(18), {total:12,required:15,spare:3,fits:true});
+  assert.deepEqual(trip(14), {total:12,required:15,spare:-1,fits:false});
+  assert.equal(trip(15).fits,true);
+  assert.deepEqual(decisions.artistTrip({walk:1.25,wait:2.25,service:.5,back:1.25,minutesLeft:9}),
+    {total:5.25,required:9,spare:0,fits:true});
+});

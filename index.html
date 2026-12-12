@@ -566,6 +566,12 @@
   .zoom button, .close { min-width: 44px; }
   .pin::after { content: ''; position: absolute; inset: -9px -4px; }
   .game__result .btn { justify-content: center; }
+  .artist-option { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 4px 24px 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .artist-option input { width: 18px; height: 18px; accent-color: var(--green); margin: 0; }
+  #artist-time { margin-left: auto; color: #bbb; font-size: 12px; }
+  .trip .hit__actions { margin-top: 16px; flex-wrap: wrap; }
+  .trip .hit__zone { font-size: 14px; }
+  .chips button { min-height: 44px; }
   #campaign { position: absolute; grid-area: 2 / 1 / -1 / -1; inset: 0; z-index: 80; background: var(--bg); overflow: auto; overscroll-behavior: contain; }
   .campaign-wrap { width: min(1240px,100%); margin: auto; padding: 24px var(--pad) 90px; }
   .campaign-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -1057,6 +1063,9 @@ const FORECAST = [
   { at: 98,  tag: 'Closing',   title: 'Beach Bar closes: its crowd moves inland', delay: 4, hits: { 'Main Bar': 16, 'Cocktail Bar': 14 } },
   { at: 130, tag: 'Exit',      title: 'Last set ends: everyone heads out', delay: 8, hits: { 'Gate': 90, 'Top-up': 18, 'Late-night food': 16 } },
 ].map((e, i) => ({ ...e, i, time: FC_T0 + e.at * MIN, prep: {}, regs: {}, fired: 0 }));
+// The forecast recycles rushes. A visitor's return deadline does not move.
+const artistDeadline = FORECAST.find(event => event.tag === 'Headliner').time;
+let returnForSet = false;
 const spotNamed = n => SPOTS.find(s => s.name === n);
 const minPer = (s, tills = s.tills) => s.avg / tills / 60;
 // predicted peak for one hit: the spot's usual crowd plus what this event adds
@@ -1200,7 +1209,7 @@ function renderPanel() {
   if (!selected) return renderFinder();
   const s = selected, m = waitMin(s), h = s.history, d = h[h.length - 1] - h[0];
   const alt = SPOTS.filter(o => hasData(o) && o.kind === s.kind && o !== s && (!o.vip || s.vip)).sort((a, b) => waitMin(a) - waitMin(b))[0];
-  const showAlt = alt && waitMin(alt) + 3 < m;
+  const showAlt = !returnForSet && alt && waitMin(alt) + 3 < m;
   panel.innerHTML = `
     <div class="panel__head"><h3>${s.name}</h3>${closeBtn}</div>
     <p class="sub">${s.zone}</p>
@@ -1217,6 +1226,31 @@ function renderPanel() {
     <p class="alt"><button type="button" data-all>Back to search</button></p>`;
 }
 
+function artistResults(hits, minutesLeft) {
+  const routes = [];
+  for (const spot of hits) {
+    if (spot.vip || spot.tills <= 0 || !hasData(spot)) continue;
+    const walk = walkMin(spot), wait = waitMin(spot), service = minPer(spot), back = between(spot,YOU0);
+    if (!Number.isFinite(wait)) continue;
+    const trip = QWatchDecisions.artistTrip({walk,wait,service,back,minutesLeft});
+    if (trip.fits) routes.push({spot,walk,wait,service,back,trip});
+  }
+  if (!routes.length) return '<p class="empty">Go straight to the stage. No eligible match fits the time left.</p>';
+  routes.sort((a,b) => a.trip.total - b.trip.total);
+  ftBest = routes[0].spot;
+  return routes.map(({spot,walk,wait,service,back,trip},i) => `
+    <div class="hit trip">
+      <p class="hit__label">${i ? 'Also fits' : 'Fastest return'} · ${trip.spare} min spare</p>
+      <p class="hit__name">${spot.name}</p>
+      <p class="hit__zone num">Estimate: ${walk.toFixed(1)} min walk + ${wait.toFixed(1)} line + ${service.toFixed(1)} service + ${back.toFixed(1)} back to the viewing area.</p>
+      <p class="hit__zone num">${trip.required} min including a 3 min buffer.</p>
+      <div class="hit__actions">
+        ${i ? '' : '<button type="button" class="btn btn--primary btn--s" data-go>Show on map</button>'}
+        <button type="button" class="btn btn--line btn--s" data-i="${SPOTS.indexOf(spot)}">Details</button>
+      </div>
+    </div>`).join('');
+}
+
 // The search box is built once and kept, so typing isn't interrupted by the 3-second refresh.
 function renderFinder() {
   let input = panel.querySelector('#ftq');
@@ -1228,19 +1262,45 @@ function renderFinder() {
         <span class="sr">Search</span>
         <input id="ftq" type="search" placeholder="Search water, food, drinks, toilets" autocomplete="off" enterkeyhint="search" value="${esc(ftQuery)}">
       </label>
+      <label class="artist-option"><input id="artist-return" type="checkbox"> Back for Lil Vortex <span class="num" id="artist-time"></span></label>
       <div class="chips" role="group" aria-label="Quick searches">${FT.map(([k, label]) =>
         `<button type="button" data-chip="${label}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[k]}</svg>${label}</button>`).join('')}</div>
       <div id="ftres" aria-live="polite"></div>`;
     input = panel.querySelector('#ftq');
     input.addEventListener('input', () => { ftQuery = input.value; renderFinder(); renderPins(); });
     input.addEventListener('focus', () => panel.classList.add('open'));
+    const toggle = panel.querySelector('#artist-return');
+    toggle.onfocus = () => panel.classList.add('open');
+    toggle.onchange = () => {
+      returnForSet = toggle.checked;
+      panel.classList.add('open'); renderFinder(); renderPins();
+    };
   }
+  const now = Date.now(), minutesLeft = Math.floor((artistDeadline-now)/MIN);
+  const toggle = panel.querySelector('#artist-return');
+  if (now >= artistDeadline) returnForSet = false;
+  toggle.disabled = now >= artistDeadline;
+  toggle.checked = returnForSet;
+  panel.querySelector('#artist-time').textContent = toggle.disabled ? 'Set started' : minutesLeft + ' min left';
   panel.querySelectorAll('[data-chip]').forEach(c => c.setAttribute('aria-pressed', c.dataset.chip.toLowerCase() === ftQuery.trim().toLowerCase()));
 
   const res = panel.querySelector('#ftres'), q = ftQuery.trim();
   ftBest = null;
-  if (!q) { res.innerHTML = '<p class="empty">Search for what you need. You get the nearest place and how long its line is.</p>'; return; }
+  if (!q) {
+    res.innerHTML = returnForSet ? '<p class="empty">Search to check a round trip before the set.</p>'
+      : '<p class="empty">Search for what you need. You get the nearest place and how long its line is.</p>';
+    return;
+  }
   const hits = search(q);
+  if (returnForSet) {
+    const focused = res.contains(document.activeElement) ? document.activeElement : null;
+    res.innerHTML = artistResults(hits,minutesLeft);
+    if (focused) {
+      const selector = focused.dataset.i ? '[data-i="' + focused.dataset.i + '"]' : '[data-go]';
+      (res.querySelector(selector) || toggle).focus({preventScroll:true});
+    }
+    return;
+  }
   if (!hits.length) { res.innerHTML = `<p class="empty">Nothing matches “${esc(q)}”. Try water, food, drinks or toilets.</p>`; return; }
 
   const b = ftBest = hits[0], m = waitMin(b), walk = Math.max(1, Math.round(walkMin(b)));
