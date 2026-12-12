@@ -36,3 +36,71 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .maphead h2 { font-size: 22px; }
   .maphead .btn { padding-inline: 10px; }
 }
+
+/* The two live phone screens use only local assets and the shared type fallbacks. */
+body.live {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  color-scheme: dark; overflow-wrap: anywhere;
+}
+body.live .maphead, body.live footer, .live-banner { flex: none; }
+body.live .qw-title { font-weight: 800; }
+body.live .maphead h1 { font-size: clamp(20px, 6vw, 26px); }
+.live-tag, .live-route { color: var(--green); font-size: 13px; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+.live-tag { margin-left: auto; }
+body.live p { margin: 0; }
+body.live .live-banner {
+  background: var(--amber); color: var(--bg); text-align: center;
+  padding: 4px max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left));
+  font-size: 13px; font-weight: 750;
+}
+body.live #connection { background: var(--surface); color: var(--amber); }
+body.live #rehearsal { position: sticky; top: 0; z-index: 1; }
+body.live :focus { scroll-margin-block: 48px; }
+body.live main {
+  width: min(100%, 520px); margin-inline: auto; flex: 1 0 auto;
+  padding: clamp(16px, 4vh, 40px) max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
+}
+body.live :is(#offer, #voucher, #issued, form), body.live[data-role="merchant"] main {
+  display: flex; flex-direction: column; gap: 12px;
+}
+body.live .btn { min-height: 48px; height: auto; padding-block: 8px; justify-content: center; }
+.live-detail, body.live footer { font-size: 14px; color: var(--muted); }
+body.live footer {
+  padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  border-top: 1px solid var(--rule); text-align: center; font-size: 13px;
+}
+.live-ticket { position: relative; padding: 16px 27% 16px 16px; background: var(--surface); border-left: 4px solid var(--green); }
+.live-ticket .qw-title { font-size: clamp(22px, 6.8vw, 32px); }
+.live-ticket strong { display: block; font: 800 clamp(40px, 12vw, 60px)/1.1 var(--display); color: var(--green); }
+.live-ticket svg { position: absolute; width: 21%; right: 4%; top: 50%; transform: translateY(-50%); color: var(--green); }
+.live-availability { padding-top: 12px; border-top: 1px solid var(--rule); }
+.live-availability strong { font-size: 18px; }
+.live-result { font-weight: 700; color: var(--amber); }
+.live-result:empty { display: none; }
+.live-success { color: var(--green); }
+body.live #voucher, body.live #issued { text-align: center; align-items: center; gap: 8px; }
+body.live #voucher-qr { width: min(100%, clamp(176px, 36vh, 256px)); aspect-ratio: 1; }
+body.live #voucher-code { font: 800 clamp(20px, 8vw, 34px)/1.25 monospace; letter-spacing: .1em; color: var(--green); user-select: all; }
+body.live input {
+  width: 100%; min-height: 48px; padding: 8px 12px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--muted); border-radius: var(--r); font: 600 18px/1.4 var(--body);
+}
+body.live #code { text-transform: uppercase; letter-spacing: .08em; }
+body.live label, body.live summary { font-weight: 700; }
+body.live summary { min-height: 48px; padding-block: 12px; cursor: pointer; }
+body.live details, body.live #redeem-form { border-top: 1px solid var(--rule); }
+body.live #redeem-form { padding-top: 16px; }
+
+.live-playing { height: 100vh; height: 100dvh; }
+.live-playing .live-brand { display: none; }
+.live-playing main, body.live #play, body.live #game { display: flex; flex-direction: column; flex: 1 0 auto; }
+.live-playing main { max-width: 476px; padding-block: 8px; }
+body.live #play { gap: 8px; text-align: center; }
+body.live #game { justify-content: center; }
+body.live #game iframe { display: block; width: 100%; flex: 1 0 204px; border: 0; }
+@media (max-height: 600px) {
+  body.live main { padding-block: 8px; }
+  body.live #offer, body.live[data-role="merchant"] main { gap: 8px; }
+  .live-ticket { padding-block: 12px; }
+  body.live #play { font-size: 14px; }
+}

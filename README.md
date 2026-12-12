@@ -34,7 +34,31 @@ snapshots, about 2 fps. The camera's sub-stream (channel 102) must allow 25 fps:
 
 Then open http://localhost:8080.
 
-### First time with the camera
+### Isolated campaign rehearsal (optional)
+
+Run `QWATCH_LIVE_DEMO=1 QWATCH_LAN_IP=127.0.0.1 PORT=5018 npm start`. Open
+http://127.0.0.1:5018/ → **Organizer → Campaign**. This mode is separate from the public demo
+and the map simulator. Restarting clears all sessions, codes and totals. No real money is involved.
+
+1. Choose **Rehearsal** before arming. Increase the synthetic count to 2, arm and then increase it to 3.
+   One place opens. Closing Campaign stops synthetic sampling; after five seconds no new plays start.
+   For camera use instead, obtain permission and participant consent first. Choose **Live camera → Start**.
+   Use the laptop camera or explicitly configure an approved `CAM_IP`. Counting is local, boxes only, at ×1.
+2. In a separate merchant browser open the merchant link. Choose **Pair merchant** on the organizer,
+   scan the private pairing QR or type the key, confirm pairing and hide the key. Never share that screen.
+3. In a separate visitor browser open the fan link, start and repeat the three-pad sequence within 45 seconds.
+   The one-session voucher lasts five minutes. Scan it in the paired browser or type its code, then choose
+   **Redeem**. A second submission must fail. Check the ledger: 4 lei spent, 36 lei remaining.
+4. Pause or end to stop new plays. Honor existing reservations and vouchers. Reset only after ending and
+   clearing all commitments. If a response is lost, check status before retrying. A code is not proof of purchase.
+
+Loopback links work on this computer only. For phones, use an **approved isolated private network** and set
+`QWATCH_LAN_IP` to this computer’s assigned private IPv4 address. Keep the organizer on loopback. Use the
+phone’s native camera, or enter the displayed address manually. Internet is not required. This is plain HTTP
+with temporary demo credentials, not production authentication. Do not expose it on public Wi-Fi or combine
+it with `QWATCH_PUBLIC_DEMO=1`.
+
+### First time with the camera (ordinary local mode)
 
 1. Plug the camera into the computer's Ethernet port and power it on. No IP setup is needed:
    the plugin finds the camera even on self-assigned `169.254.x.x` addresses.

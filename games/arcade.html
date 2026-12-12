@@ -342,6 +342,9 @@
     ];
     const embedded = window.parent !== window;
     const QUEST_GAME = embedded && GAMES.find(game => game.id === Number(arcadeParams.get('quest')))?.id;
+    const sequence = arcadeParams.get('sequence');
+    const liveChallenge = QUEST_GAME === 6 && arcadeParams.get('quest') === '6' &&
+      arcadeParams.getAll('sequence').length === 1 && /^[0-3]{3}$/.test(sequence);
     const EMBEDDED_HUB = embedded && arcadeParams.get('embed') === 'hub';
     const questReport = msg => parent.postMessage({ type: 'bp-quest', game: QUEST_GAME, ...msg }, location.origin);
 
@@ -1789,7 +1792,8 @@
         { name: 'Bass Purple', freqs: [392.0, 493.9, 587.3] }
       ];
 
-      const seq = [];
+      const seq = liveChallenge ? Array.from(sequence, Number) : [];
+      let answer = '';
       let userIdx = 0;
       let accepting = false;
       let round = 0;
@@ -1834,7 +1838,7 @@
         round++;
         userIdx = 0;
         setTurn(false);
-        seq.push(Math.floor(Math.random() * 4));
+        if (!liveChallenge) seq.push(Math.floor(Math.random() * 4));
         setHUD(`Round ${round}`, (round - 1) * 15);
         seq.forEach((padIdx, step) => {
           delay(() => {
@@ -1849,6 +1853,16 @@
         btn.onclick = () => {
           if (!accepting) return;
           lightPad(idx, 220);
+          if (liveChallenge) {
+            answer += idx;
+            if (sequence.startsWith(answer) && answer.length < sequence.length) {
+              statusEl.textContent = 'Your turn · ' + answer.length + '/3';
+              return;
+            }
+            stopActiveGame();
+            questReport({won:answer === sequence, answer});
+            return;
+          }
           if (idx === seq[userIdx]) {
             userIdx++;
             if (userIdx === seq.length) {
@@ -2769,7 +2783,9 @@
       };
     }
 
-    if (QUEST_GAME) {
+    if (sequence !== null && !liveChallenge) {
+      document.body.textContent = 'Invalid challenge. Open the offer from your fan page.';
+    } else if (QUEST_GAME) {
       document.body.classList.add('quest');
       launchGame(QUEST_GAME);
     } else {

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Pulse Water · QWATCH</title>
+  <link rel="icon" href="/brand/qwatch-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/brand/qwatch.css">
+  <script defer src="/vendor/qr/qrcode.js"></script>
+  <script defer src="/live/client.js"></script>
+</head>
+<body class="live" data-role="fan">
+  <header class="maphead live-brand">
+    <img src="/brand/qwatch-mark.svg" alt="" width="36" height="36">
+    <h1 class="qw-title">QWATCH</h1><span class="live-tag">Fan</span>
+  </header>
+  <header class="maphead" id="playbar" hidden>
+    <button class="btn btn--line btn--s" id="exit" type="button">Exit</button>
+    <h1 class="qw-title" id="play-title">Simon BP</h1>
+    <span class="live-tag num" id="play-time" role="timer"></span>
+  </header>
+  <p class="live-banner" id="rehearsal" hidden>REHEARSAL • synthetic count</p>
+  <p class="live-banner" id="connection" role="status">Connecting…</p>
+  <main>
+    <section id="offer" aria-labelledby="offer-title">
+      <p class="live-route">Live Kiosk <span aria-hidden="true">→</span> Beach Bar</p>
+      <div class="live-ticket">
+        <h2 class="qw-title" id="offer-title">Pulse Water</h2>
+        <p><strong id="reward">4 lei</strong> demo voucher</p>
+        <svg viewBox="0 0 80 96" aria-hidden="true" focusable="false">
+          <path d="M40 4C35 16 6 46 6 60a34 34 0 0 0 68 0C74 46 45 16 40 4Z" fill="currentColor"/>
+          <path d="M9 61h16l8-16 12 30 9-18 4 4h13" fill="none" stroke="black" stroke-width="5"/>
+        </svg>
+      </div>
+      <p id="objective">Watch three flashes, then tap the pads in the same order. You have 45 seconds.</p>
+      <div class="live-availability" role="status">
+        <strong id="places">Checking places…</strong>
+        <p class="live-detail" id="offer-status"></p>
+      </div>
+      <p class="live-result" id="play-result" role="status" tabindex="-1"></p>
+      <button class="btn btn--primary" type="button" id="start" disabled>Play Simon BP</button>
+      <p class="live-detail">One win per browser session, per campaign. Redeem at Beach Bar within 5 minutes.</p>
+    </section>
+    <section id="play" aria-labelledby="play-title" hidden>
+      <p>Watch three flashes. On “Your turn”, tap the pads in order.</p>
+      <div id="game"></div>
+    </section>
+    <section id="voucher" aria-labelledby="voucher-title" hidden>
+      <p class="live-route">Pulse Water · Beach Bar</p>
+      <h2 class="qw-title" id="voucher-title" tabindex="-1" aria-live="polite"></h2>
+      <div id="issued" hidden>
+        <p>Show this code at Beach Bar for your 4 lei demo voucher.</p>
+        <div id="voucher-qr"></div>
+        <strong class="num" id="voucher-code"></strong>
+        <p class="num" id="expiry" role="timer"></p>
+      </div>
+      <p class="live-detail" id="voucher-detail"></p>
+    </section>
+  </main>
+  <footer>Demo session • restart clears all codes</footer>
+</body>
+</html>

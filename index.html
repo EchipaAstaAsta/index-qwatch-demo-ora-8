@@ -565,6 +565,31 @@
   .zoom button, .close { min-width: 44px; }
   .pin::after { content: ''; position: absolute; inset: -9px -4px; }
   .game__result .btn { justify-content: center; }
+  #campaign { position: absolute; grid-area: 2 / 1 / -1 / -1; inset: 0; z-index: 80; background: var(--bg); overflow: auto; overscroll-behavior: contain; }
+  .campaign-wrap { width: min(1240px,100%); margin: auto; padding: 24px var(--pad) 90px; }
+  .campaign-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .campaign-row h2, .campaign-row h3 { margin: 0 auto 0 0; }
+  .campaign-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); margin-top: 16px; }
+  .cp-card { padding: 18px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); min-width: 0; }
+  .cp-card h3 { margin: 0; font-size: 17px; }
+  #campaign p { color: #bbc0c8; }
+  #campaign #cp-error, #cp-rehearsal { color: #ffd35a; }
+  #cp-error:empty { display: none; }
+  #campaign :is(.btn, select, input) { min-height: 44px; min-width: 44px; justify-content: center; }
+  #campaign :is(select, input) { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid #676c74; padding: 6px; border-radius: var(--r); }
+  #campaign [data-control=arm]:enabled { background: #a9edc7; color: #0c1511; }
+  .cp-card dl { display: grid; grid-template-columns: 1fr auto; font-variant-numeric: tabular-nums; align-items: baseline; }
+  .cp-card :is(dt,dd) { padding: 6px 0; border-top: 1px solid var(--rule); }
+  .cp-card dt { color: #bbc0c8; }
+  .cp-card dd { margin: 0; text-align: right; font-weight: 650; }
+  #cp-signal dd { font-size: 17px; }
+  .cp-qr { width: min(200px,100%); margin: 12px 0; background: white; color: black; }
+  .cp-qr svg { display: block; width: 100%; }
+  .cp-access :is(a,code) { overflow-wrap: anywhere; user-select: all; }
+  .cp-access a { text-decoration: underline; }
+  .cp-access code { font-size: 16px; }
+  body:not(.admin) [data-campaign] { display: none; }
+  @media (max-width: 899px) { body.admin [data-campaign] { order: 2; } }
 </style>
 </head>
 <body>
@@ -648,11 +673,12 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="backlabel">Back</span>
     </button>
     <h2 id="maptitle">Map</h2>
-    <span class="demo-badge" title="Queue counts and wait times are simulated in this public demo.">DEMO · SIMULATED DATA</span>
+    <span class="demo-badge">DEMO · Simulated totals &amp; trends · estimated waits</span>
     <div class="viewtabs" role="tablist" aria-label="Operations view">
       <button type="button" role="tab" aria-selected="true" data-vtab="live">Live</button>
       <button type="button" role="tab" aria-selected="false" data-vtab="forecast">Forecast</button>
     </div>
+    <button class="btn" type="button" data-campaign hidden>Campaign</button>
     <span class="updated num" id="updated"></span>
     <button class="alerts num" type="button" id="alerts"></button>
     <div class="key">
@@ -663,6 +689,53 @@
   </div>
   <div class="kpis num" id="kpis" aria-label="Festival totals"></div>
   <section class="forecast" id="forecast" aria-labelledby="fctitle" aria-live="off"></section>
+  <section id="campaign" hidden aria-labelledby="campaign-title">
+    <div class="campaign-wrap">
+      <div class="campaign-row">
+        <h2 tabindex="-1" id="campaign-title">Pulse Water · Campaign</h2>
+        <button class="btn" data-cp-close>Close</button>
+      </div>
+      <p>Demo session • restart clears all codes. Live Kiosk → Beach Bar · 4 lei voucher · 10 redemptions maximum.</p>
+      <strong id="cp-rehearsal" hidden>REHEARSAL • synthetic count</strong>
+      <p role="alert" id="cp-error"></p>
+      <div class="campaign-grid">
+        <section class="cp-card">
+          <div class="campaign-row"><h3>Queue signal</h3><b id="cp-status">Connecting…</b></div>
+          <p>Trigger: 3 people. Assumed destination capacity: 2 outstanding visitors. Camera counts only after Start.</p>
+          <div class="campaign-row">
+            <label>Source <select id="cp-source" disabled><option value="camera">Camera</option><option value="rehearsal">Rehearsal</option></select></label>
+            <div class="campaign-row" id="cp-synthetic" hidden>
+              <button class="btn" aria-label="Decrease count" data-delta="-1">−</button>
+              <output id="cp-input">0</output>
+              <button class="btn" aria-label="Increase count" data-delta="1">+</button>
+            </div>
+          </div>
+          <dl id="cp-signal"></dl>
+          <div class="campaign-row" id="cp-actions">
+            <button class="btn" disabled data-control="arm">Arm</button>
+            <button class="btn" disabled data-control="pause">Pause</button>
+            <button class="btn" disabled data-control="end">End</button>
+            <button class="btn" disabled data-control="reset">Reset</button>
+          </div>
+          <p>Pause or end stops new plays, not existing promises. Reset only after all promises clear.</p>
+        </section>
+        <section class="cp-card"><h3>Demo ledger</h3><dl id="cp-ledger"></dl>
+          <p>Only accepted codes count as spend. A redemption is not a recorded sale or evidence of queue movement.</p>
+        </section>
+        <section class="cp-card cp-access">
+          <h3>Open on a phone</h3>
+          <div id="cp-fan-qr" class="cp-qr"></div>
+          <a id="cp-fan"></a>
+          <p>Merchant: <a id="cp-merchant"></a></p>
+          <button class="btn" data-pair-toggle aria-expanded="false" disabled>Pair merchant</button>
+          <div id="cp-private" hidden>
+            <p>Private • show only to the merchant.</p>
+            <div class="cp-qr" id="cp-pair-qr"></div><code id="cp-key"></code>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
 
   <div class="mapbody">
     <aside class="live" id="live" aria-label="Live waits"></aside>
@@ -818,9 +891,11 @@ const color = m => m < 5 ? 'var(--green)' : m < 15 ? 'var(--amber)' : 'var(--red
 const duration = sec => { const m = Math.floor(sec / 60), s = Math.round(sec % 60); return m ? `${m}:${String(s).padStart(2, '0')} min` : `${s} s`; };
 
 let t = 0;
+const hasData = s => !s.cam || (s.detectedAt != null && performance.now() - s.detectedAt < 5000);
 function tick() {
   t++;
   for (const s of SPOTS) {
+    if (s.cam) continue;
     const target = s.base * (1 + 0.25 * Math.sin(t / 25 + s.phase));
     s.people = Math.max(0, Math.round(s.people + (target - s.people) * 0.25 + (Math.random() - 0.5) * 3));
     s.avg = Math.max(15, s.avg + (Math.random() - 0.5) * 4);
@@ -922,7 +997,7 @@ function questTick() {
   }
   const busy = new Set(liveQuests().map(q => q.busy));
   for (const s of SPOTS) {
-    if (!s.items.length || s.vip || busy.has(s) || waitMin(s) < Q_START) continue;
+    if (!s.items.length || s.vip || s.cam || busy.has(s) || waitMin(s) < Q_START) continue;
     const quiet = quietFor(s); if (!quiet) continue;
     startQuest(s, quiet, codesFor(s, quiet));
   }
@@ -1040,7 +1115,7 @@ function renderPins() {
     s.el.setAttribute('aria-label', `${s.name}, ${m} min wait${admin && hot ? ', over 15 minutes' : ''}`);
     s.el.setAttribute('aria-pressed', s === selected);
   }
-  const n = SPOTS.filter(s => waitMin(s) > ALERT).length, a = document.getElementById('alerts');
+  const n = SPOTS.filter(s => hasData(s) && waitMin(s) > ALERT).length, a = document.getElementById('alerts');
   a.textContent = n ? `${n} ${n === 1 ? 'line' : 'lines'} over 15 min` : 'All lines under 15 min';
   a.classList.toggle('ok', !n);
 }
@@ -1065,7 +1140,7 @@ function search(q) {
   if (!toks.length) return [];
   const wantVip = toks.includes('vip');
   return SPOTS.filter(s => {
-    if (s.vip && !wantVip) return false;
+    if (!hasData(s) || (s.vip && !wantVip)) return false;
     const hay = `${s.name} ${s.zone} ${KEYWORDS[s.kind] || ''} ${s.vip ? 'vip' : ''}`.toLowerCase().split(/[\s,]+/);
     return toks.every(t => hay.some(w => w.startsWith(t)));
   }).sort((a, b) => walkMin(a) - walkMin(b));
@@ -1087,10 +1162,15 @@ function suggest(s) {
 }
 
 function renderPanel() {
+  if (selected && !hasData(selected)) {
+    panel.innerHTML = `<div class="panel__head"><h3>${selected.name}</h3>${closeBtn}</div>
+      <p class="sub">Data unavailable</p><div class="rows"><button class="btn btn--line" data-close-panel>Back to list</button></div>`;
+    return;
+  }
   if (admin) return renderAdmin();
   if (!selected) return renderFinder();
   const s = selected, m = waitMin(s), h = s.history, d = h[h.length - 1] - h[0];
-  const alt = SPOTS.filter(o => o.kind === s.kind && o !== s && (!o.vip || s.vip)).sort((a, b) => waitMin(a) - waitMin(b))[0];
+  const alt = SPOTS.filter(o => hasData(o) && o.kind === s.kind && o !== s && (!o.vip || s.vip)).sort((a, b) => waitMin(a) - waitMin(b))[0];
   const showAlt = alt && waitMin(alt) + 3 < m;
   panel.innerHTML = `
     <div class="panel__head"><h3>${s.name}</h3>${closeBtn}</div>
@@ -1161,8 +1241,8 @@ function renderFinder() {
 
 function renderAdmin() {
   if (!selected) {
-    const hot = SPOTS.filter(s => waitMin(s) > ALERT).sort((a, b) => waitMin(b) - waitMin(a));
-    const rest = SPOTS.filter(s => waitMin(s) <= ALERT).sort((a, b) => waitMin(b) - waitMin(a));
+    const hot = SPOTS.filter(s => hasData(s) && waitMin(s) > ALERT).sort((a, b) => waitMin(b) - waitMin(a));
+    const rest = SPOTS.filter(s => hasData(s) && waitMin(s) <= ALERT).sort((a, b) => waitMin(b) - waitMin(a));
     const task = s => {
       const free = s.max - s.tills, sg = suggest(s);
       const tip = !free ? `All ${unit(s, 2)} are open. Redirect people to a nearby line.`
@@ -1187,7 +1267,7 @@ function renderAdmin() {
   const after = openN ? waitWith(s, s.tills + openN) : m;
   let hint;
   if (!free) {
-    const alt = SPOTS.filter(o => o.kind === s.kind && o !== s && !o.vip).sort((a, b) => waitMin(a) - waitMin(b))[0];
+    const alt = SPOTS.filter(o => hasData(o) && o.kind === s.kind && o !== s && !o.vip).sort((a, b) => waitMin(a) - waitMin(b))[0];
     hint = `All ${s.max} ${unit(s, 2)} are open.` + (alt ? ` Send people to <strong>${alt.name}</strong>, ${Math.round(waitMin(alt))} min wait.` : '');
   } else if (sg.reach) {
     hint = `Suggested: open <strong>${sg.n} more</strong>. The wait drops to about ${Math.round(waitWith(s, s.tills + sg.n))} min.`;
@@ -1254,7 +1334,7 @@ function delta(now, then, unitTxt, digits = 0) {
 }
 function renderKpis() {
   const ppl = SPOTS.reduce((a, s) => a + s.people, 0), w = avgWait(), ago = MH[Math.max(0, MH.length - 10)];
-  const hot = SPOTS.filter(s => waitMin(s) > ALERT).length;
+  const hot = SPOTS.filter(s => hasData(s) && waitMin(s) > ALERT).length;
   const open = SPOTS.reduce((a, s) => a + s.tills, 0), max = SPOTS.reduce((a, s) => a + s.max, 0);
   const served = SPOTS.reduce((a, s) => a + s.tills * 3600 / s.avg, 0);
   const top = SPOTS.reduce((a, s) => waitMin(s) > waitMin(a) ? s : a);
@@ -1281,11 +1361,12 @@ function renderLive() {
                     .sort((a, b) => waitMin(b) - waitMin(a));
   liveEl.querySelector('ul').innerHTML = list.map(s => { const m = waitMin(s); return `
     <li><button type="button" data-i="${SPOTS.indexOf(s)}" aria-current="${s === selected}" style="--c:${color(m)}">
-      <span class="nm">${s.name}</span><span class="mn num">${Math.round(m)} <small>min</small></span>
+      <span class="nm">${s.name}</span><span class="mn num">${hasData(s) ? Math.round(m) + ' min' : 'Data unavailable'}</span>
       <span class="bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, m / 30 * 100))}%"></i></span>
     </button></li>`; }).join('');
 }
 function renderTrend() {
+  if (selected && !hasData(selected)) { trendEl.textContent = 'Data unavailable'; return; }
   const s = selected, series = (s ? s.mh : MH.map(p => p.wait)).concat(s ? waitMin(s) : avgWait());
   const top = Math.max(20, Math.ceil(Math.max(...series) * 1.15 / 10) * 10), W = 600, H = 112;
   const X = i => i / (series.length - 1) * W, Y = v => H - v / top * H;
@@ -1475,7 +1556,7 @@ function renderQuests() {
                                                     : 'Your line is short, so no quest needed.')
                                    : 'No quests for you right now. When you wait in a long line, a quest comes to your phone.'}</p>`)
     + (done.length ? `<h3 class="qsection">Just finished</h3><div class="qgrid">${done.map(questCard).join('')}</div>` : '');
-  plist.innerHTML = SPOTS.filter(s => s.items.length && !s.vip).sort((a, b) => !!dealAt(b) - !!dealAt(a) || waitMin(a) - waitMin(b)).map(s => {
+  plist.innerHTML = SPOTS.filter(s => s.items.length && !s.vip && !s.cam).sort((a, b) => !!dealAt(b) - !!dealAt(a) || waitMin(a) - waitMin(b)).map(s => {
     const dq = dealAt(s), w = waitMin(s);
     const tag = dq ? `<em class="on">Quest deal</em>` : w >= Q_START ? '<em>Busy, normal price</em>' : '<em>Normal price</em>';
     return `<li><div class="pl-head"><span>${s.name} <span class="num" style="color:${color(w)}">${Math.round(w)} min</span></span>${tag}</div>
@@ -1507,7 +1588,7 @@ questview.addEventListener('click', e => {
 let gpsAt = liveQuests()[0]?.busy || null;
 const gpsSel = document.getElementById('gpsAt');
 gpsSel.innerHTML = '<option value="">Walking around, not in a line</option>'
-  + SPOTS.filter(s => s.items.length && !s.vip).map(s => `<option value="${SPOTS.indexOf(s)}">In the ${s.name} line</option>`).join('');
+  + SPOTS.filter(s => s.items.length && !s.vip && !s.cam).map(s => `<option value="${SPOTS.indexOf(s)}">In the ${s.name} line</option>`).join('');
 function placeYou() {
   gpsSel.value = gpsAt ? SPOTS.indexOf(gpsAt) : '';
   const p = gpsAt ? { x: gpsAt.x - 14, y: gpsAt.y + 18 } : YOU0;   // stand just behind the spot's pin
@@ -1655,7 +1736,11 @@ addEventListener('keydown', e => {
 
 /* start screen: festival-goer or organizer */
 const entry = document.getElementById('entry');
+let campaignUI, leaveCamera;
+const campaignButton = document.querySelector('[data-campaign]');
 function showEntry() {
+  if (admin) { campaignUI?.close(); leaveCamera?.(); }
+  campaignButton.hidden = true;
   navigate('home', {replace:true});
   hero.inert = true;
   admin = false;
@@ -1666,6 +1751,7 @@ function showEntry() {
 }
 function chooseRole(role, view = 'home') {
   admin = role === 'admin';
+  campaignButton.hidden = !admin || !campaignUI;
   document.body.classList.toggle('admin', admin);
   document.body.classList.remove('picking');
   document.body.classList.remove('fc'); document.querySelectorAll('[data-vtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.vtab === 'live'));
@@ -1683,6 +1769,7 @@ function chooseRole(role, view = 'home') {
 /* organizer: Live / Forecast tabs */
 const fcEl = document.getElementById('forecast');
 function setVTab(tab) {
+  campaignUI?.close();
   document.body.classList.toggle('fc', tab === 'forecast');
   document.querySelectorAll('[data-vtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.vtab === tab));
   render();
@@ -2046,11 +2133,165 @@ setInterval(() => {
 })();
 </script>
 <script>
-/* ===== Live camera (client side of camera-plugin) ===== */
-/* Live camera counting for Queue Watch.
-   Reads a camera (the Hikvision via OBS Virtual Camera), counts people with
-   COCO-SSD in the browser and feeds the count into one spot on the map.
-   Nothing is recorded or sent anywhere: frames stay in this tab. */
+function createOperator({request, qr}) {
+  const panel = document.getElementById('campaign');
+  const trigger = document.querySelector('[data-campaign]');
+  const get = selector => panel.querySelector(selector);
+  const source = get('#cp-source'), error = get('#cp-error'), pair = get('[data-pair-toggle]');
+  const panes = mapview.querySelectorAll('.mapbody, #forecast, #kpis');
+  const stats = (id, fields) => {
+    const list = get(id);
+    let i = 0;
+    for (const [label, value] of Object.entries(fields)) {
+      let dd = list.children[i++ * 2 + 1];
+      if (!dd) {
+        const dt = document.createElement('dt'); dt.textContent = label;
+        dd = document.createElement('dd'); list.append(dt,dd);
+      }
+      if (dd.textContent !== String(value)) dd.textContent = value;
+    }
+  };
+  let controller, timer, version = 0, writing = false, sampleWrite, switching = false;
+  let operator, synthetic = false, simulated = 0;
+  function display({state:s, rehearsal}) {
+    synthetic = rehearsal;
+    get('#cp-rehearsal').hidden = get('#cp-synthetic').hidden = !synthetic;
+    source.value = synthetic ? 'rehearsal' : 'camera';
+    get('#cp-input').value = simulated;
+    get('#cp-status').textContent = s.status.toUpperCase();
+    stats('#cp-signal', {
+      'Detected people':s.count ?? 'Data unavailable',
+      'Last fresh sample':s.sampledAt === null ? '—' : new Date(s.sampledAt).toLocaleTimeString(),
+      'Available places':s.available
+    });
+    get('#cp-signal dt').textContent = synthetic ? 'Synthetic people' : 'Detected people';
+    stats('#cp-ledger', {'Attempts started':s.starts,'Active reservations':s.playing,'Issued (total)':s.issued,
+      'Expired':s.expired,'Redeemed':s.redeemed,'Budget':s.budgetLei + ' lei','Reserved':s.reservedLei + ' lei',
+      'Spent':s.spentLei + ' lei','Remaining after spend':(s.budgetLei-s.spentLei) + ' lei',
+      'Uncommitted':(s.budgetLei-s.spentLei-s.reservedLei) + ' lei'});
+    const enabled = {arm:['idle','paused'].includes(s.status),pause:s.status === 'armed',
+      end:['armed','paused'].includes(s.status),reset:s.status === 'ended' && !s.reservedLei};
+    for (const button of panel.querySelectorAll('[data-control]')) button.disabled = writing || !enabled[button.dataset.control];
+    source.disabled = writing || s.status !== 'idle';
+    for (const button of panel.querySelectorAll('[data-delta]')) button.disabled = writing || (button.dataset.delta === '1' ? simulated >= 50 : simulated <= 0);
+  }
+  function hideKey() {
+    get('#cp-private').hidden = true;
+    get('#cp-key').textContent = '';
+    get('#cp-pair-qr').replaceChildren();
+    pair.textContent = 'Pair merchant'; pair.setAttribute('aria-expanded','false');
+  }
+  pair.onclick = () => {
+    if (!get('#cp-private').hidden) return hideKey();
+    get('#cp-key').textContent = operator.pairingKey;
+    qr(get('#cp-pair-qr'), operator.merchantUrl + '#pair=' + operator.pairingKey);
+    get('#cp-private').hidden = false;
+    pair.textContent = 'Hide pairing'; pair.setAttribute('aria-expanded','true');
+  };
+  function fail(e) {
+    if (!panel.hidden) error.textContent = e.code ? 'Request refused: ' + e.code : 'Connection lost. Check the current state before retrying.';
+  }
+  // Camera frames are disposable. A final loss notification must follow any accepted frame.
+  function send(source, count) {
+    const job = request('sample',{source,count});
+    sampleWrite = job;
+    const done = () => { if (sampleWrite === job) sampleWrite = null; };
+    job.then(done,done);
+    return job;
+  }
+  function cameraSample(kind,count) {
+    if (!admin || synthetic || switching || sampleWrite) return;
+    send(kind,count).catch(fail);
+  }
+  function invalidate() {
+    if (synthetic || switching) return;
+    const notify = () => fetch('/live/api/sample', {method:'POST',keepalive:true,
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({source:'unavailable',count:null})})
+      .then(r => { if (!r.ok) throw new Error('Sample rejected'); });
+    const job = sampleWrite ? sampleWrite.then(notify,notify) : notify();
+    sampleWrite = job;
+    job.catch(fail).finally(() => { if (sampleWrite === job) sampleWrite = null; });
+  }
+  async function poll(session) {
+    clearTimeout(timer);
+    const stamp = version;
+    try {
+      const data = await request('operator', undefined, session.signal);
+      if (controller !== session || version !== stamp || writing) return;
+      if (!operator) {
+        for (const key of ['fan','merchant']) {
+          const link = get('#cp-' + key);
+          link.href = link.textContent = data[key + 'Url'];
+        }
+        qr(get('#cp-fan-qr'),data.fanUrl);
+        pair.disabled = false;
+        if (data.rehearsal && data.state.count !== null) simulated = data.state.count;
+      }
+      operator = data;
+      display(data);
+      if (data.rehearsal && !writing && !sampleWrite && data.state.status !== 'ended') {
+        const result = await send('rehearsal',simulated);
+        if (session === controller && stamp === version) display(result);
+      }
+    } catch (e) {
+      if (controller === session && version === stamp) {
+        fail(e);
+        get('#cp-status').textContent = 'Data unavailable';
+        get('#cp-signal').replaceChildren();
+      }
+    } finally {
+      if (controller === session) timer = setTimeout(() => poll(session), 1000);
+    }
+  }
+  async function update(action,kind,amount) {
+    if (writing || !operator) return;
+    if (action === 'reset' && !confirm('Reset the ended campaign? This clears session entitlements and totals.')) return;
+    const session = controller;
+    version++; writing = true; switching = !!kind;
+    error.textContent = '';
+    for (const el of panel.querySelectorAll('[data-control], [data-delta], select')) el.disabled = true;
+    try {
+      if (sampleWrite) await sampleWrite.catch(() => {});
+      if (session !== controller) return;
+      const data = action ? await request('control',{action})
+        : await send(kind,kind === 'rehearsal' ? amount : null);
+      if (session !== controller) return;
+      if (kind === 'rehearsal') simulated = amount;
+      if (action === 'reset') simulated = 0;
+      operator = {...operator,...data};
+    } catch (e) { if (session === controller) fail(e); }
+    finally {
+      switching = writing = false; version++;
+      if (session === controller) { display(operator); (action ? panel.querySelector('[data-control]:enabled') : kind === 'rehearsal' && amount !== undefined ? get('[data-delta="1"]') : source)?.focus({preventScroll:true}); }
+    }
+  }
+  source.onchange = () => update(null,source.value === 'camera' ? 'unavailable' : 'rehearsal',simulated);
+  panel.addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (button?.dataset.control) update(button.dataset.control);
+    if (button?.dataset.delta) update(null,'rehearsal',simulated + Number(button.dataset.delta));
+  });
+  function close() {
+    if (panel.hidden) return;
+    controller.abort(); controller = null; version++; clearTimeout(timer);
+    hideKey(); operator = null; pair.disabled = true;
+    panel.hidden = true;
+    panes.forEach(el => el.inert = false);
+    trigger.focus();
+  }
+  trigger.onclick = () => {
+    if (!admin || !panel.hidden) return;
+    panel.hidden = false; panel.scrollTop = 0;
+    panes.forEach(el => el.inert = true);
+    error.textContent = ''; get('#campaign-title').focus();
+    controller = new AbortController(); poll(controller);
+  };
+  get('[data-cp-close]').onclick = close;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) close(); });
+  return {close, cameraSample, invalidate};
+}
+
+/* Capture and detection are local. Only the aggregate count can leave this tab. */
 (() => {
   const DETECT_MS = 700;      // time between detections
   const MIN_SCORE = 0.4;      // detection confidence for a person
@@ -2062,7 +2303,7 @@ setInterval(() => {
 
   const css = `
   .cam-toggle { position: fixed; left: 12px; bottom: 12px; z-index: 1001; display: flex; align-items: center; gap: 8px;
-    height: 36px; padding: 0 14px; background: #1A1A1A; border: 1px solid #333; border-radius: var(--r);
+    height: 44px; padding: 0 14px; background: #1A1A1A; border: 1px solid #333; border-radius: var(--r);
     font: 700 13px var(--body); color: var(--ink); cursor: pointer; }
   .cam-toggle[hidden] { display: none; }
   .cam-toggle i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
@@ -2077,6 +2318,9 @@ setInterval(() => {
   .kiosk-feed canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rule); border-radius: var(--r); }
   .kiosk-feed p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
   .cam.big { width: min(960px, calc(100vw - 24px), calc((100vh - 470px) * 16 / 9 + 30px)); min-width: 340px; }
+  .cam, .cam.big { max-width: calc(100vw - 24px); min-width: 0; max-height: calc(100dvh - 76px); bottom: 64px; overflow: auto; }
+  .cam select, .cam input { min-width: 0; }
+  .cam .row button, .cam select { min-height: 44px; }
   .cam .view { cursor: zoom-in; } .cam.big .view { cursor: zoom-out; }
   .cam h3 { margin: 0 0 10px; font: 400 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
   .cam .view { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rule); overflow: hidden; }
@@ -2096,7 +2340,7 @@ setInterval(() => {
   .cam .row button:disabled { opacity: .4; cursor: default; }
   .cam .row .go { background: var(--green); color: #000; border-color: var(--green); }
   .cam .note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); }
-  .pin.cam-live::after { content: "LIVE"; position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 0 4px;
+  .pin.cam-live::after { content: "LIVE"; position: absolute; inset: -14px auto auto 50%; transform: translateX(-50%); padding: 0 4px;
     background: var(--red); color: #fff; font: 800 9px/14px var(--body); letter-spacing: .06em; border-radius: 2px; }`;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 
@@ -2154,35 +2398,63 @@ setInterval(() => {
       return r;
     } catch (_) { return { ip: null }; }   // page not served by serve.js
   }
-  camStatus().then(r => {
+  let liveMode = false, generation = 0, filterVersion = 0, lastVideo = -1, staleTimer, drawing;
+  btnStart.disabled = true;
+  camStatus().then(async r => {
     if (r.disabled) { toggle.hidden = true; box.hidden = true; return; }
-    if (!r.ip) { sel('device').value = ''; showLogin(); say('No Hikvision camera found. Check its cable and power, or use a laptop camera.'); }
-    else if (r.loggedIn) start();      // already logged in: count right away, in both views
+    liveMode = !!r.liveDemo;
+    if (liveMode) {
+      sel('scale').value = '1'; sel('private').checked = true;
+      for (const key of ['spot','scale','private']) sel(key).disabled = true;
+      sel('device').querySelector('[value="hik"]').disabled = !r.ip;
+      if (!r.ip) sel('device').value = '';
+      showLogin();
+      say('Use only with permission and consent. Choose Start to count locally.');
+      try {
+        await loadScript('/vendor/qr/qrcode.js');
+        await loadScript('/live/client.js');
+        campaignUI = createOperator(window.QWatchLive);
+        campaignButton.hidden = !admin;
+      } catch {
+        say('Campaign files unavailable. Reload to reconnect.');
+        return;
+      }
+    } else if (!r.ip) {
+      sel('device').value = ''; showLogin(); say('No Hikvision camera found. Check its cable and power, or use a laptop camera.');
+    } else if (r.loggedIn) return start();
     else say(r.error ? r.error + ' Enter the password and press Start.' : 'Camera found. Enter its password once and press Start.');
+    btnStart.disabled = false;
   });
   showLogin();
 
-  async function listCameras() {
+  async function listCameras(id = generation) {
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    const cur = sel('device').value, hikOpt = sel('device').querySelector('[value="hik"]').outerHTML;
-    sel('device').innerHTML = hikOpt + devs.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Camera ' + (i + 1)}</option>`).join('');
-    sel('device').value = cur && (cur === 'hik' || devs.some(d => d.deviceId === cur)) ? cur : (devs[0] || {}).deviceId || '';
+    if (id !== generation) return;
+    const device = sel('device'), cur = device.value;
+    const options = devs.map((d,i) => new Option(d.label || 'Camera ' + (i+1),d.deviceId));
+    device.replaceChildren(device.querySelector('[value="hik"]'), ...options);
+    if (!devs.length) device.add(new Option('Laptop / USB camera',''));
+    device.value = cur === 'hik' || devs.some(d => d.deviceId === cur) ? cur : devs[0]?.deviceId || '';
     return devs;
   }
 
-  async function openCamera() {
+  async function openCamera(run) {
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null;
     if (hik()) { frame = null; return; }
     const id = sel('device').value;
     const size = { width: { ideal: 1280 } };
-    stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, ...size } : size, audio: false });
+    const acquired = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, ...size } : size, audio: false });
+    if (run !== generation) { acquired.getTracks().forEach(t => t.stop()); return; }
+    stream = acquired;
+    stream.getVideoTracks()[0].onended = () => { if (run === generation) stop(); };
     video.srcObject = stream; await video.play();
-    frame = video;
+    if (run === generation) frame = video;
   }
 
-  async function hikLogin() {
+  async function hikLogin(id) {
     const st = await camStatus(true);
+    if (id !== generation) return;
     if (!st.ip) throw new Error('no Hikvision camera found. Check its Ethernet cable and power.');
     if (st.loggedIn && !sel('pass').value) return;
     if (!sel('pass').value) { sel('pass').focus(); throw new Error('enter the camera password first.'); }
@@ -2197,11 +2469,12 @@ setInterval(() => {
   // An <img> plays it; draw() and the detector read its current picture like a <video>.
   const hikImg = new Image();
   const detCanvas = document.createElement('canvas'), detCtx = detCanvas.getContext('2d', { willReadFrequently: true });
-  function hikStream() {
+  function hikStream(id) {
     hikImg.src = '/cam.mjpg?t=' + Date.now();
     return new Promise((ok, fail) => {
       const t0 = Date.now();
       (function wait() {
+        if (id !== generation) return ok();
         if (hikImg.naturalWidth) { frame = hikImg; return ok(); }
         if (Date.now() - t0 > 10000) return fail(new Error('no picture from the camera'));
         setTimeout(wait, 100);
@@ -2211,10 +2484,12 @@ setInterval(() => {
   // the stream ends when the server restarts: reconnect, unless the login is gone
   hikImg.onerror = async () => {
     if (!running || !hik()) return;
+    const id = generation; invalidateCount();
     say('Camera picture lost. Retrying…');
     const s = await fetch('/cam/status').then(r => r.json()).catch(() => null);
+    if (id !== generation) return;
     if (s && s.ip && !s.loggedIn) { stop(); say('The camera login expired. Enter the password and press Start.'); return; }
-    setTimeout(() => { if (running && hik()) hikStream().then(() => say(''), () => {}); }, 1000);
+    setTimeout(() => { if (id === generation && running && hik()) hikStream(id).catch(() => {}); }, 1000);
   };
 
   function loadScript(src) {
@@ -2298,8 +2573,6 @@ setInterval(() => {
     })().catch(e => { modelLoading = null; throw e; });
     return modelLoading;
   }
-  // warm it up in the background as soon as the page opens, so Start is instant
-  setTimeout(() => loadModel().catch(e => console.warn('detector preload failed', e)), 1500);
   async function ensureModel() {
     if (model) return model;
     say('Loading the built-in person detector…');
@@ -2307,41 +2580,63 @@ setInterval(() => {
   }
 
   async function start() {
-    btnStart.disabled = true;
+    if (liveMode && !admin) return;
+    const id = ++generation; lastVideo = -1;
+    btnStart.disabled = true; btnStop.disabled = false;
     try {
       if (hik()) {
-        await hikLogin();
+        await hikLogin(id);
+        if (id !== generation) return;
         say('Getting the first picture…');
-        await hikStream();
+        await hikStream(id);
       } else {
         if (!window.isSecureContext || !navigator.mediaDevices) throw new Error('open this page from http://localhost, not as a file.');
         say('Asking for camera access…');
-        const first = !sel('device').value;
-        await openCamera();                 // the first call unlocks device names
-        if (first) { await listCameras(); if (!hik()) await openCamera(); }
+        await openCamera(id);
+        if (id !== generation) return;
+        await listCameras(id);
       }
-      if (counting()) { await ensureModel(); bindSpot(); }
+      if (id !== generation) return;
+      if (counting()) await ensureModel();
+      if (id !== generation) return;
+      if (counting()) bindSpot();
       say('');
-      running = true; btnStop.disabled = false; countEl.hidden = !counting(); toggle.classList.add('on');
-      draw(); loop();
+      running = true; toggle.classList.add('on');
+      draw(); loop(id);
     } catch (e) {
+      if (id !== generation) return;
+      stop();
       say(e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it in the address bar and press Start again.'
         : e.name === 'NotReadableError' ? 'The camera is busy. Close other apps using it (Zoom, Teams, the Camera app) and retry.'
         : 'Could not start: ' + e.message);
-      btnStart.disabled = false;
     }
   }
-
-  function stop() {
-    running = false; clearTimeout(timer);
-    hikImg.removeAttribute('src');               // closes the live stream
-    if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
-    unbindSpot(); raw = []; lastBoxes = [];
-    btnStart.disabled = false; btnStop.disabled = true; countEl.hidden = true; toggle.classList.remove('on');
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    say('Stopped. The Live Kiosk shows 0 until the camera runs again.');
-    applyCount(); render();
+  function invalidateCount() {
+    filterVersion++;
+    clearTimeout(staleTimer);
+    raw = []; lastBoxes = [];
+    countEl.hidden = true;
+    if (liveSpot) liveSpot.detectedAt = null;
+    if (liveMode && admin) campaignUI?.invalidate();
+    applyCount();
+    render();
   }
+  function stop() {
+    generation++; running = false; clearTimeout(timer); cancelAnimationFrame(drawing);
+    hikImg.removeAttribute('src');
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = video.srcObject = frame = null;
+    invalidateCount(); unbindSpot();
+    btnStart.disabled = false; btnStop.disabled = true; toggle.classList.remove('on');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    feedCtx.clearRect(0,0,feedCanvas.width,feedCanvas.height);
+    say('Stopped. Data unavailable.');
+  }
+  leaveCamera = () => {
+    if (running || !btnStop.disabled) stop();
+    box.hidden = true; toggle.setAttribute('aria-expanded','false');
+  };
+  addEventListener('pagehide', () => { campaignUI?.close(); leaveCamera(); });
 
   // the chosen spot stops following the simulation and follows the camera
   function bindSpot() {
@@ -2360,16 +2655,16 @@ setInterval(() => {
     const a = [...raw].sort((x, y) => x - y);
     return a[Math.floor(a.length / 2)];
   };
-  // Camera spots never use the simulation: their count is the camera's, or 0 while the camera is off,
-  // and their time per person stays fixed instead of drifting randomly.
+  // Camera kiosks never receive simulated arrivals or service-rate changes.
   for (const s of SPOTS) if (s.cam) { s.avg0 = s.avg; s.people = s.base = 0; s.history = s.history.map(() => 0); s.mh = s.mh.map(() => 0); }
   function applyCount() {
     let changed = false;
     for (const s of SPOTS) {
       if (s !== liveSpot && !s.cam) continue;
       const n = s === liveSpot ? liveCount() * +sel('scale').value : 0;
-      if (s.people !== n) changed = true;
+      if (s.people !== n || s.wasFresh !== hasData(s)) changed = true;
       s.people = s.base = n;
+      s.wasFresh = hasData(s);
       if (s.avg0) s.avg = s.avg0;
       if (s.history.length) s.history[s.history.length - 1] = waitMin(s);
     }
@@ -2391,60 +2686,68 @@ setInterval(() => {
   renderPins = function () {
     baseRenderPins();
     for (const s of SPOTS) if (s.cam) {
-      s.el.lastChild.textContent = `${s.people} in line`;
-      s.el.setAttribute('aria-label', `${s.name}, ${s.people} ${s.people === 1 ? 'person' : 'people'} in line, ${Math.round(waitMin(s))} min wait`);
+      const fresh = hasData(s);
+      s.el.classList.toggle('cam-live',fresh);
+      if (!fresh) s.el.style.setProperty('--c','#aaa');
+      s.el.lastChild.textContent = fresh ? `${s.people} in line` : 'Data unavailable';
+      s.el.setAttribute('aria-label', s.name + ', ' + s.el.lastChild.textContent);
     }
   };
   const baseRenderPanel = renderPanel;
   renderPanel = function () {
     baseRenderPanel();
     if (!admin || !selected || selected !== liveSpot && !selected.cam) return;
-    feedNote.textContent = running && selected === liveSpot
+    feedNote.textContent = running && hasData(selected) && selected === liveSpot
       ? `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`
-      : 'The camera is off. Open Live camera (bottom left) and press Start.';
+      : 'Data unavailable. Open Live camera and check counting.';
     const anchor = panel.querySelector('.rows');
     if (anchor) anchor.after(feed); else panel.appendChild(feed);
   };
 
-  async function loop() {
-    if (!running) return;
-    const t0 = performance.now();
+  async function loop(id) {
+    if (!running || id !== generation) return;
+    const t0 = performance.now(), filter = filterVersion;
     try {
-      if (hik() && !hikImg.naturalWidth) throw new Error('no picture yet');
-      // detect on a 2D-canvas copy of the stream: a live MJPEG <img> handed straight to the GPU
-      // can come through blank on some graphics drivers, while drawing it on a canvas always works
-      if (hik()) {
-        if (detCanvas.width !== hikImg.naturalWidth) { detCanvas.width = hikImg.naturalWidth; detCanvas.height = hikImg.naturalHeight; }
-        detCtx.drawImage(hikImg, 0, 0);
-      }
-      const src = hik() ? detCanvas : video;
-      if (counting() && model) {
+      if (counting() && model && liveSpot) {
+        if (hik()) {
+          if (!hikImg.naturalWidth) throw new Error('No camera picture');
+          if (detCanvas.width !== hikImg.naturalWidth || detCanvas.height !== hikImg.naturalHeight) {
+            detCanvas.width = hikImg.naturalWidth; detCanvas.height = hikImg.naturalHeight;
+          }
+          detCtx.drawImage(hikImg, 0, 0);
+        } else {
+          if (video.readyState < 2 || video.ended) throw new Error('No camera picture');
+          if (video.currentTime <= lastVideo) return;
+          lastVideo = video.currentTime;
+        }
+        const src = hik() ? detCanvas : video;
         const found = await model.detect(src, 50, model.minScore || MIN_SCORE);
-        if (!running) return;
-        // a person counts as "in line" only if they are close to the camera (tall box),
-        // so people walking around in the background are not counted
+        if (id !== generation || filter !== filterVersion || !counting()) return;
+        if (performance.now() - t0 >= 5000) throw new Error('Detection too old');
         const fh = src.videoHeight || src.height, nearOnly = sel('near').checked;
         lastBoxes = found.filter(d => d.class === 'person').map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh }));
-        console.debug(`detect: ${lastBoxes.length} people, ${lastBoxes.filter(d => d.near).length} close`,
-          lastBoxes.map(d => `${Math.round(d.score * 100)}% h=${Math.round(d.bbox[3])}`).join(', '));
         raw.push(lastBoxes.filter(d => d.near).length); if (raw.length > SMOOTH) raw.shift();
         countNum.textContent = liveCount();
+        liveSpot.detectedAt = performance.now();
+        countEl.hidden = false;
+        clearTimeout(staleTimer);
+        staleTimer = setTimeout(invalidateCount,5000);
+        if (liveMode && admin) campaignUI.cameraSample(hik() ? 'hik' : 'usb', liveCount());
         applyCount();
-      } else lastBoxes = [];
-      if (msg.textContent.startsWith('Camera')) say('');
+        say('');
+      }
     } catch (e) {
-      console.warn('frame or detect failed', e);
-      if (hik()) say('Camera picture lost: ' + e.message + '. Retrying…');
-      if (/not logged in/.test(e.message)) { stop(); say('The camera login expired. Enter the password and press Start.'); return; }
+      if (id !== generation || filter !== filterVersion) return;
+      if (raw.length) invalidateCount();
+      say('Data unavailable. Retrying…');
+    } finally {
+      if (running && id === generation) timer = setTimeout(() => loop(id), Math.max(0, DETECT_MS - (performance.now() - t0)));
     }
-    // the picture updates by itself (video or MJPEG stream); counting: one detection every DETECT_MS
-    const gap = counting() ? DETECT_MS : 250;
-    timer = setTimeout(loop, Math.max(0, gap - (performance.now() - t0)));
   }
 
   function draw() {
     if (!running) return;
-    if (!frame) return requestAnimationFrame(draw);
+    if (!frame) return;
     const vw = frame.videoWidth || frame.naturalWidth || frame.width || 16, vh = frame.videoHeight || frame.naturalHeight || frame.height || 9;
     if (canvas.width !== vw || canvas.height !== vh) { canvas.width = vw; canvas.height = vh; }
     const priv = sel('private').checked;
@@ -2463,33 +2766,37 @@ setInterval(() => {
     if (feed.isConnected) {          // organizer has the camera kiosk open: copy the picture there
       if (feedCanvas.width !== canvas.width || feedCanvas.height !== canvas.height) { feedCanvas.width = canvas.width; feedCanvas.height = canvas.height; }
       feedCtx.drawImage(canvas, 0, 0);
-      if (selected === liveSpot) feedNote.textContent = `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`;
+      if (selected === liveSpot && raw.length) feedNote.textContent = `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`;
     }
-    requestAnimationFrame(draw);
+    drawing = requestAnimationFrame(draw);
   }
 
   btnStart.onclick = start;
   btnStop.onclick = stop;
   sel('device').onchange = async () => {
     showLogin();
-    if (running) { stop(); say('Camera changed. Press Start.'); }
+    if (running || !btnStop.disabled) { stop(); say('Camera changed. Press Start.'); }
   };
   // counting can be switched on and off while the feed runs
   sel('count').onchange = async () => {
-    if (!running) return;
-    if (counting()) {
-      try { await ensureModel(); say(''); } catch (e) { sel('count').checked = false; say('Could not load the person detector: ' + e.message); return; }
-      bindSpot(); countEl.hidden = false;
-    } else {
-      unbindSpot(); raw = []; lastBoxes = []; countEl.hidden = true; render();
+    if (!running) { if (!btnStop.disabled) stop(); return; }
+    invalidateCount(); unbindSpot();
+    if (!counting()) return;
+    const id = generation, filter = filterVersion;
+    try {
+      await ensureModel();
+      if (id === generation && filter === filterVersion && counting()) { bindSpot(); say(''); }
+    } catch (e) {
+      if (id !== generation || filter !== filterVersion) return;
+      sel('count').checked = false; say('Could not load the person detector: ' + e.message);
     }
   };
   // click the picture to make the panel bigger or smaller
   box.querySelector('.view').onclick = () => box.classList.toggle('big');
   sel('pass').addEventListener('keydown', e => { if (e.key === 'Enter' && !btnStart.disabled) start(); });
-  sel('spot').onchange = () => { if (running) { bindSpot(); applyCount(); render(); } };
+  sel('spot').onchange = () => { if (running && counting()) { invalidateCount(); bindSpot(); render(); } };
   sel('scale').onchange = applyCount;
-  sel('near').onchange = () => { raw = []; };
+  sel('near').onchange = () => { if (running && liveSpot) invalidateCount(); };
   if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => listCameras().catch(() => {}));
 })();
 </script>

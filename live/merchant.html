@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Merchant · QWATCH</title>
+  <link rel="icon" href="/brand/qwatch-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/brand/qwatch.css">
+  <script defer src="/live/client.js"></script>
+</head>
+<body class="live" data-role="merchant">
+  <header class="maphead live-brand">
+    <img src="/brand/qwatch-mark.svg" alt="" width="36" height="36">
+    <h1 class="qw-title">QWATCH</h1><span class="live-tag">Merchant</span>
+  </header>
+  <p class="live-banner" id="rehearsal" hidden>REHEARSAL • synthetic count</p>
+  <p class="live-banner" id="connection" role="status">Connecting…</p>
+  <main>
+    <p class="live-route">Beach Bar · Pulse Water</p>
+    <h2 class="qw-title">Verify a voucher</h2>
+    <p class="live-detail" id="campaign-status"></p>
+    <form id="redeem-form" method="post" autocomplete="off">
+      <label for="code">Voucher code</label>
+      <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="scan-help">
+      <p class="live-detail" id="scan-help">Scan the fan’s QR with your phone camera in the paired browser, or enter the code. Check it before redeeming.</p>
+      <button class="btn btn--primary" id="redeem" disabled>Redeem</button>
+    </form>
+    <p class="live-result" id="redemption" role="status"></p>
+    <details id="pairing">
+      <summary>Pair this browser</summary>
+      <form id="pair-form" method="post" autocomplete="off">
+        <p class="live-detail" id="pair-help">Scan the organizer’s private QR or enter the pairing key. Pair once per demo session.</p>
+        <label for="pair-key">Pairing key</label>
+        <input id="pair-key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="pair-help">
+        <button class="btn btn--line" id="pair" disabled>Pair merchant</button>
+      </form>
+    </details>
+    <p class="live-result" id="pair-result" role="status"></p>
+  </main>
+  <footer>Demo session • restart clears all codes</footer>
+</body>
+</html>
