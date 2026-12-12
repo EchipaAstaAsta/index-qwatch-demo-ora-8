@@ -2442,7 +2442,9 @@ setInterval(() => {
         const fw = src.videoWidth || src.width;
         // a person counts only if their feet (bottom centre of the box) stand inside the count zone
         lastBoxes = track(dedupe(found.filter(d => d.class === 'person'))).map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh,
-          inZone: zoneVote(d, inside(edge((d.bbox[0] + d.bbox[2] / 2) / fw), edge((d.bbox[1] + d.bbox[3]) / fh))) }));
+          // "feet": just above the bottom of the box (95% of its height), so feet on a zone edge or the picture's
+          // edge are inside, and so are people whose legs are cut off by the bottom of the picture
+          inZone: zoneVote(d, inside(edge((d.bbox[0] + d.bbox[2] / 2) / fw), edge((d.bbox[1] + d.bbox[3] * .95) / fh))) }));
         console.debug(`detect: ${lastBoxes.length} people, ${lastBoxes.filter(d => d.near).length} close`,
           lastBoxes.map(d => `${Math.round(d.score * 100)}% h=${Math.round(d.bbox[3])}`).join(', '));
         raw.push(lastBoxes.filter(d => d.near && d.inZone).length); if (raw.length > SMOOTH) raw.shift();
