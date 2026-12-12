@@ -2049,8 +2049,11 @@ setInterval(() => {
   const camCode = () => sel('code').value || 'CAM';
   // Count zone: 4 corners as fractions of the picture (0..1), clockwise from top left. The organizer drags the
   // corners, or the whole shape, on the picture. A CCTV camera sees more than the line: only feet inside count.
-  const FULL = [[.02, .02], [.98, .02], [.98, .98], [.02, .98]];
-  let zonePts = (() => { try { const z = JSON.parse(store('zone')); if (Array.isArray(z) && z.length === 4) return z; } catch (_) {} return FULL.map(p => [...p]); })();
+  // the default zone is the whole picture, edge to edge: someone close to the camera has their box (and "feet")
+  // at the bottom edge and must still count
+  const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const OLD_FULL = '[[0.02,0.02],[0.98,0.02],[0.98,0.98],[0.02,0.98]]';   // earlier default, 2% short of the edges
+  let zonePts = (() => { try { const v = store('zone'), z = JSON.parse(v); if (v !== OLD_FULL && Array.isArray(z) && z.length === 4) return z; } catch (_) {} return FULL.map(p => [...p]); })();
   const saveZone = () => { store('zone', JSON.stringify(zonePts.map(p => p.map(v => Math.round(v * 1000) / 1000)))); zoneNote(); };
   const inside = (x, y) => {                         // point in polygon, ray casting
     let r = false;
@@ -2091,6 +2094,17 @@ setInterval(() => {
     for (const t of free) if (++t.miss < TRACK_KEEP) out.push(t);
     tracks = out;
     return dets;
+  }
+  // feet on (or past) the picture's edge are moved just inside it, so the edge of a full-picture zone counts
+  const edge = v => Math.min(.999, Math.max(.001, v));
+  // in or out of the zone changes only after 2 detections in a row agree, so a person standing on the zone's
+  // edge doesn't flicker between counted and "other zone"
+  function zoneVote(d, now) {
+    const t = tracks.find(t => t.id === d.id);
+    if (!t) return now;
+    if (t.zin === undefined) t.zin = now ? 2 : -2;
+    else t.zin = now ? Math.min(2, t.zin + 1) : Math.max(-2, t.zin - 1);
+    return t.zin > 0;
   }
   const pid = d => `${camCode()}-${String(d.id).padStart(2, '0')}`;
 
@@ -2409,7 +2423,7 @@ setInterval(() => {
         const fw = src.videoWidth || src.width;
         // a person counts only if their feet (bottom centre of the box) stand inside the count zone
         lastBoxes = track(found.filter(d => d.class === 'person')).map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh,
-          inZone: inside((d.bbox[0] + d.bbox[2] / 2) / fw, Math.min(1, (d.bbox[1] + d.bbox[3]) / fh)) }));
+          inZone: zoneVote(d, inside(edge((d.bbox[0] + d.bbox[2] / 2) / fw), edge((d.bbox[1] + d.bbox[3]) / fh))) }));
         console.debug(`detect: ${lastBoxes.length} people, ${lastBoxes.filter(d => d.near).length} close`,
           lastBoxes.map(d => `${Math.round(d.score * 100)}% h=${Math.round(d.bbox[3])}`).join(', '));
         raw.push(lastBoxes.filter(d => d.near && d.inZone).length); if (raw.length > SMOOTH) raw.shift();
@@ -2444,7 +2458,10 @@ setInterval(() => {
     ctx.beginPath(); zonePts.forEach(([x, y], i) => i ? ctx.lineTo(x * vw, y * vh) : ctx.moveTo(x * vw, y * vh)); ctx.closePath();
     ctx.strokeStyle = '#00FF00'; ctx.setLineDash([fs / 2, fs / 3]); ctx.stroke(); ctx.setLineDash([]);
     const hs = Math.max(10, vw / 45);
-    for (const [x, y] of zonePts) { ctx.fillStyle = '#00FF00'; ctx.fillRect(x * vw - hs / 2, y * vh - hs / 2, hs, hs); ctx.strokeStyle = '#000'; ctx.strokeRect(x * vw - hs / 2, y * vh - hs / 2, hs, hs); }
+    for (const [x, y] of zonePts) {                 // handles stay fully on the picture, also at the edges
+      const hx = Math.min(vw - hs, Math.max(0, x * vw - hs / 2)), hy = Math.min(vh - hs, Math.max(0, y * vh - hs / 2));
+      ctx.fillStyle = '#00FF00'; ctx.fillRect(hx, hy, hs, hs); ctx.strokeStyle = '#000'; ctx.strokeRect(hx, hy, hs, hs);
+    }
     // green = counted, with the person's ID; grey dashed = seen but too far away or in another camera's zone
     for (const d of lastBoxes) {
       const counted = d.near && d.inZone, [x, y, w, h] = d.bbox, c = counted ? '#00FF00' : 'rgba(200,200,200,.6)';
