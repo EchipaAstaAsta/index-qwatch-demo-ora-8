@@ -69,3 +69,56 @@ test('Return trips add the buffer after rounding once, and accept exact equality
   assert.deepEqual(decisions.artistTrip({walk:1.25,wait:2.25,service:.5,back:1.25,minutesLeft:9}),
     {total:5.25,required:9,spare:0,fits:true});
 });
+
+const lane = (people,avg=90,tills=1,max=3) => ({people,avg,tills,max});
+const rushInputs = {arrivals:26,adoption:100,redemption:100};
+
+test('The same snapshot gives identical independent responses and conserves whole people every minute', () => {
+  const main = lane(26), beach = lane(2,70);
+  const compare = decisions.createRushComparison({main,beach,walk:2});
+  const initial = compare(rushInputs);
+  assert.deepEqual(main,lane(26)); assert.deepEqual(beach,lane(2,70));
+  main.people = 0; beach.avg = 200;
+  assert.deepEqual(compare(rushInputs),initial);
+  assert.deepEqual(initial[0].minutes.slice(0,6).map(m=>m.arrivals),[5,5,5,5,6,0]);
+  assert.equal(initial[2].minutes[0].moved,5);
+  for (const arrivals of [0,26,200]) {
+    for (const scenario of compare({...rushInputs,arrivals})) {
+      let total = 28, served = 0;
+      assert.equal(scenario.minutes.length,15);
+      for (const m of scenario.minutes) {
+        assert.ok([m.moved,m.served,m.arrivals,m.mainRemaining,m.beachRemaining].every(n=>Number.isInteger(n) && n>=0));
+        assert.ok(m.moved<=m.arrivals);
+        total += m.arrivals - m.served; served += m.served;
+        assert.equal(m.mainRemaining+m.beachRemaining,total);
+      }
+      assert.equal(scenario.served,served); assert.equal(scenario.remaining,total);
+      assert.equal(scenario.served+scenario.remaining,28+arrivals);
+    }
+  }
+  for (const bad of [{arrivals:201},{arrivals:NaN},{adoption:-1},{redemption:101},{adoption:2.5}])
+    assert.throws(()=>compare({...rushInputs,...bad}), RangeError);
+});
+
+test('Redirects respect both percentages, the walking threshold and equalization without a forced minimum', () => {
+  const compare = walk => decisions.createRushComparison({main:lane(0,60,1,1),beach:lane(0,60),walk});
+  const [base,extra,redirect] = compare(1)(rushInputs);
+  assert.deepEqual(extra,base);
+  assert.equal(redirect.minutes[0].moved,2);
+  assert.equal(redirect.minutes[0].mainWait,3); assert.equal(redirect.minutes[0].beachWait,2);
+  assert.equal(compare(5)(rushInputs)[2].minutes[0].moved,0);
+  for (const controls of [{adoption:0},{redemption:0},{adoption:10,redemption:10}]) {
+    const [,extra,redirect] = compare(0)({...rushInputs,...controls});
+    assert.deepEqual(redirect,extra);
+  }
+});
+
+test('Fractional service carries while busy but no idle capacity is banked', () => {
+  const compare = decisions.createRushComparison({main:lane(0,90),beach:lane(0),walk:1});
+  const [base,extra] = compare({...rushInputs,arrivals:1});
+  assert.equal(base.minutes[4].mainRemaining,1);
+  assert.equal(base.minutes[5].served,1);
+  assert.equal(extra.minutes[4].served,1);
+  assert.equal(base.peakWait,1.5);
+  assert.deepEqual(compare({...rushInputs,arrivals:5})[0].minutes.slice(0,3).map(m=>m.served),[0,1,1]);
+});

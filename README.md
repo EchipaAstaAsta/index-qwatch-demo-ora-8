@@ -19,6 +19,15 @@ In this demo one line (the **Live Kiosk**) is counted by a real Hikvision camera
 - **Forecast:** predicts lines from the lineup and opening hours (set ends, headliner, closings, exit) so quest codes
   and registers can be prepared before a line forms.
 
+- **Back for Lil Vortex:** In FastTrack, enable the return filter to include walking both ways,
+  service, the estimated wait and a three-minute buffer. It uses the original demo set time.
+- **Compare responses:** In Organizer → Forecast, open Nova Kid’s comparison. Change arrivals,
+  adoption and redemption, then scrub through 15 simulated minutes. Reset keeps the snapshot.
+- **Sponsor report:** In the isolated campaign, compare redemption spend with a separate hypothetical
+  contribution calculation. A redemption does not establish an additional sale.
+- **Queue zone:** In Live camera, tap two corners or enter percentages. Crossings toward the bottom
+  estimate throughput. The wait estimate needs a full minute and at least three recent crossings.
+
 ## Run it
 
 Needs Node.js 18 or newer (https://nodejs.org, or `brew install node` on a Mac). No `npm install`: there are no dependencies.

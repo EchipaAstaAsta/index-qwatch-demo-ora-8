@@ -58,7 +58,46 @@ const QWatchDecisions = (() => {
     return {total,required,spare,fits:spare >= 0};
   }
 
-  return {sponsorResult, inZone, queueStep, artistTrip};
+  function createRushComparison({main, beach, walk}) {
+    const snapshot = ({people,avg,tills,max}) => ({people,avg,tills,max});
+    const startMain = snapshot(main), startBeach = snapshot(beach);
+    function serve(lane) {
+      lane.credit += 60 * lane.tills;
+      const served = Math.min(lane.people, Math.floor(lane.credit / lane.avg));
+      lane.people -= served;
+      lane.credit = lane.people ? lane.credit - served * lane.avg : 0;
+      return served;
+    }
+    return function compareRush({arrivals, adoption, redemption}) {
+      integer(arrivals,200); integer(adoption,100); integer(redemption,100);
+      return [0,1,2].map(strategy => {
+        const a = {...startMain,credit:0}, b = {...startBeach,credit:0};
+        if (strategy) a.tills = Math.min(a.max,a.tills+1);
+        const km = a.avg/(60*a.tills), kb = b.avg/(60*b.tills);
+        let peakWait = 0, served = 0, arrived = 0;
+        const minutes = [];
+        for (let i=1; i<=15; i++) {
+          const cumulative = Math.floor(arrivals * Math.min(i,5)/5);
+          const incoming = cumulative - arrived;
+          arrived = cumulative;
+          a.people += incoming;
+          const gap = a.people*km - b.people*kb;
+          const moved = strategy === 2 && gap > walk ? Math.min(
+            Math.floor(incoming*adoption*redemption/10000), Math.max(0, Math.floor(gap/(km+kb)))) : 0;
+          a.people -= moved; b.people += moved;
+          const mainWait = a.people*km, beachWait = b.people*kb;
+          peakWait = Math.max(peakWait,mainWait,beachWait);
+          const orders = serve(a) + serve(b);
+          served += orders;
+          minutes.push({arrivals:incoming, moved, mainWait, beachWait, mainRemaining:a.people,
+            beachRemaining:b.people, served:orders});
+        }
+        return {peakWait,served,remaining:a.people+b.people,minutes};
+      });
+    };
+  }
+
+  return {sponsorResult, inZone, queueStep, artistTrip, createRushComparison};
 })();
 
 if (typeof module !== 'undefined') module.exports = QWatchDecisions;
