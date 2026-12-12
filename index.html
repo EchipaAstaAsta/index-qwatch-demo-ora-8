@@ -1966,7 +1966,7 @@ setInterval(() => {
   .cam-toggle.on i { background: var(--red); box-shadow: 0 0 0 3px rgba(255,59,59,.25); }
   .cam { position: fixed; left: 12px; bottom: 56px; z-index: 1001; width: 340px; padding: 14px; background: var(--surface);
     border: 1px solid #333; border-radius: var(--r); font: 500 13px/1.45 var(--body); color: var(--ink); }
-  .cam[hidden] { display: none; }
+  .cam[hidden] { display: none !important; }   /* wins over the two-column grid below */
   /* never taller than the window: as a last resort the panel scrolls inside */
   .cam { max-height: calc(100vh - 68px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   /* shorter windows: picture and its controls on the left, all settings on the right, so everything shows */
