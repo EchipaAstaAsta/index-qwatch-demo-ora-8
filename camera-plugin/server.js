@@ -309,7 +309,7 @@ http.createServer(async (req, res) => {
 }).on('error', e => {
   console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is busy: Queue Watch is probably already running. Open http://localhost:${PORT}` : e.message);
   process.exit(1);
-}).listen(PORT, '127.0.0.1', async () => {
+}).listen(PORT, '0.0.0.0', async () => {
   console.log(`Queue Watch: http://localhost:${PORT}   (Ctrl+C to stop)`);
   if (!(await autoLogin())) await findCamera();
 });
