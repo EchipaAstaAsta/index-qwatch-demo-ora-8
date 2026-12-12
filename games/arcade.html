@@ -1390,7 +1390,7 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           clearInterval(timer);
-          finishGame(score, Math.max(10, Math.round(score / 2)), 'Ai recunoscut beat-urile din line-up!', score >= 60);
+          finishGame(score, Math.max(10, Math.round(score / 2)), score >= 60 ? 'Ai recunoscut beat-urile din line-up!' : `Doar ${score} puncte: mai ascultă line-up-ul și încearcă din nou!`, score >= 60);
         }
       }, 1000);
 
@@ -1693,7 +1693,7 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           clearInterval(timer);
-          finishGame(score, Math.max(15, Math.round(score / 6)), 'Colecție impresionantă de brățări BP!', score >= 100);
+          finishGame(score, Math.max(15, Math.round(score / 6)), score >= 100 ? 'Colecție impresionantă de brățări BP!' : `Doar ${score} puncte din 100 necesare. Mai încearcă!`, score >= 100);
         }
       }, 1000);
 
@@ -1864,7 +1864,7 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           clearInterval(timer);
-          finishGame(score, Math.max(15, Math.round(score / 2)), `Ai construit un turn de ${stack.length} pahare BP!`, stack.length >= 8);
+          finishGame(score, Math.max(15, Math.round(score / 2)), stack.length >= 8 ? `Ai construit un turn de ${stack.length} pahare BP!` : `Doar ${stack.length} pahare din 8 necesare. Mai încearcă!`, stack.length >= 8);
         }
       }, 1000);
 
@@ -2219,7 +2219,7 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           clearInterval(timer);
-          finishGame(score, Math.max(12, Math.round(score / 4)), 'Cunoști line-up-ul pe de rost!', score >= 80);
+          finishGame(score, Math.max(12, Math.round(score / 4)), score >= 80 ? 'Cunoști line-up-ul pe de rost!' : `Doar ${score} puncte din 80 necesare: mai exersează line-up-ul!`, score >= 80);
         }
       }, 1000);
 

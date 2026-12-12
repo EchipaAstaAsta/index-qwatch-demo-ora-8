@@ -372,8 +372,22 @@
   .trend__y { position: absolute; right: 0; font-size: 11px; color: var(--muted); transform: translateY(-50%); background: var(--bg); padding-left: 6px; }
   .trend__axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--muted); }
 
-  .task { padding: 14px 24px; border-bottom: 1px solid var(--rule); }
+  .task { padding: 0 24px; border-bottom: 1px solid var(--rule); }
   .task__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  summary.task__top { padding: 12px 0; cursor: pointer; list-style: none; }
+  .task[open] > summary.task__top { padding-bottom: 0; }
+  .task > :last-child { margin-bottom: 14px; }
+  /* dropdowns: a chevron that turns when open */
+  details.drop > summary, .task > summary { list-style: none; }
+  details.drop > summary::-webkit-details-marker, .task > summary::-webkit-details-marker { display: none; }
+  details.drop > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; cursor: pointer; }
+  details.drop > summary::before, .task > summary b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 1px;
+    border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; }
+  details.drop[open] > summary::before, .task[open] > summary b::before { transform: rotate(45deg); }
+  details.drop > summary::before { flex: none; align-self: center; margin-bottom: 0; }
+  details.drop > summary > :first-child { margin-right: auto; }
+  details.drop.log-drop > summary { padding: 20px 24px 8px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .drop-n { font: 600 12px var(--sys); color: var(--muted); }
   .task__top b { font: 500 14px/1.3 var(--sys); }
   .task__top span { font: 600 14px/1 var(--sys); color: var(--red); white-space: nowrap; }
   .task p { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
@@ -805,6 +819,14 @@ const UNIT = { wc: ['cubicle', 'cubicles'], gate: ['lane', 'lanes'], water: ['ta
 const unit = (s, n) => (UNIT[s.kind] || ['register', 'registers'])[n === 1 ? 0 : 1];
 const FT = [['water', 'Water'], ['food', 'Snacks'], ['bar', 'Drinks'], ['wc', 'Toilets']];
 const ALERT = 15;
+/* Organizer dropdowns (<details data-ui="key">): parts of the page are redrawn every 3 s, so each dropdown's
+   open/closed state is kept here (and on this computer) and written back on every redraw. */
+const uiState = (() => { try { return JSON.parse(localStorage.getItem('qw.ui')) || {}; } catch (_) { return {}; } })();
+const uiOpen = (key, def) => (uiState[key] ?? def) ? ' open' : '';
+document.addEventListener('toggle', e => {
+  const k = e.target.dataset?.ui; if (!k || uiState[k] === e.target.open) return;
+  uiState[k] = e.target.open; try { localStorage.setItem('qw.ui', JSON.stringify(uiState)); } catch (_) {}
+}, true);
 
 const waitMin = s => s.people * s.avg / s.tills / 60;
 const color = m => m < 5 ? 'var(--green)' : m < 15 ? 'var(--amber)' : 'var(--red)';
@@ -1160,17 +1182,17 @@ function renderAdmin() {
       const free = s.max - s.tills, sg = suggest(s);
       const tip = !free ? `All ${unit(s, 2)} are open. Redirect people to a nearby line.`
         : `Open ${sg.n} more ${unit(s, sg.n)} to bring it to about ${Math.round(waitWith(s, s.tills + sg.n))} min.`;
-      return `<div class="task num"><div class="task__top"><b>${s.name}</b><span>${Math.round(waitMin(s))} min</span></div>
+      return `<details class="task num" data-ui="task:${s.name}"${uiOpen('task:' + s.name, false)}><summary class="task__top"><b>${s.name}</b><span>${Math.round(waitMin(s))} min</span></summary>
         <p>${s.people} in line, ${s.tills} of ${s.max} ${unit(s, 2)} open. ${tip}</p>
-        <button class="btn btn--s" type="button" data-i="${SPOTS.indexOf(s)}">Review</button></div>`;
+        <button class="btn btn--s" type="button" data-i="${SPOTS.indexOf(s)}">Review</button></details>`;
     };
     panel.innerHTML = `
       <div class="panel__head"><h3>Needs attention</h3>${closeBtn}</div>
-      <p class="sub">Lines over the ${ALERT} min limit, longest first</p>
+      <p class="sub">Lines over the ${ALERT} min limit, longest first. Open one for what to do.</p>
       <div style="margin-top:12px;border-top:1px solid var(--rule)">${hot.length ? hot.map(task).join('') : '<p class="empty" style="padding-top:16px">No line is over 15 min right now.</p>'}</div>
-      <p class="section-title">Actions taken</p>
+      <details class="drop log-drop" data-ui="actions"${uiOpen('actions', false)}><summary><span>Actions taken</span><span class="drop-n num">${actions.length}</span></summary>
       ${actions.length ? `<ul class="log num">${actions.slice(-6).reverse().map(a => `<li><time>${a.at}</time>Opened ${a.n} ${unit(a.s, a.n)} at ${a.s.name}</li>`).join('')}</ul>`
-                       : '<p class="empty">Nothing yet. Actions you take show up here.</p>'}
+                       : '<p class="empty">Nothing yet. Actions you take show up here.</p>'}</details>
       <div class="only-phone"><p class="section-title">All other lines, longest first</p>
       <ul class="rows list">${listRows(rest, s => Math.round(waitMin(s)))}</ul></div>`;
     return;
@@ -1285,8 +1307,8 @@ function renderTrend() {
   const pts = series.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const now = series[series.length - 1];
   trendEl.innerHTML = `
-    <div class="trend__head"><h3>${s ? `${s.name}: wait` : 'Average wait across all lines'}, last 30 min</h3>
-      <span class="trend__legend num">Now ${Math.round(now)} min<i></i>${ALERT} min limit</span></div>
+    <details class="drop" data-ui="trend"${uiOpen('trend', true)}><summary class="trend__head"><h3>${s ? `${s.name}: wait` : 'Average wait across all lines'}, last 30 min</h3>
+      <span class="trend__legend num">Now ${Math.round(now)} min<i></i>${ALERT} min limit</span></summary>
     <div class="trend__plot">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#25282C" vector-effect="non-scaling-stroke"/>
@@ -1298,7 +1320,7 @@ function renderTrend() {
       <span class="trend__y num" style="top:0">${top} min</span>
       <span class="trend__y num" style="top:50%">${top / 2} min</span>
     </div>
-    <div class="trend__axis num"><span>30 min ago</span><span>20 min ago</span><span>10 min ago</span><span>Now</span></div>`;
+    <div class="trend__axis num"><span>30 min ago</span><span>20 min ago</span><span>10 min ago</span><span>Now</span></div></details>`;
 }
 
 /* open / close map. History is optional: sandboxed viewers block it. */
@@ -1962,13 +1984,11 @@ setInterval(() => {
   .cam[hidden] { display: none !important; }   /* wins over the two-column grid below */
   /* never taller than the window: as a last resort the panel scrolls inside */
   .cam { max-height: calc(100vh - 68px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  /* shorter windows: picture and its controls on the left, all settings on the right, so everything shows */
-  @media (max-height: 880px) and (min-width: 820px) {
-    .cam:not(.big) { width: 700px; display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 18px; align-content: start; }
-    .cam:not(.big) > * { grid-column: 1; }
-    .cam:not(.big) > .setup { grid-column: 2; grid-row: 1 / span 6; }
-    .cam:not(.big) > .setup > label:first-child { margin-top: 0; }
-  }
+  /* settings sit in dropdowns under the picture, so the panel stays short */
+  .cam details.sect { border-top: 1px solid #333; margin-top: 10px; }
+  .cam details.sect > summary { padding: 9px 0 1px; font-weight: 700; color: var(--ink); }
+  .cam details.sect[open] { padding-bottom: 4px; }
+  .cam .zone { margin: 8px 0 0; }
   /* festival-goers never see the camera: only organizers get the panel and the feed */
   body:not(.admin) .cam-toggle, body:not(.admin) .cam, body.picking .cam-toggle, body.picking .cam { display: none !important; }
   .kiosk-feed { margin-top: 14px; padding: 0 22px; }
@@ -1990,7 +2010,7 @@ setInterval(() => {
   .cam [data-k="login"][hidden] { display: none; }
   .cam input:not([type]), .cam input[type="password"] { width: 100%; height: 30px; background: #000; color: var(--ink); border: 1px solid #333; border-radius: var(--r); font: inherit; padding: 0 8px; }
   .cam select { width: 100%; height: 30px; background: #000; color: var(--ink); border: 1px solid #333; border-radius: var(--r); font: inherit; padding: 0 6px; }
-  .cam .row { display: flex; gap: 8px; margin-top: 12px; }
+  .cam .row { display: flex; gap: 8px; margin-top: 10px; }
   .cam .row button { flex: 1; height: 34px; border-radius: var(--r); font-weight: 700; border: 1px solid #333; }
   .cam .row button:disabled { opacity: .4; cursor: default; }
   .cam .row .go { background: var(--green); color: #000; border-color: var(--green); }
@@ -2013,13 +2033,16 @@ setInterval(() => {
         <div class="count num" hidden><span>0</span><small>people</small></div>
         <p class="msg">Looking for the Hikvision camera…</p>
       </div>
-      <div class="setup">
+      <div class="row"><button class="go" type="button" data-act="start">Start</button><button type="button" data-act="stop" disabled>Stop</button></div>
+      <details class="drop sect" data-ui="cam-camera"${uiOpen('cam-camera', true)}><summary><span>Camera</span><span class="drop-n" data-k="sum-camera"></span></summary>
       <label>Camera <select data-k="device"><option value="hik">Hikvision (direct)</option><option value="">Laptop / USB camera</option></select></label>
       <div data-k="login">
         <label>User <input data-k="user" value="admin" autocomplete="username" spellcheck="false"></label>
         <label>Password <input data-k="pass" type="password" autocomplete="current-password" placeholder="camera password"></label>
         <label class="chk"><input type="checkbox" data-k="remember" checked> Remember the login on this computer</label>
       </div>
+      </details>
+      <details class="drop sect" data-ui="cam-count"${uiOpen('cam-count', false)}><summary><span>Counting</span><span class="drop-n" data-k="sum-count"></span></summary>
       <label>Feeds spot <select data-k="spot"></select></label>
       <label>Camera code <input data-k="code" maxlength="6" spellcheck="false" autocomplete="off"></label>
       <label>Demo scale <select data-k="scale">
@@ -2028,10 +2051,11 @@ setInterval(() => {
       <label class="chk"><input type="checkbox" data-k="count" checked> Count people and feed the map</label>
       <label class="chk"><input type="checkbox" data-k="near"> Only count people close to the camera</label>
       <label class="chk"><input type="checkbox" data-k="private"> Privacy view: boxes only, no picture</label>
-      </div>
-      <label>Count zone <span class="zone"><span>Drag the corners on the picture</span><button type="button" data-act="zone-reset">Reset</button></span></label>
+      </details>
+      <details class="drop sect" data-ui="cam-zone"${uiOpen('cam-zone', false)}><summary><span>Count zone</span><span class="drop-n" data-k="sum-zone"></span></summary>
+      <p class="zone"><span>Drag the corners on the picture. Only people standing inside are counted.</span><button type="button" data-act="zone-reset">Reset</button></p>
       <p class="multi" data-k="multi">Only this camera on this spot.</p>
-      <div class="row"><button class="go" type="button" data-act="start">Start</button><button type="button" data-act="stop" disabled>Stop</button></div>
+      </details>
       <p class="note">Counting runs in this browser. No video is saved or sent.</p>
     </section>`);
 
@@ -2153,11 +2177,21 @@ setInterval(() => {
     const full = zonePts.every((p, i) => p[0] === FULL[i][0] && p[1] === FULL[i][1]);
     const t = sel('multi').textContent.replace(/^Counts [^.]*\. /, '');
     sel('multi').textContent = (full ? 'Counts the whole picture. ' : 'Counts only inside the green shape. ') + t;
+    if (typeof camSummary === 'function') camSummary();
   }
-  zoneNote();
+  // one-line summaries on the closed dropdowns, so the settings can be read without opening them
+  function camSummary() {
+    const d = sel('device'), opt = d.options[d.selectedIndex];
+    sel('sum-camera').textContent = (opt ? opt.textContent.replace(/\s*\(.*$/, '') : '') + (running ? ' · on' : '');
+    sel('sum-count').textContent = sel('count').checked
+      ? `${SPOTS[+sel('spot').value]?.name || ''} · ${camCode()} · ×${sel('scale').value}` : 'off';
+    sel('sum-zone').textContent = zonePts.every((p, i) => p[0] === FULL[i][0] && p[1] === FULL[i][1]) ? 'whole picture' : 'custom shape';
+  }
+  box.addEventListener('change', camSummary);
   const othersSum = () => Object.values(others).reduce((a, b) => a + b, 0);
 
   let stream = null, model = null, running = false, timer = 0, raw = [], liveSpot = null, lastBoxes = [];
+  zoneNote();                 // zone line and dropdown summaries, once the camera state exists
   let frame = null;            // what is drawn and detected: the <video> or the last Hikvision ImageBitmap
   const say = t => { msg.textContent = t; msg.hidden = !t; };
   const hik = () => sel('device').value === 'hik';
@@ -2186,6 +2220,7 @@ setInterval(() => {
     const cur = sel('device').value, hikOpt = sel('device').querySelector('[value="hik"]').outerHTML;
     sel('device').innerHTML = hikOpt + devs.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Camera ' + (i + 1)}</option>`).join('');
     sel('device').value = cur && (cur === 'hik' || devs.some(d => d.deviceId === cur)) ? cur : (devs[0] || {}).deviceId || '';
+    camSummary();
     return devs;
   }
 
@@ -2341,7 +2376,7 @@ setInterval(() => {
       }
       if (counting()) { await ensureModel(); bindSpot(); }
       say('');
-      running = true; btnStop.disabled = false; countEl.hidden = !counting(); toggle.classList.add('on');
+      running = true; btnStop.disabled = false; camSummary(); countEl.hidden = !counting(); toggle.classList.add('on');
       draw(); loop();
     } catch (e) {
       say(e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it in the address bar and press Start again.'
@@ -2356,7 +2391,7 @@ setInterval(() => {
     hikImg.removeAttribute('src');               // closes the live stream
     if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
     unbindSpot(); raw = []; lastBoxes = [];
-    btnStart.disabled = false; btnStop.disabled = true; countEl.hidden = true; toggle.classList.remove('on');
+    btnStart.disabled = false; btnStop.disabled = true; countEl.hidden = true; camSummary(); toggle.classList.remove('on');
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     say('Stopped. The Live Kiosk shows 0 until the camera runs again.');
     applyCount(); render();
