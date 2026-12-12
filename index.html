@@ -394,8 +394,9 @@
   .map-btn--line { background: transparent; color: var(--lime); box-shadow: inset 0 0 0 2px var(--lime); }
   .map-btn .qcount { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--lime); color: #000; font-size: 13px; font-weight: 800; }
   .map-btn .qcount:empty { display: none; }
-  html[data-device="phone"] .hero-actions { justify-content: center; }
-  @media (max-width: 700px) { .hero-actions { justify-content: center; } }
+  html[data-device="phone"] .hero-actions { justify-content: center; gap: 8px; }
+  html[data-device="phone"] .map-btn { padding: 11px 12px; gap: 6px; }
+  @media (max-width: 374px) { .hero-actions .map-pin { display: none; } }
 
   .questview { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
   .questview[hidden] { display: none; }
@@ -436,7 +437,8 @@
   .pl-item { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; }
   .pl-item b { color: var(--ink); }
   .pl-item b.cut { color: var(--green); }
-  html[data-device="phone"] .questbody { grid-template-columns: 1fr; }
+  .questview .maphead a { margin-left: auto; }
+  html[data-device="phone"] .questbody { grid-template-columns: minmax(0, 1fr); }
   html[data-device="phone"] .qgrid { grid-template-columns: 1fr; }
   html[data-device="phone"] .prices { position: static; border-left: 0; border-top: 1px solid var(--rule); }
 
@@ -453,18 +455,20 @@
   .quest__actions .btn:disabled { background: #2A2A2A; color: var(--muted); cursor: default; }
 
   /* minigame dialog: a game from MINIGAMES draws itself into .game__box */
-  .game { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.82); }
+  .game { position: absolute; inset: 0; z-index: 5; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 16px; background: rgba(0,0,0,.82); }
   .game[hidden] { display: none; }
-  .game__card { display: grid; gap: 12px; width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 24px; background: var(--surface); border: 1px solid #333; border-radius: var(--r); }
+  .game__card { display: flex; flex-direction: column; gap: 12px; width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 24px; background: var(--surface); border: 1px solid #333; border-radius: var(--r); }
   .game__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .game__card .quest__name { margin: 0; }
-  .game__box { display: grid; gap: 10px; }
-  .game__frame { display: block; width: 100%; height: min(600px, calc(var(--ah, 100vh) - 330px)); min-height: 380px; border: 1px solid #333; border-radius: var(--r); background: #0A0A12; }
+  .game__box { height: 600px; min-height: 280px; }
+  .game__frame { display: block; width: 100%; height: 100%; border: 1px solid #333; border-radius: var(--r); background: #0A0A12; }
   .game__box:empty { display: none; }
   .game__pick { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; }
-  .game__pick select { flex: 1; height: 36px; padding: 0 10px; background: var(--bg); color: var(--ink); border: 1px solid #3A3A3A; border-radius: var(--r); font: 600 14px var(--body); }
-  .game__pick select:focus-visible { border-color: var(--green); }
-  .game__disclose { margin: -4px 0 4px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .game__pick select { flex: 1; min-width: 0; height: 36px; padding: 0 10px; background: var(--bg); color: var(--ink); border: 1px solid #3A3A3A; border-radius: var(--r); font: 600 14px var(--body); }
+  .game__pick select:focus-visible { outline: 2px solid var(--green); }
+  html[data-device="phone"] .game { padding: 8px; }
+  html[data-device="phone"] .game__card { padding: 12px; gap: 8px; }
+  html[data-device="phone"] .game__card .quest__name { font-size: 24px; }
   .game__result:empty { display: none; }
   .game__result { display: grid; gap: 12px; }
   .game__result p { margin: 0; font-weight: 700; }
@@ -532,10 +536,10 @@
   .switch-view svg { width: 16px; height: 16px; }
 
   /* simulated GPS + quest pop-up */
-  .gps { display: grid; gap: 8px; margin: 0 0 24px; padding: 16px; border: 1px solid #333; border-radius: var(--r); }
+  .gps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 24px; padding: 16px; border: 1px solid #333; border-radius: var(--r); }
   .gps__pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-weight: 700; }
   .gps__pick small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
-  .gps select { height: 40px; min-width: 220px; padding: 0 10px; background: var(--bg); color: var(--ink); border: 1px solid #3A3A3A; border-radius: var(--r); font: 600 14px var(--body); }
+  .gps select { height: 40px; min-width: 220px; max-width: 100%; padding: 0 10px; background: var(--bg); color: var(--ink); border: 1px solid #3A3A3A; border-radius: var(--r); font: 600 14px var(--body); }
   .gps select:focus-visible { border-color: var(--green); }
   .gps__status { margin: 0; color: #C8C8C8; font-size: 14px; }
   .toast { position: fixed; left: 50%; top: 12px; z-index: 40; transform: translateX(-50%); display: grid; gap: 10px;
@@ -568,7 +572,7 @@
       <button class="role" type="button" data-role="user">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
         <b>Festival-goer</b>
-        <span>The festival site with a live map of every line and a search for the nearest one.</span>
+        <span>Check live lines, play arcade games or win a discount code in Quests.</span>
       </button>
       <button class="role" type="button" data-role="admin">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>
@@ -611,6 +615,12 @@
         <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>
       </svg>
       <span>Quests</span><span class="qcount num" id="qcount"></span>
+    </a>
+    <a href="games/arcade.html" class="map-btn map-btn--line" target="_blank" rel="noopener" aria-label="Games (opens in a new tab)">
+      <svg class="map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 6h10c3 0 4 5 5 11 0 3-3 3-5 0l-2-2H9l-2 2c-2 3-5 3-5 0C3 11 4 6 7 6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/>
+      </svg>
+      <span>Games</span>
     </a>
     </div>
   </div>
@@ -699,6 +709,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span>
     </button>
     <h2 id="questtitle">Quests</h2>
+    <a class="btn btn--line btn--s" href="games/arcade.html" target="_blank" rel="noopener" aria-label="Games (opens in a new tab)">Games</a>
   </div>
   <div class="questbody">
     <div class="questmain">
@@ -1373,10 +1384,16 @@ function renderQuests() {
 }
 function showQuests() {
   if (!questview.hidden) return;
+  toast.hidden = true;
   questview.hidden = false; appEl.scrollTop = 0; appEl.style.overflow = 'hidden';
   renderQuests(); questview.querySelector('.questbody').scrollTop = 0;
 }
-function hideQuests() { if (questview.hidden) return; questview.hidden = true; if (mapview.hidden) appEl.style.overflow = ''; }
+function hideQuests() {
+  if (questview.hidden) return;
+  questview.hidden = true;
+  closeGame();
+  if (mapview.hidden) appEl.style.overflow = '';
+}
 document.querySelectorAll('[data-open-quests]').forEach(a => a.onclick = e => {
   e.preventDefault(); showQuests();
   try { history.pushState({ quests: true }, '', '#quests'); qPushed = true; } catch (_) { qPushed = false; }
@@ -1478,10 +1495,9 @@ async function openGame(q, focusPick) {
         <button class="btn btn--line btn--s" type="button" data-game-close>Close</button></div>
       <label class="game__pick"><span>Game</span>
         <select data-game-pick>
-          <option value="">Random</option>
+          <option value="">Random (festival mode)</option>
           ${MINIGAMES.map(g => `<option value="${g.id}"${String(g.id) === gameChoice ? ' selected' : ''}>${g.name}</option>`).join('')}
         </select></label>
-      <p class="game__disclose">At the festival the game is picked at random for every try. Choosing one here is only to showcase the demos.</p>
       <h3 class="quest__name" id="gametitle">${game.name}</h3>
       <p class="quest__note">${game.how}</p>
       <div class="game__box"></div>

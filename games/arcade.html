@@ -639,7 +639,6 @@
     .canvas-wrap {
       position: relative;
       flex: 1;
-      width: 100%;
       overflow: hidden;
       touch-action: none;
     }
@@ -695,6 +694,13 @@
       font-size: 48px;
       letter-spacing: 8px;
       line-height: 1.2;
+    }
+
+    @media (max-height: 480px) {
+      .game-pad { padding: 10px; gap: 8px; }
+      .emoji-stage { padding: 10px; font-size: 36px; letter-spacing: 4px; }
+      #g7-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      #g7-opts .quiz-btn { padding: 8px; min-height: 44px; font-size: 14px; }
     }
 
     /* Tap War Split */
@@ -1776,8 +1782,9 @@
         if (swingX > W - 55) { swingX = W - 55; swingDir = -1; }
         if (swingX < 55) { swingX = 55; swingDir = 1; }
 
-        const visibleLevels = Math.min(stack.length, 6);
         const baseY = H - 38;
+        // Leave room above the stack for the swinging cup.
+        const visibleLevels = Math.min(stack.length, 6, Math.max(1, Math.floor((baseY - 65) / CUP_H)));
         const topY = baseY - (visibleLevels - 1) * CUP_H;
 
         if (fallingCup) {
@@ -1821,7 +1828,7 @@
         ctx.save();
         ctx.translate(W / 2, baseY);
         ctx.rotate(tiltAngle);
-        const startIdx = Math.max(0, stack.length - 6);
+        const startIdx = stack.length - visibleLevels;
         for (let i = startIdx; i < stack.length; i++) {
           const level = i - startIdx;
           drawCup(stack[i].offset, -level * CUP_H, i === 0 ? '♻️' : 'BP');

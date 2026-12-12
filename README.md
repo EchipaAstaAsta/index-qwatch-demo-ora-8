@@ -11,7 +11,8 @@ In this demo one line (the **Live Kiosk**) is counted by a real Hikvision camera
 - **Quests:** when a line gets long, a quieter place nearby lowers its prices (3 for 2, 2 for 1, up to -35%).
   GPS (simulated in the demo) sends the quest only to phones standing in the long line. A code is won by playing a
   short minigame; each quest has only as many codes as people needed to even out the two lines.
-- **Minigames:** 5 games from BP Arcade (`games/arcade.html`) picked to work in a loud, bright, crowded field.
+- **Games:** Choose **Festival-goer → Games** to open all 10 BP Arcade games in a new tab. No quest is required.
+  To win a discount code, choose **Quests → Play to win a code** in a line with an active offer. Five games are available for quests.
 - **Organizer view:** lines over 15 min flagged, registers to open, festival totals, 30-minute trend, live camera.
 - **Forecast:** predicts lines from the lineup and opening hours (set ends, headliner, closings, exit) so quest codes
   and registers can be prepared before a line forms.
