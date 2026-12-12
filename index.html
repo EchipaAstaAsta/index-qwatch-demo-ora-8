@@ -2053,8 +2053,8 @@ setInterval(() => {
   // at the bottom edge and must still count
   const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
   const OLD_FULL = '[[0.02,0.02],[0.98,0.02],[0.98,0.98],[0.02,0.98]]';   // earlier default, 2% short of the edges
-  let zonePts = (() => { try { const v = store('zone'), z = JSON.parse(v); if (v !== OLD_FULL && Array.isArray(z) && z.length === 4) return z; } catch (_) {} return FULL.map(p => [...p]); })();
-  const saveZone = () => { store('zone', JSON.stringify(zonePts.map(p => p.map(v => Math.round(v * 1000) / 1000)))); zoneNote(); };
+  let zonePts = (() => { try { const v = store('zone2'), z = JSON.parse(v); if (v !== OLD_FULL && Array.isArray(z) && z.length === 4) return z; } catch (_) {} return FULL.map(p => [...p]); })();
+  const saveZone = () => { store('zone2', JSON.stringify(zonePts.map(p => p.map(v => Math.round(v * 1000) / 1000)))); zoneNote(); };
   const inside = (x, y) => {                         // point in polygon, ray casting
     let r = false;
     for (let i = 0, j = 3; i < 4; j = i++) {
@@ -2106,14 +2106,33 @@ setInterval(() => {
     else t.zin = now ? Math.min(2, t.zin + 1) : Math.max(-2, t.zin - 1);
     return t.zin > 0;
   }
+  // The detector sometimes adds a second, smaller box inside one person (head and shoulders inside the whole
+  // body). Overlap filtering misses it because the boxes differ a lot in size, so a box that lies mostly
+  // (80%) inside a stronger box is dropped.
+  function dedupe(dets) {
+    const keep = [];
+    for (const d of [...dets].sort((a, b) => b.score - a.score)) {
+      const [x, y, w, h] = d.bbox;
+      const inBig = keep.some(k => {
+        const ix = Math.max(0, Math.min(x + w, k.bbox[0] + k.bbox[2]) - Math.max(x, k.bbox[0]));
+        const iy = Math.max(0, Math.min(y + h, k.bbox[1] + k.bbox[3]) - Math.max(y, k.bbox[1]));
+        return ix * iy >= .8 * Math.min(w * h, k.bbox[2] * k.bbox[3]);
+      });
+      if (!inBig) keep.push(d);
+    }
+    return keep;
+  }
   const pid = d => `${camCode()}-${String(d.id).padStart(2, '0')}`;
 
   // counts from the other cameras on the same spot, shared through the server
   let others = {};            // code -> count, for the spot this camera feeds
+  let canShare = true;        // false once the server says it has no /counts (older server.js still running)
   async function share(n) {
+    if (!canShare) return;
     try {
       const r = await fetch('counts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cam: camCode(), spot: +sel('spot').value, n }) });
+      if (r.status === 404) { canShare = false; sel('multi').textContent = 'Restart the server to combine several cameras.'; zoneNote(); return; }
       if (!r.ok) return;
       const all = (await r.json())[sel('spot').value] || {}, now = Date.now();
       others = {};
@@ -2422,7 +2441,7 @@ setInterval(() => {
         const fh = src.videoHeight || src.height, nearOnly = sel('near').checked;
         const fw = src.videoWidth || src.width;
         // a person counts only if their feet (bottom centre of the box) stand inside the count zone
-        lastBoxes = track(found.filter(d => d.class === 'person')).map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh,
+        lastBoxes = track(dedupe(found.filter(d => d.class === 'person'))).map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh,
           inZone: zoneVote(d, inside(edge((d.bbox[0] + d.bbox[2] / 2) / fw), edge((d.bbox[1] + d.bbox[3]) / fh))) }));
         console.debug(`detect: ${lastBoxes.length} people, ${lastBoxes.filter(d => d.near).length} close`,
           lastBoxes.map(d => `${Math.round(d.score * 100)}% h=${Math.round(d.bbox[3])}`).join(', '));
@@ -2520,8 +2539,10 @@ setInterval(() => {
   });
   view.addEventListener('pointermove', e => {
     if (!drag) { const h = running && hit(e); view.classList.toggle('drag-corner', h?.corner !== undefined); view.classList.toggle('drag-move', !!h?.move); return; }
-    const [x, y] = at(e), dx = x - drag.x, dy = y - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > .005) drag.moved = true;
+    const [x, y, r] = at(e), dx = x - drag.x, dy = y - drag.y;
+    // a click with a shaky hand is not a drag: the shape moves only after the mouse travelled 6 px
+    if (!drag.moved && Math.hypot(dx * r.width, dy * r.height) < 6) return;
+    drag.moved = true;
     if (drag.corner !== undefined) zonePts[drag.corner] = [clamp(drag.start[drag.corner][0] + dx), clamp(drag.start[drag.corner][1] + dy)];
     else {                                           // move the whole shape, kept inside the picture
       const xs = drag.start.map(p => p[0]), ys = drag.start.map(p => p[1]);
