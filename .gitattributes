@@ -1,0 +1,6 @@
+# keep Unix line endings for the macOS launcher, CRLF for the Windows one
+start.command text eol=lf
+*.bat text eol=crlf
+*.onnx binary
+*.wasm binary
+vendor/ssdlite/group1-shard* binary

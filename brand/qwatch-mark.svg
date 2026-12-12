@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="480" height="480">
+  <!-- QWATCH mark: a Q drawn as a watch. Ring = watch face, hand = time, tail = the queue leaving the circle.
+       One solid shape (the liquid-metal shader reads only the alpha). -->
+  <g fill="#fff">
+    <path fill-rule="evenodd" d="M110 18a92 92 0 1 1 0 184a92 92 0 1 1 0-184zm0 34a58 58 0 1 0 0 116a58 58 0 1 0 0-116z"/>
+    <rect x="101" y="60" width="18" height="58" rx="9"/>
+    <circle cx="110" cy="110" r="15"/>
+    <path d="M150 150 L203 203" stroke="#fff" stroke-width="34" stroke-linecap="round"/>
+  </g>
+</svg>

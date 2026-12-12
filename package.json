@@ -1,0 +1,10 @@
+{
+  "name": "queue-watch",
+  "version": "1.0.0",
+  "description": "Beach, Please! Queue Watch: festival queue map with a live Hikvision camera counter (hackstage.ai)",
+  "private": true,
+  "scripts": {
+    "start": "node camera-plugin/server.js"
+  },
+  "engines": { "node": ">=18" }
+}

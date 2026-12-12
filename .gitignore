@@ -1,0 +1,10 @@
+# saved camera login (password): stays on the computer that made it
+camera.config.json
+# local logs and the Windows always-on helper
+*.log
+keep-running.*
+# editor, OS and tool clutter
+node_modules/
+.DS_Store
+Thumbs.db
+.impeccable/

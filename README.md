@@ -1,0 +1,99 @@
+# QWATCH (Queue Watch) for Beach, Please!
+
+Festival queue map for the hackstage.ai hackathon, made for Beach, Please!. Cameras count the people in each
+line and the map shows every wait live. Everything runs locally: no cloud, no internet needed, no video saved.
+In this demo one line (the **Live Kiosk**) is counted by a real Hikvision camera; the other lines are simulated.
+
+## What it does
+
+- **Live map** for festival-goers: every bar, food stand, toilet, water point and the gate in green, amber or red,
+  plus a search for the nearest water, food, drinks or toilets.
+- **Quests:** when a line gets long, a quieter place nearby lowers its prices (3 for 2, 2 for 1, up to -35%).
+  GPS (simulated in the demo) sends the quest only to phones standing in the long line. A code is won by playing a
+  short minigame; each quest has only as many codes as people needed to even out the two lines.
+- **Minigames:** 5 games from BP Arcade (`games/arcade.html`) picked to work in a loud, bright, crowded field.
+- **Organizer view:** lines over 15 min flagged, registers to open, festival totals, 30-minute trend, live camera.
+- **Forecast:** predicts lines from the lineup and opening hours (set ends, headliner, closings, exit) so quest codes
+  and registers can be prepared before a line forms.
+
+## Run it
+
+Needs Node.js 18 or newer (https://nodejs.org, or `brew install node` on a Mac). No `npm install`: there are no dependencies.
+
+For smooth live video (25 fps) also install ffmpeg (`brew install ffmpeg` on a Mac). The server finds it by itself
+(or set `FFMPEG=/path/to/ffmpeg`) and reads the camera's RTSP stream. Without ffmpeg the picture falls back to
+snapshots, about 2 fps. The camera's sub-stream (channel 102) must allow 25 fps: Configuration > Video > Sub Stream
+> Max. Frame Rate 25 (this camera came set to 10).
+
+| Mac | Windows | Any |
+|---|---|---|
+| Double-click `start.command` (first time: right-click > Open, or `chmod +x start.command`) | Double-click `start-demo.bat` | `npm start` |
+
+Then open http://localhost:8080.
+
+### First time with the camera
+
+1. Plug the camera into the computer's Ethernet port and power it on. No IP setup is needed:
+   the plugin finds the camera even on self-assigned `169.254.x.x` addresses.
+2. On a Mac, if macOS asks whether `node` may accept incoming network connections, click **Allow**
+   (camera discovery uses UDP multicast).
+3. Open the page, choose **Organizer**, click **Live camera** (bottom left), type the camera password, press **Start**.
+   Keep **Remember the login on this computer** ticked.
+
+From then on the camera connects by itself every time the app starts.
+
+**Careful:** Hikvision locks the camera login for about 30 minutes after a few wrong passwords.
+The plugin never retries a refused password by itself.
+
+## Files
+
+```
+index.html               the whole app: map, festival-goer and organizer views, camera client code (last <script>)
+camera-plugin/server.js  the camera plugin and web server (plain Node, no packages)
+vendor/yolox/            person detector, kept offline: YOLOX-s (Apache-2.0) + onnxruntime-web 1.20.1 (MIT)
+vendor/paper-shaders/   liquid-metal logo engine: @paper-design/shaders 0.0.84 (Apache-2.0, by Paper)
+brand/qwatch-mark.svg    QWATCH mark (a Q drawn as a watch); also the favicon
+games/arcade.html        BP Arcade; 5 of its games are the quest minigames (?quest=<id>)
+vendor/                  fallback detector if YOLOX fails: TensorFlow.js 4.22, COCO-SSD 2.2.3, SSDLite MobileNet v2
+camera.config.json       created after the first login (saved camera login, this computer only, git-ignored)
+start.command            Mac launcher
+start-demo.bat           Windows launcher
+```
+
+## How it works
+
+```
+Hikvision camera --(Ethernet, ISAPI snapshot + Digest auth)--> camera-plugin/server.js --(/cam.jpg)--> index.html
+                                                                                                        |
+                              YOLOX-s person detector in the browser (vendor/) <-----------------------+
+                                                                                                        |
+                              people close to the camera  -->  Live Kiosk "N in line"  -->  wait time on the map
+```
+
+- **Discovery:** SADP probe on UDP multicast `239.255.255.250:37020` on every network interface.
+- **Frames:** `GET /ISAPI/Streaming/channels/102/picture` (sub-stream; falls back to `101`), about 5 frames per second at 1920x1088.
+- **Detector:** YOLOX-s runs in a worker thread (onnxruntime-web, wasm, up to 4 threads), about 0.5 s per frame.
+  server.js sends cross-origin isolation headers so it can use several threads; without them it runs on one.
+- **Counting:** everyone detected counts. Optional: tick "Only count people close to the camera" to count only boxes
+  at least 40% of the frame height (`NEAR` in index.html). The count is the median of the last 3 detections (`SMOOTH`).
+- **Wait time:** people x time per person / open counters. The Live Kiosk has 1 counter at about 1 min per person.
+- **Privacy:** the festival-goer view never shows the picture. Only organizers see it, in the Live Kiosk's details.
+
+### Plugin API (served by camera-plugin/server.js)
+
+| Request | Answer |
+|---|---|
+| `GET /cam/status` (`?rescan=1` to search again) | `{ ip, model, loggedIn, saved, error }` |
+| `POST /cam/login` with `{ user, pass, remember }` | `{ ok, ip, model }` or `{ ok: false, error }` |
+| `POST /cam/forget` | forgets the saved login |
+| `GET /cam.jpg` | one fresh JPEG frame (409 not logged in, 502 camera error) |
+
+Optional environment variables: `PORT`, `CAM_IP`, `CAM_USER`, `CAM_PASS`, `CAM_CONFIG`.
+
+## Coding further
+
+- Map spots and their positions: the `SPOTS` array in `index.html`. A spot with `cam: true` is camera-driven.
+- Camera client (panel, detector, kiosk feed): the last `<script>` block in `index.html`.
+  Settings at its top: `DETECT_MS`, `MIN_SCORE`, `SMOOTH`, `NEAR`; YOLOX threshold in `YOLOX.minScore`.
+- All other spots still use the demo simulation (`tick()` in `index.html`). Each extra camera could feed one more spot.
+- Tested camera: Hikvision DS-2CV2Q21FD-IW. Other Hikvision IP cameras with ISAPI should work the same way.

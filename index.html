@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QWATCH — Beach, Please! queue map (concept)</title>
+<link rel="icon" href="brand/qwatch-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;
+    --surface: #0C0C0C;
+    --rule: #222;
+    --ink: #F2F2F2;
+    --muted: #8C8C8C;
+    --green: #00FF00;
+    --amber: #FFC400;
+    --red: #FF3B3B;
+    --r: 4px;
+    --display: "Anton", Impact, "Arial Narrow", sans-serif;
+    --body: "Montserrat", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  #app { --pad: clamp(16px, calc(var(--aw, 1vw) * 4), 48px); position: relative; overflow: auto; transform: translateZ(0); transform-origin: 0 0; background: var(--bg); }
+  html.framed body { background: #161616; }
+  html.framed #app { position: absolute; outline: 1px solid #3A3A3A; border-radius: 18px; scrollbar-width: none; }
+  html.framed[data-device="desktop"] #app { border-radius: 8px; }
+  .devices { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 1000; display: flex; padding: 3px; gap: 2px; background: #1A1A1A; border: 1px solid #333; border-radius: var(--r); }
+  .devices button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 2px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .devices button svg { width: 16px; height: 16px; }
+  .devices button[aria-pressed="true"] { background: var(--ink); color: #000; }
+  html.bare .devices { display: none; }
+  body { background: var(--bg); color: var(--ink); font: 500 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* buttons: one shape, two weights */
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: var(--r); font-weight: 700; font-size: 15px; }
+  .btn--primary { background: var(--green); color: #000; }
+  .btn--primary:hover { background: #5CFF5C; }
+  .btn--line { box-shadow: inset 0 0 0 2px var(--ink); }
+  .btn--line:hover { box-shadow: inset 0 0 0 2px var(--green); color: var(--green); }
+  .btn--s { height: 36px; padding: 0 14px; font-size: 14px; }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* ---------- home ---------- */
+  .nav { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 28px; height: 72px; padding: 0 var(--pad); border-bottom: 1px solid rgba(255,255,255,.1); }
+  .logo { font: 400 24px/1 var(--display); text-transform: uppercase; }
+  .nav ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; font-weight: 600; }
+  .nav ul a { color: #B5B5B5; }
+  .nav ul a:hover { color: var(--ink); }
+  .nav .end { margin-left: auto; }
+
+  /* ---------- festival-goer home (design from Juice) ---------- */
+  .svg-filters { position: absolute; width: 0; height: 0; pointer-events: none; }
+  .hero { --lime: #B6FF00; --ease-out: cubic-bezier(.22, 1, .36, 1);
+    position: relative; isolation: isolate; overflow: hidden; min-height: var(--ah, 100svh); background: #000; color: var(--lime);
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
+    padding: clamp(28px, calc(var(--aw, 1vw) * 4.5), 56px); }
+  #sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; display: block; background: #000; }
+  .hero-scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.44) 48%, rgba(0,0,0,.36) 100%); }
+  .hero-content { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(20px, calc(var(--aw, 1vw) * 2.4), 32px); max-width: 100%; }
+  .hero .headline { font: 400 clamp(3.6rem, calc(var(--aw, 1vw) * 10.2), 9.8rem)/.86 var(--display); letter-spacing: -.02em;
+    text-transform: uppercase; color: var(--lime); margin: 0; max-width: none; }
+  .headline-line { display: block; clip-path: inset(0 50% 0 50%); animation: lineWipe 450ms var(--ease-out) forwards; }
+  .headline-line:nth-child(1) { animation-delay: 260ms; }
+  .headline-line:nth-child(2) { animation-delay: 350ms; }
+  .headline-line:nth-child(3) { animation-delay: 440ms; }
+  .map-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; background: var(--lime); color: #000;
+    border-radius: 4px; font: 700 1rem/1.2 var(--body); letter-spacing: .01em; text-decoration: none; cursor: pointer;
+    opacity: 0; animation: btnFade 200ms var(--ease-out) 600ms forwards; transition: transform 100ms var(--ease-out); }
+  .map-btn:hover .map-pin { transform: translateY(-2px); }
+  .map-btn:active { transform: scale(.98); }
+  .map-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  .map-pin { width: 18px; height: 18px; flex-shrink: 0; transition: transform 150ms var(--ease-out); }
+  @keyframes lineWipe { to { clip-path: inset(0 0 0 0); } }
+  @keyframes btnFade { to { opacity: 1; } }
+  @media (max-width: 700px) {
+    .hero { align-items: center; padding: 24px 18px 44px; }
+    .hero-content { align-items: center; gap: 22px; width: 100%; }
+    .hero .headline { font-size: clamp(2.9rem, 13.6vw, 4.8rem); line-height: .88; letter-spacing: -.015em; text-align: center; }
+    .map-btn { padding: 11px 20px; font-size: .95rem; }
+  }
+  html[data-device="phone"] .hero { align-items: center; padding: 24px 18px 44px; }
+  html[data-device="phone"] .hero-content { align-items: center; gap: 22px; width: 100%; }
+  html[data-device="phone"] .hero .headline { font-size: calc(var(--aw, 1vw) * 13.6); line-height: .88; letter-spacing: -.015em; text-align: center; }
+  @media (prefers-reduced-motion: reduce) {
+    .headline-line { clip-path: none; animation: none; }
+    .map-btn { opacity: 1; animation: none; }
+  }
+
+  /* ---------- map ---------- */
+  .mapview { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .mapview[hidden] { display: none; }
+  .maphead { display: flex; align-items: center; gap: 20px; height: 64px; padding: 0 var(--pad); border-bottom: 1px solid var(--rule); }
+  .maphead h2 { font: 400 28px/1 var(--display); text-transform: uppercase; margin: 0; }
+  .maphead .updated { color: var(--muted); font-size: 13px; }
+  .key { display: flex; gap: 16px; margin-left: auto; font-size: 13px; color: var(--muted); }
+  .key span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--k); }
+
+  .mapbody { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
+  .stage { position: relative; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .stage.dragging { cursor: grabbing; }
+  .map { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .zoom { position: absolute; top: 12px; right: 12px; z-index: 2; display: grid; border: 1px solid var(--rule); background: var(--bg); border-radius: var(--r); }
+  .zoom button { width: 40px; height: 40px; display: grid; place-items: center; color: var(--ink); }
+  .zoom button + button { border-top: 1px solid var(--rule); }
+  .zoom button:hover { background: var(--surface); }
+  .zoom button:disabled { color: #444; cursor: default; background: none; }
+  .zoom svg { width: 18px; height: 18px; }
+  .map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .pin {
+    position: absolute; transform: scale(calc(1 / var(--z, 1))) translate(-50%, -50%); transform-origin: 0 0;
+    display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 7px 0 5px;
+    background: var(--c); color: #000; border-radius: var(--r); font-weight: 800; font-size: 13px;
+  }
+  .pin svg { width: 14px; height: 14px; }
+  .pin:hover, .pin[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* side panel */
+  .panel { border-left: 1px solid var(--rule); overflow: auto; }
+  .panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 12px; }
+  .panel h3 { font: 400 32px/1 var(--display); text-transform: uppercase; margin: 0; }
+  .panel .sub { color: var(--muted); padding: 0 24px; margin: 0; }
+
+  .wait { display: flex; align-items: baseline; gap: 8px; padding: 20px 24px 4px; }
+  .wait b { font: 400 88px/.9 var(--display); }
+  .wait span { font-weight: 700; }
+  .wait-note { color: var(--muted); font-size: 13px; padding: 0 24px 20px; margin: 0; }
+
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .rows > li { border-bottom: 1px solid var(--rule); }
+  .stat { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 24px; }
+  .stat > span:first-child { color: var(--muted); }
+  .stat > span:last-child { font-weight: 700; white-space: nowrap; }
+  .alt { padding: 16px 24px 0; margin: 0; font-weight: 600; }
+  .alt button { color: var(--green); text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+
+  /* list of all spots */
+  .list button { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 16px; width: 100%; padding: 12px 24px; text-align: left; }
+  .list button:hover { background: var(--surface); }
+  .list .name { font-weight: 700; }
+  .list .zone { grid-column: 1; color: var(--muted); font-size: 13px; }
+  .list .m { grid-row: 1 / span 2; grid-column: 2; font: 400 28px/1 var(--display); color: var(--c); }
+  .list .m small { font: 600 13px var(--body); color: var(--muted); margin-left: 3px; }
+
+  .close { display: none; }
+
+  html[data-device="phone"] .nav ul, html[data-device="phone"] .key { display: none; }
+  html[data-device="phone"] .mapbody { grid-template-columns: 1fr; }
+  html[data-device="phone"] .panel {
+      position: fixed; left: 0; right: 0; bottom: 0; max-height: calc(var(--ah, 100svh) * .7); z-index: 30;
+      background: var(--bg); border-left: 0; border-top: 1px solid var(--ink);
+      transform: translateY(100%); transition: transform .25s ease-out;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  html[data-device="phone"] .panel.open { transform: none; }
+  html[data-device="phone"] body:not(.admin) .panel:not(.open) { transform: translateY(calc(100% - 172px)); }
+  html[data-device="phone"] body:not(.admin) .panel:not(.open) .close { visibility: hidden; }
+  html[data-device="phone"] .close { display: inline-flex; }
+  html[data-device="phone"] .maphead { gap: 12px; }
+  html[data-device="phone"] .maphead .btn { white-space: nowrap; }
+  html[data-device="phone"] .maphead .updated, html[data-device="phone"] body.admin .maphead h2 { display: none; }
+  html[data-device="phone"] .alerts { margin-left: auto; white-space: nowrap; }
+  html[data-device="phone"] .wait b { font-size: 72px; }
+
+  @media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
+
+  /* ---------- start screen ---------- */
+  .entry { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; padding: 32px var(--pad); overflow: auto; }
+  .entry[hidden] { display: none; }
+  .entry__main { margin: auto 0; max-width: 880px; width: 100%; align-self: center; }
+  .entry__main { max-width: 1040px; padding: 40px 0 24px; }
+  .entry h1 { font-size: clamp(44px, calc(var(--aw, 1vw) * 6.4), 88px); max-width: 16ch; margin-bottom: 20px; }
+  .lead { font-size: 17px; line-height: 1.55; color: #C8C8C8; max-width: 62ch; margin: 0 0 36px; }
+  .steps { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 0 0 40px; padding: 0; }
+  .steps li { counter-increment: s; display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--rule); align-content: start; }
+  .steps b { font-weight: 800; font-size: 15px; }
+  .steps b::before { content: counter(s) "  "; color: var(--green); white-space: pre; }
+  .steps span { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .choose { font-size: 15px; font-weight: 800; margin: 0 0 12px; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .role { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; text-align: left; border: 1px solid #333; border-radius: var(--r); }
+  .role:hover { border-color: var(--green); }
+  .role b { font: 400 36px/1 var(--display); text-transform: uppercase; }
+  .role span { color: var(--muted); }
+  .role svg { width: 28px; height: 28px; color: var(--green); }
+  .entry__foot { color: var(--muted); font-size: 13px; }
+  html[data-device="phone"] .roles, html[data-device="phone"] .steps { grid-template-columns: 1fr; }
+  html[data-device="phone"] .steps { gap: 16px; }
+  html[data-device="phone"] .lead { font-size: 15px; }
+
+  /* ---------- FastTrack ---------- */
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 16px 24px; }
+  .seg button { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 1px solid #333; border-radius: var(--r); font-weight: 700; font-size: 13px; }
+  .seg button svg { width: 20px; height: 20px; }
+  .seg button:hover { border-color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #000; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .search { display: flex; align-items: center; gap: 10px; height: 48px; margin: 8px 24px 0; padding: 0 14px; border: 1px solid #3A3A3A; border-radius: var(--r); color: var(--muted); }
+  .search:focus-within { border-color: var(--green); color: var(--ink); }
+  .search svg { width: 18px; height: 18px; flex: none; }
+  .search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: 0; color: var(--ink); font: 500 16px var(--body); }
+  .search input::placeholder { color: #6E6E6E; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 24px 16px; }
+  .search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  .chips button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; flex: none; border: 1px solid #333; border-radius: var(--r); font-weight: 700; font-size: 13px; }
+  .chips button svg { width: 14px; height: 14px; }
+  .chips button:hover { border-color: var(--ink); }
+  .chips button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #000; }
+  .hit { border-top: 1px solid var(--rule); padding-bottom: 20px; }
+  .hit__label { margin: 18px 24px 2px; color: var(--green); font-size: 13px; font-weight: 700; }
+  .hit__name { margin: 0 24px; font: 400 32px/1.05 var(--display); text-transform: uppercase; }
+  .hit__zone { margin: 4px 24px 0; color: var(--muted); }
+  .hit .wait { padding-top: 14px; }
+  .hit .wait b { font-size: 64px; }
+  .hit .wait-note { padding-bottom: 14px; }
+  .hit__actions { display: flex; gap: 8px; padding: 0 24px; }
+  .best { padding: 4px 24px 20px; }
+  .best p { margin: 0 0 14px; color: var(--muted); }
+  .best p strong { color: var(--ink); }
+  .you { position: absolute; transform: scale(calc(1 / var(--z, 1))) translate(-50%, -50%); transform-origin: 0 0; display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 12px; pointer-events: none; }
+  .you::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.25); }
+  body.admin .you, body.admin .ft-open { display: none; }
+  .pin.ft { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* ---------- organizer ---------- */
+  .alerts { color: var(--red); font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+  .alerts.ok { color: var(--green); }
+  body:not(.admin) .alerts, body.admin .key { display: none; }
+  body.admin .pin { --c: #2A2A2A !important; color: #BDBDBD; }
+  body.admin .pin.alert { --c: var(--red) !important; color: #000; height: 30px; font-size: 14px; }
+  .pin .bang { display: none; font: 400 18px/1 var(--display); }
+  body.admin .pin.alert .bang { display: block; }
+  body.admin .pin.alert svg { display: none; }
+  .act { padding: 20px 24px; border-bottom: 1px solid var(--rule); }
+  .act h4 { margin: 0 0 12px; font-size: 15px; }
+  .act__row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .stepper { display: flex; align-items: center; border: 1px solid #333; border-radius: var(--r); height: 48px; }
+  .stepper button { width: 44px; height: 100%; font-size: 20px; font-weight: 700; }
+  .stepper button:disabled { color: #444; cursor: default; }
+  .stepper output { min-width: 28px; text-align: center; font-weight: 800; font-size: 18px; }
+  .btn:disabled { background: #222; color: #666; cursor: default; }
+  .hint { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+  .hint strong { color: var(--ink); }
+  .done { margin: 12px 0 0; color: var(--green); font-weight: 700; font-size: 14px; }
+  .empty { padding: 4px 24px 20px; margin: 0; color: var(--muted); }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--muted); padding: 20px 24px 8px; margin: 0; }
+
+  /* ---------- organizer: quiet, neutral operations UI ---------- */
+  body.admin {
+    --bg: #0E0F11; --surface: #16181B; --rule: #25282C; --ink: #E7E8EA; --muted: #8B9098;
+    --green: #E7E8EA; --amber: #E7E8EA; --red: #E5484D; --r: 6px;
+    --btn: #2A2D32; --btn-hover: #33373D;
+    --sys: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  }
+  body.admin .mapview { font: 400 14px/1.5 var(--sys); letter-spacing: -.005em; background: var(--bg); }
+  body.admin .maphead { height: 56px; gap: 16px; border-color: var(--rule); }
+  body.admin .maphead h2 { font: 600 15px/1 var(--sys); text-transform: none; letter-spacing: 0; }
+  body.admin .maphead .updated { font-size: 13px; }
+  body.admin .alerts { font-size: 13px; font-weight: 500; text-decoration: none; padding: 5px 10px; border-radius: var(--r); background: rgba(229,72,77,.12); }
+  body.admin .alerts.ok { background: var(--btn); color: var(--muted); }
+
+  body.admin .btn { height: 32px; padding: 0 12px; font: 500 13px/1 var(--sys); border-radius: var(--r); background: var(--btn); color: var(--ink); box-shadow: none; gap: 6px; }
+  body.admin .btn:hover { background: var(--btn-hover); color: var(--ink); box-shadow: none; }
+  body.admin .btn svg { width: 14px; height: 14px; }
+  body.admin .btn--primary { background: #3A3E45; }
+  body.admin .btn--primary:hover { background: #454A52; }
+  body.admin .btn:disabled { background: var(--surface); color: #5A5F66; }
+
+  body.admin .panel { border-color: var(--rule); background: var(--bg); }
+  body.admin .panel__head { padding: 20px 24px 4px; }
+  body.admin .panel h3 { font: 600 17px/1.3 var(--sys); text-transform: none; letter-spacing: -.01em; }
+  body.admin .panel .sub { font-size: 13px; }
+  body.admin .wait { padding: 20px 24px 2px; gap: 6px; }
+  body.admin .wait b { font: 500 44px/1 var(--sys); letter-spacing: -.03em; }
+  body.admin .wait span { font-weight: 400; color: var(--muted); }
+  body.admin .wait-note { font-size: 12px; padding-bottom: 16px; }
+  body.admin .rows, body.admin .rows > li { border-color: var(--rule); }
+  body.admin .stat { padding: 11px 24px; font-size: 13px; }
+  body.admin .stat > span:last-child { font-weight: 500; }
+  body.admin .section-title { font-size: 12px; font-weight: 500; padding-top: 24px; }
+  body.admin .list button { padding: 11px 24px; }
+  body.admin .list button:hover { background: var(--surface); }
+  body.admin .list .name { font-weight: 500; font-size: 13px; }
+  body.admin .list .zone { font-size: 12px; }
+  body.admin .list .m { font: 500 15px/1 var(--sys); }
+  body.admin .list .m small { font: 400 12px var(--sys); }
+  body.admin .alt { font-weight: 400; font-size: 13px; }
+  body.admin .alt button { color: var(--muted); font-weight: 500; text-decoration: none; }
+  body.admin .alt button:hover { color: var(--ink); }
+  body.admin .empty { font-size: 13px; }
+
+  body.admin .act { border-color: var(--rule); }
+  body.admin .act h4 { font-weight: 600; font-size: 13px; }
+  body.admin .stepper { height: 32px; border-color: var(--rule); background: var(--surface); }
+  body.admin .stepper button { width: 32px; font-size: 15px; font-weight: 500; }
+  body.admin .stepper output { font-size: 14px; font-weight: 500; min-width: 22px; }
+  body.admin .hint { font-size: 13px; }
+  body.admin .hint strong { font-weight: 600; }
+  body.admin .done { color: var(--muted); font-weight: 500; font-size: 13px; }
+  body.admin .done::before { content: "✓ "; color: var(--ink); }
+
+  body.admin .zoom { background: var(--surface); border-color: var(--rule); }
+  body.admin .zoom button { width: 32px; height: 32px; }
+  body.admin .zoom button + button { border-color: var(--rule); }
+  body.admin .zoom svg { width: 14px; height: 14px; }
+
+  /* map drawn in greys; red is the only colour and it means "act" */
+  body.admin .map > svg rect[fill="#0A0A0A"] { fill: #121417; }
+  body.admin .map > svg rect[fill="#00FF00"] { fill: #2A2D32; }
+  body.admin .map > svg path[fill="#00FF00"] { fill: #FFFFFF; fill-opacity: .03; }
+  body.admin .map > svg text { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; font-weight: 500; }
+  body.admin .map > svg text[fill="#000"] { fill: #B8BCC2; }
+  body.admin .map > svg path[fill="#16150F"] { fill: #15171A; }
+  body.admin .map > svg path[fill="#0B1915"] { fill: #111519; }
+  body.admin .map > svg text[fill="#3B5A50"] { fill: #3E444C; }
+  body.admin .map > svg rect[fill="#F2F2F2"] { fill: #6B7078; }
+
+  body.admin .pin { --c: #23262A !important; color: #A9AEB5; height: 24px; padding: 0 7px 0 6px; border-radius: 5px; font: 500 12px/1 -apple-system, BlinkMacSystemFont, sans-serif; box-shadow: inset 0 0 0 1px #30343A; }
+  body.admin .pin svg { width: 12px; height: 12px; }
+  body.admin .pin.alert { --c: var(--red) !important; color: #fff; height: 26px; font-size: 13px; font-weight: 600; box-shadow: 0 0 0 3px rgba(229,72,77,.22); }
+  body.admin .pin .bang { font: 700 13px/1 -apple-system, BlinkMacSystemFont, sans-serif; }
+  body.admin .pin:hover, body.admin .pin[aria-pressed="true"] { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+  body.admin :focus-visible { outline-color: #9BA1A9; }
+
+  /* ---------- organizer dashboard ---------- */
+  body.admin { --green: #46A758; --amber: #E2A336; }
+  .kpis, .live, .trend { display: none; }
+  .center { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+  body.admin .mapview { grid-template-rows: auto auto minmax(0, 1fr); }
+  body.admin .updated::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--green); vertical-align: 1px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  body.admin .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); }
+  .kpi { padding: 14px 20px 13px; border-right: 1px solid var(--rule); min-width: 0; }
+  .kpi:last-child { border-right: 0; }
+  .kpi > span { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .kpi b { display: block; margin-top: 5px; font: 500 24px/1.15 var(--sys); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi b small { margin-left: 4px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+  .kpi em { display: block; margin-top: 3px; font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi.bad b { color: var(--red); }
+  .kpi em.up { color: #D9A2A4; } .kpi em.down { color: #9CC7A4; }
+
+  body.admin .mapbody { grid-template-columns: 272px minmax(0, 1fr) 360px; }
+  body.admin .live { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--rule); }
+  .live__head { padding: 16px 16px 10px; }
+  .live h3, .trend h3 { margin: 0; font: 600 13px/1.3 var(--sys); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .tabs button { height: 26px; padding: 0 9px; border-radius: 5px; font: 500 12px/1 var(--sys); color: var(--muted); }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-pressed="true"] { background: var(--btn); color: var(--ink); }
+  .live ul { list-style: none; margin: 0; padding: 0 0 12px; overflow: auto; }
+  .live li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; width: 100%; padding: 9px 16px; text-align: left; }
+  .live li button:hover, .live li button[aria-current="true"] { background: var(--surface); }
+  .live .nm { font: 500 13px/1.2 var(--sys); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .live .mn { font: 500 13px/1.2 var(--sys); text-align: right; }
+  .live .mn small { font-weight: 400; color: var(--muted); }
+  .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #202327; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c); transition: width .6s ease; }
+
+  body.admin .trend { display: block; padding: 14px 20px 12px; border-top: 1px solid var(--rule); }
+  .trend__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .trend__legend { font-size: 12px; color: var(--muted); }
+  .trend__legend i { display: inline-block; width: 14px; border-top: 1.5px dashed var(--red); margin: 0 6px 0 14px; vertical-align: 3px; }
+  .trend__plot { position: relative; height: 112px; margin-top: 10px; }
+  .trend svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .trend__y { position: absolute; right: 0; font-size: 11px; color: var(--muted); transform: translateY(-50%); background: var(--bg); padding-left: 6px; }
+  .trend__axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--muted); }
+
+  .task { padding: 14px 24px; border-bottom: 1px solid var(--rule); }
+  .task__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .task__top b { font: 500 14px/1.3 var(--sys); }
+  .task__top span { font: 600 14px/1 var(--sys); color: var(--red); white-space: nowrap; }
+  .task p { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
+  .log { list-style: none; margin: 0; padding: 0 24px 20px; font-size: 13px; color: var(--muted); }
+  .log li { padding: 6px 0; }
+  .log time { color: var(--ink); margin-right: 8px; }
+  .only-phone { display: none; }
+
+  html[data-device="phone"] .only-phone { display: block; }
+  html[data-device="phone"] body.admin .mapbody { grid-template-columns: 1fr; }
+  html[data-device="phone"] body.admin .live, html[data-device="phone"] body.admin .trend { display: none; }
+  html[data-device="phone"] body.admin .kpis { grid-template-columns: repeat(6, 128px); overflow-x: auto; scrollbar-width: none; }
+  html[data-device="phone"] .kpi { padding: 10px 14px; }
+  html[data-device="phone"] .kpi b { font-size: 19px; }
+
+  /* ---------- quests: deals at quiet places that spread long lines ---------- */
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .map-btn--line { background: transparent; color: var(--lime); box-shadow: inset 0 0 0 2px var(--lime); }
+  .map-btn .qcount { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--lime); color: #000; font-size: 13px; font-weight: 800; }
+  .map-btn .qcount:empty { display: none; }
+  html[data-device="phone"] .hero-actions { justify-content: center; }
+  @media (max-width: 700px) { .hero-actions { justify-content: center; } }
+
+  .questview { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .questview[hidden] { display: none; }
+  .questbody { overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+  .questmain { padding: 28px var(--pad) 48px; min-width: 0; }
+  .qlead { color: #C8C8C8; max-width: 62ch; margin: 0 0 24px; }
+  .qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .qsection { margin: 32px 0 12px; font-size: 15px; font-weight: 800; }
+  .qempty { margin: 0; padding: 20px; color: var(--muted); border: 1px dashed #333; border-radius: var(--r); }
+  .quest { display: grid; gap: 12px; align-content: start; padding: 20px; background: var(--surface); border: 1px solid #333; border-radius: var(--r); }
+  .quest.mine { border-color: var(--green); }
+  .quest__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .quest__deal { padding: 6px 10px 4px; background: var(--green); color: #000; border-radius: 2px; font: 400 32px/1 var(--display); text-transform: uppercase; white-space: nowrap; }
+  .quest__time { color: var(--muted); font-size: 13px; font-weight: 600; text-align: right; }
+  .quest__kicker { margin: 0; color: var(--green); font-size: 13px; font-weight: 700; }
+  .quest__name { margin: -6px 0 0; font: 400 30px/1.05 var(--display); text-transform: uppercase; }
+  .quest__note, .quest__took { margin: 0; color: var(--muted); font-size: 13px; }
+  .quest__items { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .quest__items li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .quest__items b { color: var(--green); }
+  .quest__items s, .prices s { margin-left: 6px; color: var(--muted); font-weight: 500; }
+  .quest__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quest--done { background: none; }
+  .quest--done .quest__kicker { color: var(--muted); }
+  .quest--done p { margin: 0; }
+  .voucher { display: grid; gap: 2px; padding: 14px; border: 2px dashed var(--green); border-radius: var(--r); }
+  .voucher span { color: var(--muted); font-size: 13px; }
+  .voucher b { color: var(--green); font: 400 36px/1.1 var(--display); letter-spacing: .06em; }
+
+  .prices { position: sticky; top: 0; padding: 28px 0 48px; border-left: 1px solid var(--rule); }
+  .prices h3 { margin: 0 24px 6px; font: 400 28px/1 var(--display); text-transform: uppercase; }
+  .prices > p { margin: 0 24px 16px; color: var(--muted); font-size: 13px; }
+  .prices ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .prices li { display: grid; gap: 4px; padding: 12px 24px; border-bottom: 1px solid var(--rule); }
+  .pl-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+  .pl-head em { font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .pl-head em.on { color: var(--green); }
+  .pl-item { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; }
+  .pl-item b { color: var(--ink); }
+  .pl-item b.cut { color: var(--green); }
+  html[data-device="phone"] .questbody { grid-template-columns: 1fr; }
+  html[data-device="phone"] .qgrid { grid-template-columns: 1fr; }
+  html[data-device="phone"] .prices { position: static; border-left: 0; border-top: 1px solid var(--rule); }
+
+  .pin.deal::before { content: attr(data-deal); position: absolute; left: 50%; top: calc(100% + 3px); transform: translateX(-50%);
+    padding: 1px 5px; background: #000; color: var(--green); box-shadow: inset 0 0 0 1px var(--green); border-radius: 2px;
+    font-size: 10px; font-weight: 800; white-space: nowrap; pointer-events: none; }
+  body.admin .pin.deal::before { display: none; }
+  .deal-note b { color: var(--green); }
+  .quest__note b { font-weight: 800; }
+  .codes { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  .codes b { color: var(--ink); font-size: 15px; }
+  .codes i { display: block; height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+  .codes em { display: block; height: 100%; background: var(--green); }
+  .quest__actions .btn:disabled { background: #2A2A2A; color: var(--muted); cursor: default; }
+
+  /* minigame dialog: a game from MINIGAMES draws itself into .game__box */
+  .game { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.82); }
+  .game[hidden] { display: none; }
+  .game__card { display: grid; gap: 12px; width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 24px; background: var(--surface); border: 1px solid #333; border-radius: var(--r); }
+  .game__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .game__card .quest__name { margin: 0; }
+  .game__box { display: grid; gap: 10px; }
+  .game__frame { display: block; width: 100%; height: min(600px, calc(var(--ah, 100vh) - 330px)); min-height: 380px; border: 1px solid #333; border-radius: var(--r); background: #0A0A12; }
+  .game__box:empty { display: none; }
+  .game__pick { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; }
+  .game__pick select { flex: 1; height: 36px; padding: 0 10px; background: var(--bg); color: var(--ink); border: 1px solid #3A3A3A; border-radius: var(--r); font: 600 14px var(--body); }
+  .game__pick select:focus-visible { border-color: var(--green); }
+  .game__disclose { margin: -4px 0 4px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .game__result:empty { display: none; }
+  .game__result { display: grid; gap: 12px; }
+  .game__result p { margin: 0; font-weight: 700; }
+
+  /* ---------- organizer forecast: lines predicted before they happen ---------- */
+  .viewtabs, .forecast { display: none; }
+  body.admin .viewtabs { display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); }
+  body.admin .viewtabs button { height: 26px; padding: 0 12px; border-radius: 4px; font: 500 13px/1 var(--sys); color: var(--muted); }
+  body.admin .viewtabs button:hover { color: var(--ink); }
+  body.admin .viewtabs button[aria-selected="true"] { background: var(--btn); color: var(--ink); }
+  body.admin.fc .kpis, body.admin.fc .mapbody { display: none; }
+  body.admin.fc .forecast { display: block; grid-row: 2 / -1; min-height: 0; overflow: auto; padding: 24px var(--pad) 48px; }
+  .fc-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+  .fc-head h3 { margin: 0 0 4px; font: 600 17px/1.3 var(--sys); }
+  .fc-head p { margin: 0; color: var(--muted); font-size: 13px; max-width: 70ch; }
+  .fc-sum { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fc-sum span { padding: 5px 10px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--rule); font-size: 12px; color: var(--muted); }
+  .fc-sum b { color: var(--ink); font-weight: 600; }
+  .fc-line { position: relative; height: 54px; margin: 0 0 24px; border-bottom: 1px solid var(--rule); }
+  .fc-line i { position: absolute; bottom: -4px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--muted); }
+  .fc-line i.hot { background: var(--red); }
+  .fc-line i.past { background: #3A3E45; }
+  .fc-line span { position: absolute; bottom: 10px; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .fc-line .now { left: 0; transform: none; color: var(--ink); }
+  .fc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+  .fc-ev { display: grid; gap: 10px; align-content: start; padding: 16px 18px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); }
+  .fc-ev.live { border-color: var(--red); }
+  .fc-ev__top { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); }
+  .fc-tag { padding: 2px 7px; border-radius: 4px; background: var(--btn); color: var(--ink); font-weight: 500; }
+  .fc-ev.live .fc-tag { background: rgba(229,72,77,.16); color: #FF8589; }
+  .fc-ev h4 { margin: 0; font: 600 15px/1.35 var(--sys); }
+  .fc-ev > p { margin: 0; color: var(--muted); font-size: 13px; }
+  .fc-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .fc-tbl th { padding: 6px 0; text-align: right; font-weight: 400; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--rule); }
+  .fc-tbl td { padding: 7px 0; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  .fc-tbl th:first-child, .fc-tbl td:first-child { text-align: left; }
+  .fc-tbl td b { font-weight: 600; }
+  .fc-acts { display: grid; gap: 8px; }
+  .fc-act { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+  .fc-act.on span::before { content: "Ready: "; color: var(--green); font-weight: 600; }
+  .fc-act .btn { flex: none; }
+  .fc-ev__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: 12px; color: var(--muted); }
+  html[data-device="phone"] .fc-grid { grid-template-columns: 1fr; }
+  html[data-device="phone"] body.admin .viewtabs button { padding: 0 8px; }
+
+  /* ---------- QWATCH brand: liquid-metal mark on the start screen ---------- */
+  .brand { display: flex; align-items: center; gap: 18px; }
+  /* static mark shows until WebGL draws (and stays if WebGL is unavailable) */
+  .qmark { position: relative; flex: none; width: 112px; height: 112px;
+    background: url("brand/qwatch-mark.svg") center / 72% no-repeat; }
+  .qmark.lit { background: none; }   /* not .live: that class is the Live waits box */
+  .qmark canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .brand__name { display: grid; gap: 4px; }
+  .brand__name .logo { font-size: 40px; line-height: .9; letter-spacing: .01em; }
+  .brand__name span:last-child { color: var(--muted); font-size: 13px; font-weight: 600; }
+  html[data-device="phone"] .qmark { width: 88px; height: 88px; }
+  html[data-device="phone"] .brand__name .logo { font-size: 32px; }
+
+  /* festival home: back to the view picker */
+  .switch-view { position: absolute; top: 16px; right: 16px; z-index: 1; display: inline-flex; align-items: center; gap: 8px;
+    height: 36px; padding: 0 14px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--lime); color: var(--lime);
+    background: rgba(0,0,0,.4); font: 700 14px/1 var(--body); }
+  .switch-view:hover { background: var(--lime); color: #000; }
+  .switch-view:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  .switch-view svg { width: 16px; height: 16px; }
+
+  /* simulated GPS + quest pop-up */
+  .gps { display: grid; gap: 8px; margin: 0 0 24px; padding: 16px; border: 1px solid #333; border-radius: var(--r); }
+  .gps__pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-weight: 700; }
+  .gps__pick small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .gps select { height: 40px; min-width: 220px; padding: 0 10px; background: var(--bg); color: var(--ink); border: 1px solid #3A3A3A; border-radius: var(--r); font: 600 14px var(--body); }
+  .gps select:focus-visible { border-color: var(--green); }
+  .gps__status { margin: 0; color: #C8C8C8; font-size: 14px; }
+  .toast { position: fixed; left: 50%; top: 12px; z-index: 40; transform: translateX(-50%); display: grid; gap: 10px;
+    width: min(420px, calc(100% - 24px)); padding: 16px; background: var(--surface); border: 1px solid var(--green); border-radius: var(--r); box-shadow: 0 8px 32px rgba(0,0,0,.6); }
+  .toast[hidden] { display: none; }
+  .toast p { margin: 0; }
+  .toast .quest__kicker { font-size: 12px; }
+  .toast__actions { display: flex; gap: 8px; }
+  body.admin .toast { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<section class="entry" id="entry" aria-labelledby="entrytitle">
+  <div class="brand">
+    <div class="qmark" id="qmark" role="img" aria-label="QWATCH logo: a Q drawn as a watch"></div>
+    <div class="brand__name"><span class="logo">QWATCH</span><span>for Beach, Please!</span></div>
+  </div>
+  <div class="entry__main">
+    <h1 id="entrytitle">Know the line before you join&nbsp;it</h1>
+    <p class="lead">QWATCH turns the cameras over every bar, food stand, toilet block, water point and the gate into live wait times on the festival map. Festival-goers walk to the shortest line. Organizers see where lines get too long and fix them.</p>
+    <ol class="steps">
+      <li><b>Count</b><span>Cameras over each line count how many people are waiting. Only the number is kept: no faces, no video.</span></li>
+      <li><b>Calculate</b><span>People in line × time per person ÷ open registers gives the wait. It updates every 3 seconds.</span></li>
+      <li><b>Act</b><span>Festival-goers search for water, food or drinks and get the nearest line. Organizers get an alert for any line over 15 min.</span></li>
+    </ol>
+    <h2 class="choose">Choose a view</h2>
+    <div class="roles">
+      <button class="role" type="button" data-role="user">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+        <b>Festival-goer</b>
+        <span>The festival site with a live map of every line and a search for the nearest one.</span>
+      </button>
+      <button class="role" type="button" data-role="admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>
+        <b>Organizer</b>
+        <span>Operations map. Lines over 15 min are flagged, with a suggestion for how many registers to open.</span>
+      </button>
+    </div>
+  </div>
+  <p class="entry__foot">Hackathon concept, not the official site.</p>
+</section>
+
+<svg class="svg-filters" aria-hidden="true">
+  <defs>
+    <filter id="duotone-lime" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0.1517 0.5104 0.0515 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 0 0  0 0 0 1 0"/>
+    </filter>
+  </defs>
+</svg>
+<main class="hero">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <button class="switch-view" type="button" data-switch-view>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>Switch view
+  </button>
+  <div class="hero-scrim" aria-hidden="true"></div>
+  <div class="hero-content">
+    <h1 class="headline">
+      <span class="headline-line">The world’s largest</span>
+      <span class="headline-line">hip&#8209;hop</span>
+      <span class="headline-line">festival</span>
+    </h1>
+    <div class="hero-actions">
+    <a href="#map" class="map-btn" data-open-map>
+      <svg class="map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 21s-6-5.33-6-11a6 6 0 1 1 12 0c0 5.67-6 11-6 11z"/><circle cx="12" cy="10" r="2.25"/>
+      </svg>
+      <span>Map</span>
+    </a>
+    <a href="#quests" class="map-btn map-btn--line" data-open-quests>
+      <svg class="map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>
+      </svg>
+      <span>Quests</span><span class="qcount num" id="qcount"></span>
+    </a>
+    </div>
+  </div>
+</main>
+
+<section class="mapview" id="mapview" hidden aria-labelledby="maptitle">
+  <div class="maphead">
+    <button class="btn btn--line btn--s" type="button" data-close-map>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="backlabel">Back</span>
+    </button>
+    <h2 id="maptitle">Map</h2>
+    <div class="viewtabs" role="tablist" aria-label="Operations view">
+      <button type="button" role="tab" aria-selected="true" data-vtab="live">Live</button>
+      <button type="button" role="tab" aria-selected="false" data-vtab="forecast">Forecast</button>
+    </div>
+    <span class="updated num" id="updated"></span>
+    <button class="alerts num" type="button" id="alerts"></button>
+    <div class="key">
+      <span style="--k:var(--green)">Under 5 min</span>
+      <span style="--k:var(--amber)">5–15 min</span>
+      <span style="--k:var(--red)">Over 15 min</span>
+    </div>
+  </div>
+  <div class="kpis num" id="kpis" aria-label="Festival totals"></div>
+  <section class="forecast" id="forecast" aria-labelledby="fctitle" aria-live="off"></section>
+
+  <div class="mapbody">
+    <aside class="live" id="live" aria-label="Live waits"></aside>
+    <div class="center">
+    <div class="stage">
+      <div class="map">
+        <svg viewBox="0 0 1000 620" aria-hidden="true" font-family="Montserrat, sans-serif" font-weight="600" font-size="12">
+          <rect width="1000" height="620" fill="#0A0A0A"/>
+          <path d="M800 0 C 770 120, 820 220, 785 330 S 810 520, 780 620 H1000 V0 Z" fill="#16150F"/>
+          <path d="M860 0 C 830 120, 880 220, 845 330 S 870 520, 840 620 H1000 V0 Z" fill="#0B1915"/>
+          <text x="930" y="320" fill="#3B5A50" text-anchor="middle" transform="rotate(90 930 320)">Black Sea</text>
+
+          <path d="M110 40 H790 C 770 160, 810 240, 778 330 S 800 520, 770 590 H110 Z" fill="#111" stroke="#333" stroke-width="1.5"/>
+
+          <g stroke="#1E1E1E" stroke-width="16" fill="none">
+            <path d="M60 310 H 470 L 600 260"/>
+            <path d="M300 310 V 540 H 700"/>
+            <path d="M470 310 V 120"/>
+          </g>
+
+          <rect x="520" y="56" width="200" height="50" fill="#00FF00"/>
+          <text x="620" y="86" fill="#000" font-weight="800" text-anchor="middle">MAIN STAGE</text>
+          <path d="M540 112 H700 L 735 220 H 505 Z" fill="#00FF00" fill-opacity=".07"/>
+          <text x="620" y="170" fill="#5E5E5E" text-anchor="middle">Golden Circle</text>
+          <rect x="430" y="70" width="70" height="90" fill="#1A1A1A"/>
+          <text x="465" y="140" fill="#5E5E5E" text-anchor="middle">VIP</text>
+          <rect x="740" y="70" width="40" height="90" fill="#1A1A1A"/>
+          <text x="760" y="120" fill="#5E5E5E" text-anchor="middle">VIP</text>
+
+          <rect x="640" y="420" width="110" height="36" fill="#00FF00"/>
+          <text x="695" y="443" fill="#000" font-weight="800" text-anchor="middle">BEACH STAGE</text>
+
+          <rect x="170" y="350" width="200" height="110" fill="#1A1A1A"/>
+          <text x="270" y="448" fill="#5E5E5E" text-anchor="middle">Food court</text>
+
+          <rect x="100" y="288" width="20" height="44" fill="#F2F2F2"/>
+          <text x="54" y="314" fill="#5E5E5E" text-anchor="middle">Gate</text>
+          <rect x="10" y="440" width="88" height="150" fill="none" stroke="#333" stroke-dasharray="4 4"/>
+          <text x="54" y="512" fill="#5E5E5E" text-anchor="middle">Camping</text>
+          <text x="54" y="528" fill="#444" text-anchor="middle">200 m</text>
+        </svg>
+        <div id="pins"></div>
+      </div>
+      <div class="zoom">
+        <button type="button" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" id="zoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="zoomFit" aria-label="Show whole map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+    </div>
+    <section class="trend" id="trend" aria-label="Wait trend"></section>
+    </div>
+
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+</section>
+
+<section class="questview" id="questview" hidden aria-labelledby="questtitle">
+  <div class="maphead">
+    <button class="btn btn--line btn--s" type="button" data-close-quests>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span>
+    </button>
+    <h2 id="questtitle">Quests</h2>
+  </div>
+  <div class="questbody">
+    <div class="questmain">
+      <p class="qlead">When a line gets long, quieter places nearby lower their prices. Win a code with a quick game, skip the line and pay less. The longer the line, the bigger the deal. Each quest has only as many codes as people needed to even out the two lines.</p>
+      <div class="gps">
+        <label class="gps__pick"><span>Your location <small>GPS, simulated for the demo</small></span>
+          <select id="gpsAt"></select></label>
+        <p class="gps__status num" id="gpsStatus"></p>
+      </div>
+      <div id="qlist" aria-live="polite"></div>
+    </div>
+    <aside class="prices" aria-labelledby="pricetitle">
+      <h3 id="pricetitle">Prices right now</h3>
+      <p>Prices follow the lines. They only ever go down, never up.</p>
+      <ul id="plist"></ul>
+    </aside>
+  </div>
+  <div class="game" id="game" hidden role="dialog" aria-modal="true" aria-labelledby="gametitle"></div>
+</section>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+</div>
+
+<div class="devices" role="group" aria-label="Preview size">
+  <button type="button" data-device="phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Phone</button>
+  <button type="button" data-device="desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="1"/><path d="M8 21h8M12 17v4"/></svg>Desktop</button>
+</div>
+
+<script>
+/* Phone / Desktop preview. The page lives in #app, sized like the chosen device:
+   phone = 390 px frame (full screen on a real phone), desktop = 1280 px, scaled down
+   to fit narrow windows. S is that scale, used by the map's pointer maths. */
+let S = 1;
+const appEl = document.getElementById('app');
+let device = null;
+try { device = localStorage.getItem('qw-device'); } catch (_) {}
+function layoutDevice() {
+  const vw = innerWidth, vh = innerHeight, real = vw <= 500;   // a real phone: no switch, no frame
+  const d = real ? 'phone' : device || (vw < 700 ? 'phone' : 'desktop');
+  let w = vw, h = vh, sc = 1, framed = false;
+  if (d === 'phone' && !real) { framed = true; w = 390; h = Math.min(844, vh - 76); }
+  if (d === 'desktop' && vw < 1280) { framed = true; w = 1280; h = 800; sc = Math.min((vw - 24) / w, (vh - 76) / h); }
+  S = sc;
+  const root = document.documentElement;
+  root.dataset.device = d; root.classList.toggle('framed', framed); root.classList.toggle('bare', real);
+  appEl.style.width = w + 'px'; appEl.style.height = h + 'px';
+  appEl.style.left = framed ? (vw - w * sc) / 2 + 'px' : '0'; appEl.style.top = framed ? '16px' : '0';
+  appEl.style.transform = sc !== 1 ? `scale(${sc})` : '';
+  appEl.style.setProperty('--aw', w / 100 + 'px'); appEl.style.setProperty('--ah', h + 'px');
+  document.querySelectorAll('.devices [data-device]').forEach(b => b.setAttribute('aria-pressed', b.dataset.device === d));
+}
+addEventListener('resize', layoutDevice); layoutDevice();
+document.querySelectorAll('.devices [data-device]').forEach(b => b.onclick = () => {
+  device = b.dataset.device; try { localStorage.setItem('qw-device', device); } catch (_) {}
+  dispatchEvent(new Event('resize'));
+  if (typeof resetView === 'function' && !mapview.hidden) resetView();
+});
+</script>
+
+<script>
+const ICONS = {
+  bar:   '<path d="M6 3h12l-5 8v7h3v2H8v-2h3v-7z"/>',
+  food:  '<path d="M7 2v8a2 2 0 0 0 2 2v10h2V12a2 2 0 0 0 2-2V2h-1.5v6h-1V2h-1v6h-1V2zM17 2c-1.7 0-3 2-3 5v6h2v9h2V2z"/>',
+  wc:    '<circle cx="8" cy="4" r="2"/><circle cx="16" cy="4" r="2"/><path d="M6 7h4v6H9v9H7v-9H6zM14 7h4l2 9h-2v6h-4v-6h-2z"/>',
+  merch: '<path d="M8 3l-5 3 2 5 2-1v11h10V10l2 1 2-5-5-3a3 3 0 0 1-8 0z"/>',
+  gate:  '<path d="M4 21V5l8-3 8 3v16h-3v-9H7v9z"/>',
+  card:  '<path d="M2 5h20v3H2zm0 6h20v8H2z"/>',
+  water: '<path d="M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z"/>',
+};
+
+const SPOTS = [
+  { name: 'Main Bar',        zone: 'Behind the main stage',    kind: 'bar',   x: 560, y: 290, people: 34, avg: 75,  tills: 2 },
+  { name: 'Beach Bar',       zone: 'By the Beach Stage',       kind: 'bar',   x: 760, y: 500, people: 9,  avg: 70,  tills: 3 },
+  { name: 'VIP Bar',         zone: 'VIP platform',             kind: 'bar',   x: 465, y: 100, people: 4,  avg: 60,  tills: 2, vip: true },
+  { name: 'Cocktail Bar',    zone: 'Next to the food court',   kind: 'bar',   x: 430, y: 410, people: 18, avg: 110, tills: 3 },
+  { name: 'Food court',      zone: 'Burgers, pizza, shawarma', kind: 'food',  x: 230, y: 395, people: 42, avg: 150, tills: 4 },
+  { name: 'Late-night food', zone: 'Beach Stage walkway',      kind: 'food',  x: 600, y: 560, people: 12, avg: 130, tills: 2 },
+  { name: 'Toilets A',       zone: 'Left of the main stage',   kind: 'wc',    x: 360, y: 160, people: 22, avg: 95,  tills: 10 },
+  { name: 'Toilets B',       zone: 'Behind the food court',    kind: 'wc',    x: 170, y: 510, people: 6,  avg: 90,  tills: 8 },
+  { name: 'Merch',           zone: 'After the gate',           kind: 'merch', x: 200, y: 250, people: 27, avg: 140, tills: 3 },
+  { name: 'Gate',            zone: 'Ticket check',             kind: 'gate',  x: 150, y: 310, people: 80, avg: 20,  tills: 8 },
+  { name: 'Top-up',          zone: 'Wristband credit',         kind: 'card',  x: 300, y: 560, people: 7,  avg: 45,  tills: 2 },
+  { name: 'Water',           zone: 'Free refill',              kind: 'water', x: 700, y: 330, people: 14, avg: 25,  tills: 2 },
+  { name: 'Water point B',   zone: 'Free refill, food court',  kind: 'water', x: 380, y: 500, people: 3,  avg: 25,  tills: 3 },
+  { name: 'Snack kiosk',     zone: 'Left of the main stage',   kind: 'food',  x: 420, y: 230, people: 10, avg: 80,  tills: 2 },
+  // counted live by the Hikvision camera (camera.js); 0 until the camera runs
+  { name: 'Live Kiosk',      zone: 'Line counted live by camera', kind: 'food', x: 520, y: 480, people: 0, avg: 60, tills: 1, cam: true },
+];
+SPOTS.forEach(s => { s.base = s.people; s.phase = Math.random() * 6.28; s.history = []; s.max = s.tills + (s.kind === 'wc' ? 4 : 3); });
+const YOU = { x: 620, y: 250 };                    // demo position: front of the Golden Circle; GPS moves it
+const YOU0 = { ...YOU };
+const walkMin = s => Math.hypot(s.x - YOU.x, s.y - YOU.y) * .6 / 50;   // 1 px ≈ .6 m, 50 m/min through a crowd
+const UNIT = { wc: ['cubicle', 'cubicles'], gate: ['lane', 'lanes'], water: ['tap', 'taps'] };
+const unit = (s, n) => (UNIT[s.kind] || ['register', 'registers'])[n === 1 ? 0 : 1];
+const FT = [['water', 'Water'], ['food', 'Snacks'], ['bar', 'Drinks'], ['wc', 'Toilets']];
+const ALERT = 15;
+
+const waitMin = s => s.people * s.avg / s.tills / 60;
+const color = m => m < 5 ? 'var(--green)' : m < 15 ? 'var(--amber)' : 'var(--red)';
+const duration = sec => { const m = Math.floor(sec / 60), s = Math.round(sec % 60); return m ? `${m}:${String(s).padStart(2, '0')} min` : `${s} s`; };
+
+let t = 0;
+function tick() {
+  t++;
+  for (const s of SPOTS) {
+    const target = s.base * (1 + 0.25 * Math.sin(t / 25 + s.phase));
+    s.people = Math.max(0, Math.round(s.people + (target - s.people) * 0.25 + (Math.random() - 0.5) * 3));
+    s.avg = Math.max(15, s.avg + (Math.random() - 0.5) * 4);
+    s.history.push(waitMin(s)); if (s.history.length > 10) s.history.shift();
+  }
+}
+for (let i = 0; i < 10; i++) tick();
+
+/* ---------- quests: adaptive prices that spread the lines ----------
+   When a priced spot's line passes Q_START min, the best quieter spot of the same kind (under Q_QUIET min,
+   or under half the long wait) gets a deal.
+   The longer the line, the bigger the deal (level 1-3). Prices only ever go down. The quest ends when
+   the long line drops under Q_END min or the two lines are nearly even (Q_EVEN). In the demo model every running quest
+   moves a little of the crowd (base) from the long line to the quiet one; the camera spot is never moved. */
+const MENU = {
+  'Main Bar':        [['Beer 0.5 l', 18], ['Water 0.5 l', 8]],
+  'Beach Bar':       [['Beer 0.5 l', 18], ['Water 0.5 l', 8]],
+  'Cocktail Bar':    [['Cocktail', 35], ['Water 0.5 l', 8]],
+  'Food court':      [['Burger', 38], ['Pizza slice', 22]],
+  'Late-night food': [['Shawarma', 32], ['Water 0.5 l', 8]],
+  'Snack kiosk':     [['Hot dog', 17], ['Water 0.5 l', 8]],
+  'Live Kiosk':      [['Sandwich', 24], ['Water 0.5 l', 8]],
+};
+SPOTS.forEach(s => { s.base0 = s.base; s.items = (MENU[s.name] || []).map(([n, p]) => ({ n, p })); });
+const Q_START = 10, Q_END = 7, Q_QUIET = 8, Q_GAP = 6, Q_EVEN = 3, Q_ROUND = 10;   // minutes
+const quests = [];
+let questSeq = 0;
+const levelFor = w => w >= 20 ? 3 : w >= 14 ? 2 : 1;
+const between = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * .6 / 50;
+// cheap items get multi-buys ("3 for 2"), meals get a percentage off
+function priceNow(item, level) {
+  if (item.p <= 20) {
+    if (level === 1) return { label: '−15%', buy: 1, now: Math.round(item.p * .85), was: item.p };
+    const [buy, pay] = level === 2 ? [3, 2] : [2, 1];
+    return { label: `${buy} for ${pay}`, buy, now: item.p * pay, was: item.p * buy };
+  }
+  const cut = [.15, .25, .35][level - 1];
+  return { label: `−${cut * 100}%`, buy: 1, now: Math.round(item.p * (1 - cut)), was: item.p };
+}
+const liveQuests = () => quests.filter(q => q.state === 'live');
+const dealAt = s => liveQuests().filter(q => q.target === s).sort((a, b) => b.level - a.level)[0];
+// There is always a quieter place for a long line: first a clearly quieter spot of the same kind,
+// then a clearly quieter spot of any kind (every bar and food stand sells water), then simply the
+// shortest other line. Ties go to the one that is quicker overall (wait + walk from the long line).
+function quietFor(b) {
+  const wb = waitMin(b), cost = o => waitMin(o) + between(b, o);
+  const pool = SPOTS.filter(o => o !== b && o.items.length && !o.vip && !o.cam && wb - waitMin(o) >= Q_EVEN);
+  const clear = o => waitMin(o) < Math.max(Q_QUIET, wb / 2) && wb - waitMin(o) >= Q_GAP;
+  const best = arr => arr.sort((x, y) => cost(x) - cost(y))[0];
+  return best(pool.filter(o => o.kind === b.kind && clear(o))) || best(pool.filter(clear))
+      || pool.sort((x, y) => waitMin(x) - waitMin(y))[0];
+}
+// Only a limited number of codes per quest: as many people as must move for the two waits to even out.
+// x people move: (pb - x)·kb = (pq + x)·kq, k = minutes per person in that line.
+function codesFor(b, q) {
+  const kb = b.avg / b.tills / 60, kq = q.avg / q.tills / 60;
+  return Math.max(1, Math.min(phonesIn(b), Math.round((b.people * kb - q.people * kq) / (kb + kq))));
+}
+// GPS (simulated): share of the people in a line whose phone has the app and location on
+const APP_SHARE = .8;
+const phonesIn = s => Math.round(s.people * APP_SHARE);
+// Demo: there are always long lines to show. When fewer than DEMO_LONG bar or food lines are long,
+// a rush starts at another one (as when a set ends): its crowd jumps to about RUSH_MIN min and stays
+// for RUSH_TICKS ticks (3 s each) unless quests drain it first. Quiet spots running a quest are left alone.
+const DEMO_LONG = 2, RUSH_MIN = 18, RUSH_TICKS = 100;
+function keepRush() {
+  const pool = SPOTS.filter(s => s.items.length && !s.vip && !s.cam);
+  const long = pool.filter(s => waitMin(s) >= Q_START + 1);
+  const targets = new Set(liveQuests().map(q => q.target));
+  for (let n = long.length; n < DEMO_LONG; n++) {
+    const pick = pool.filter(s => !long.includes(s) && !targets.has(s)).sort(() => Math.random() - .5)[0];
+    if (!pick) return;
+    pick.base = RUSH_MIN * 60 * pick.tills / pick.avg; pick.people = Math.round(pick.base * .9);
+    pick.rushUntil = t + RUSH_TICKS; long.push(pick);
+  }
+}
+// prepared = codes set up ahead from the forecast: the quest goes live as the rush starts, before the line
+// is long, so it gets a grace period (ticks) before the "line is short / lines are even" end rules apply
+function startQuest(busy, target, codes, prepared = false) {
+  const q = { id: ++questSeq, busy, target, level: levelFor(Math.max(Q_START, waitMin(busy))), from: waitMin(busy),
+              ends: Date.now() + Q_ROUND * 60000, codes, won: 0, state: 'live', mine: null, prepared, grace: prepared ? t + 30 : 0 };
+  quests.push(q); return q;
+}
+function questTick() {
+  const now = Date.now();
+  keepRush();
+  for (const q of liveQuests()) {
+    const wb = waitMin(q.busy), wt = waitMin(q.target);
+    if (t > q.grace && (wb < Q_END || wb - wt < Q_EVEN)) { q.state = 'done'; q.doneAt = now; q.to = wb; continue; }
+    q.level = levelFor(Math.max(wb, q.grace > t ? Q_START : 0));
+    if (now > q.ends) { q.ends = now + Q_ROUND * 60000; q.codes = q.won + codesFor(q.busy, q.target); }   // still needed: another round
+    if (q.won >= q.codes) { q.state = 'done'; q.doneAt = now; q.to = wb; continue; }   // all codes won
+    // demo model: other festival-goers win codes too; every winner leaves the long line for the quiet one
+    const w = Math.min(q.codes - q.won, Math.round(Math.random() * q.level));
+    q.won += w;
+    if (!q.busy.cam) q.busy.base = Math.max(q.busy.base0 * .25, q.busy.base - w);
+    // winners join the quiet line, get served and leave: a short bump in people, not lasting demand
+    if (!q.target.cam) q.target.people += w;
+  }
+  const busy = new Set(liveQuests().map(q => q.busy));
+  for (const s of SPOTS) {
+    if (!s.items.length || s.vip || busy.has(s) || waitMin(s) < Q_START) continue;
+    const quiet = quietFor(s); if (!quiet) continue;
+    startQuest(s, quiet, codesFor(s, quiet));
+  }
+  // lines slowly form again where no quest is running
+  const involved = new Set(liveQuests().flatMap(q => [q.busy, q.target]));
+  for (const s of SPOTS) if (!involved.has(s) && !s.cam && !(s.rushUntil > t)) s.base += (s.base0 - s.base) * .01;
+  // finished quests stay on the page 90 s, or while your code is still valid
+  for (let i = quests.length - 1; i >= 0; i--) {
+    const q = quests[i];
+    if (q.state === 'done' && now - q.doneAt > 90000 && (!q.mine || now > q.mine.until)) quests.splice(i, 1);
+  }
+}
+questTick();
+
+/* ---------- forecast (organizer): lines predicted before they happen ----------
+   Demo lineup and opening hours, set relative to when the page opened (artists are made up). Each event adds
+   the extra people past nights saw at the lines it hits (`hits`, demo numbers); lines peak `delay` min after
+   the event (negative: before it, as with last orders). The rush starts FC_LEAD min before the peak.
+   Organizers can prepare quest codes (the quest goes live with them as the rush starts) and schedule extra
+   registers (opened as the rush starts). "Run now" plays an event at once for the demo. Past events come
+   back FC_CYCLE min later so the forecast never runs empty. */
+const MIN = 60000, FC_LEAD = 4, FC_CYCLE = 150, FC_T0 = Date.now();
+const FORECAST = [
+  { at: 9,   tag: 'Set ends',  title: 'Nova Kid ends on the Main Stage', delay: 6, hits: { 'Main Bar': 26, 'Snack kiosk': 12, 'Toilets A': 26, 'Water': 14 } },
+  { at: 24,  tag: 'Set ends',  title: 'DJ Saltwater ends on the Beach Stage', delay: 5, hits: { 'Beach Bar': 22, 'Late-night food': 10, 'Toilets B': 16 } },
+  { at: 45,  tag: 'Headliner', title: 'Lil Vortex headlines the Main Stage: drinks and food before the set', delay: -12, hits: { 'Main Bar': 22, 'Cocktail Bar': 16, 'Food court': 20 } },
+  { at: 72,  tag: 'Closing',   title: 'Food court closes: last orders', delay: -8, hits: { 'Food court': 26, 'Late-night food': 12 } },
+  { at: 98,  tag: 'Closing',   title: 'Beach Bar closes: its crowd moves inland', delay: 4, hits: { 'Main Bar': 16, 'Cocktail Bar': 14 } },
+  { at: 130, tag: 'Exit',      title: 'Last set ends: everyone heads out', delay: 8, hits: { 'Gate': 90, 'Top-up': 18, 'Late-night food': 16 } },
+].map((e, i) => ({ ...e, i, time: FC_T0 + e.at * MIN, prep: {}, regs: {}, fired: 0 }));
+const spotNamed = n => SPOTS.find(s => s.name === n);
+const minPer = (s, tills = s.tills) => s.avg / tills / 60;
+// predicted peak for one hit: the spot's usual crowd plus what this event adds
+function predictHit(ev, name) {
+  const s = spotNamed(name), P = Math.round(s.base0 + ev.hits[name]), peak = P * minPer(s);
+  const out = { s, P, peak, quest: null, regs: 0 };
+  if (peak >= Q_START && s.items.length && !s.vip && !s.cam) {
+    // quiet place: not hit by this event, same kind first, quickest from here
+    const pool = SPOTS.filter(o => o !== s && o.items.length && !o.vip && !o.cam && !(o.name in ev.hits));
+    const quiet = (pool.filter(o => o.kind === s.kind).length ? pool.filter(o => o.kind === s.kind) : pool)
+      .sort((a, b) => a.base0 * minPer(a) + between(s, a) - b.base0 * minPer(b) - between(s, b))[0];
+    if (quiet) {
+      const kb = minPer(s), kq = minPer(quiet), codes = Math.max(1, Math.min(Math.round(P * APP_SHARE), Math.round((P * kb - quiet.base0 * kq) / (kb + kq))));
+      if (codes >= 3) out.quest = { target: quiet, codes, deal: priceNow(quiet.items[0], levelFor(peak)).label };   // tiny ones: registers do it
+    }
+  }
+  if (peak >= Q_START) for (let n = 1; n <= s.max - s.tills; n++) { out.regs = n; if (P * minPer(s, s.tills + n) < Q_START) break; }
+  // with the actions this organizer has set up
+  const codes = ev.prep[name] ? ev.prep[name].codes : 0, extra = ev.regs[name] || 0;
+  out.after = (P - codes) * minPer(s, Math.min(s.max, s.tills + extra));
+  return out;
+}
+function fireEvent(ev) {
+  ev.fired = Date.now();
+  for (const [name, extra] of Object.entries(ev.hits)) {
+    const s = spotNamed(name); if (!s || s.cam) continue;
+    s.base = Math.max(s.base, s.base0) + extra; s.people += Math.round(extra * .5); s.rushUntil = t + 100;
+    if (ev.regs[name]) s.tills = Math.min(s.max, s.tills + ev.regs[name]);
+    const p = ev.prep[name];
+    if (!p) continue;
+    const q = liveQuests().find(q => q.busy === s);
+    if (q) { q.codes += p.codes; q.prepared = true; q.grace = t + 30; }    // already running: top it up
+    else startQuest(s, p.target, p.codes, true);
+  }
+}
+function forecastTick() {
+  const now = Date.now();
+  for (const ev of FORECAST) {
+    if (!ev.fired && now >= ev.time + (ev.delay - FC_LEAD) * MIN) fireEvent(ev);
+    else if (ev.fired && now - ev.fired > 15 * MIN) { ev.time += FC_CYCLE * MIN; ev.fired = 0; ev.prep = {}; ev.regs = {}; }
+  }
+}
+
+/* minute-by-minute history for the organizer trend chart (seeded with the last 30 min of the demo model) */
+const avgWait = () => { const n = SPOTS.reduce((a, s) => a + s.people, 0); return n ? SPOTS.reduce((a, s) => a + s.people * waitMin(s), 0) / n : 0; };
+SPOTS.forEach(s => { s.mh = []; for (let k = 30; k > 0; k--) s.mh.push(s.base * (1 + 0.25 * Math.sin((t - k * 20) / 25 + s.phase)) * (1 + 0.18 * Math.sin(k / 6 + s.phase * 2) + (Math.random() - 0.5) * 0.22) * s.avg / s.tills / 60); });
+const MH = []; for (let k = 0; k < 30; k++) {
+  const ppl = SPOTS.map(s => s.mh[k] * s.tills * 60 / s.avg), n = ppl.reduce((a, b) => a + b, 0);
+  MH.push({ people: n, wait: SPOTS.reduce((a, s, i) => a + ppl[i] * s.mh[k], 0) / n });
+}
+function minuteTick() {
+  SPOTS.forEach(s => { s.mh.push(waitMin(s)); if (s.mh.length > 30) s.mh.shift(); });
+  MH.push({ people: SPOTS.reduce((a, s) => a + s.people, 0), wait: avgWait() }); if (MH.length > 30) MH.shift();
+}
+const actions = [];
+let liveFilter = 'all';
+const LIVE_TABS = [['all', 'All'], ['bar', 'Bars'], ['food', 'Food'], ['wc', 'Toilets'], ['water', 'Water'], ['other', 'Other']];
+
+/* pins */
+const pins = document.getElementById('pins');
+let selected = null;
+for (const s of SPOTS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'pin num';
+  b.style.left = s.x / 10 + '%'; b.style.top = s.y / 6.2 + '%';
+  b.innerHTML = `<b class="bang" aria-hidden="true">!</b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[s.kind]}</svg><span></span>`;
+  b.onclick = () => select(s);
+  pins.appendChild(b);
+  s.el = b;
+}
+const youEl = document.createElement('div');
+{ const y = youEl; y.className = 'you'; y.textContent = 'You';
+  y.style.left = YOU.x / 10 + '%'; y.style.top = YOU.y / 6.2 + '%'; pins.appendChild(y); }
+let admin = false, mode = 'list', ftKind = null, ftBest = null, openN = 1, lastOpened = null;
+function renderPins() {
+  for (const s of SPOTS) {
+    const m = Math.round(waitMin(s)), hot = waitMin(s) > ALERT;
+    s.el.style.setProperty('--c', color(waitMin(s)));
+    s.el.lastChild.textContent = m;
+    s.el.classList.toggle('alert', hot);
+    s.el.classList.toggle('ft', !admin && !selected && s === ftBest);
+    const dq = !admin && dealAt(s);
+    s.el.classList.toggle('deal', !!dq);
+    if (dq) s.el.dataset.deal = priceNow(s.items[0], dq.level).label;
+    s.el.setAttribute('aria-label', `${s.name}, ${m} min wait${admin && hot ? ', over 15 minutes' : ''}`);
+    s.el.setAttribute('aria-pressed', s === selected);
+  }
+  const n = SPOTS.filter(s => waitMin(s) > ALERT).length, a = document.getElementById('alerts');
+  a.textContent = n ? `${n} ${n === 1 ? 'line' : 'lines'} over 15 min` : 'All lines under 15 min';
+  a.classList.toggle('ok', !n);
+}
+
+/* panel */
+const panel = document.getElementById('panel');
+function select(s) { selected = s; mode = 'spot'; openN = Math.max(1, suggest(s).n); lastOpened = null; panel.classList.add('open'); render(); }
+function deselect() { selected = null; mode = 'list'; panel.classList.remove('open'); render(); }
+const KEYWORDS = {
+  water: 'water apa refill hydrate',
+  bar:   'drink drinks bar beer bere cocktail cocktails alcohol shot',
+  food:  'food snack snacks eat mancare kiosk hungry',
+  wc:    'toilet toilets wc bathroom restroom loo',
+  merch: 'merch shirt t-shirt tshirt hoodie shop',
+  gate:  'gate entry entrance ticket tickets',
+  card:  'top-up topup credit wristband money card cashless',
+};
+let ftQuery = '';
+const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function search(q) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  const wantVip = toks.includes('vip');
+  return SPOTS.filter(s => {
+    if (s.vip && !wantVip) return false;
+    const hay = `${s.name} ${s.zone} ${KEYWORDS[s.kind] || ''} ${s.vip ? 'vip' : ''}`.toLowerCase().split(/[\s,]+/);
+    return toks.every(t => hay.some(w => w.startsWith(t)));
+  }).sort((a, b) => walkMin(a) - walkMin(b));
+}
+
+const closeBtn = '<button class="btn btn--line btn--s close" type="button" data-close-panel>Close</button>';
+const listRows = (arr, val) => arr.map(s => `
+  <li><button type="button" data-i="${SPOTS.indexOf(s)}" style="--c:${color(waitMin(s))}">
+    <span class="name">${s.name}</span><span class="m num">${val(s)}<small>min</small></span>
+    <span class="zone">${s.zone}</span>
+  </button></li>`).join('');
+
+// smallest number of extra registers that gets the wait under 5 min, capped at what the spot has
+const waitWith = (s, tills) => s.people * s.avg / tills / 60;
+function suggest(s) {
+  const free = s.max - s.tills;
+  for (let n = 1; n <= free; n++) if (waitWith(s, s.tills + n) < 5) return { n, reach: true };
+  return { n: free, reach: false };
+}
+
+function renderPanel() {
+  if (admin) return renderAdmin();
+  if (!selected) return renderFinder();
+  const s = selected, m = waitMin(s), h = s.history, d = h[h.length - 1] - h[0];
+  const alt = SPOTS.filter(o => o.kind === s.kind && o !== s && (!o.vip || s.vip)).sort((a, b) => waitMin(a) - waitMin(b))[0];
+  const showAlt = alt && waitMin(alt) + 3 < m;
+  panel.innerHTML = `
+    <div class="panel__head"><h3>${s.name}</h3>${closeBtn}</div>
+    <p class="sub">${s.zone}</p>
+    <div class="wait num"><b style="color:${color(m)}">${Math.round(m)}</b><span>min wait</span></div>
+    <p class="wait-note">If you join the line now</p>
+    <ul class="rows num">
+      <li class="stat"><span>People in line</span><span>${s.people}</span></li>
+      <li class="stat"><span>Time per person, order to served</span><span>${duration(s.avg)}</span></li>
+      <li class="stat"><span>Open counters</span><span>${s.tills}</span></li>
+      <li class="stat"><span>Trend</span><span>${d > 1 ? 'Growing' : d < -1 ? 'Shrinking' : 'Steady'}</span></li>
+    </ul>
+    ${dealAt(s) ? `<p class="alt deal-note">Quest deal here now: <b>${s.items.map(it => `${priceNow(it, dealAt(s).level).label} ${it.n.toLowerCase()}`).join(', ')}</b></p>` : ''}
+    ${showAlt ? `<p class="alt"><button type="button" data-i="${SPOTS.indexOf(alt)}">${alt.name}</button> is shorter: ${Math.round(waitMin(alt))} min</p>` : ''}
+    <p class="alt"><button type="button" data-all>Back to search</button></p>`;
+}
+
+// The search box is built once and kept, so typing isn't interrupted by the 3-second refresh.
+function renderFinder() {
+  let input = panel.querySelector('#ftq');
+  if (!input) {
+    panel.innerHTML = `
+      <div class="panel__head"><h3>FastTrack</h3>${closeBtn}</div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <span class="sr">Search</span>
+        <input id="ftq" type="search" placeholder="Search water, food, drinks, toilets" autocomplete="off" enterkeyhint="search" value="${esc(ftQuery)}">
+      </label>
+      <div class="chips" role="group" aria-label="Quick searches">${FT.map(([k, label]) =>
+        `<button type="button" data-chip="${label}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[k]}</svg>${label}</button>`).join('')}</div>
+      <div id="ftres" aria-live="polite"></div>`;
+    input = panel.querySelector('#ftq');
+    input.addEventListener('input', () => { ftQuery = input.value; renderFinder(); renderPins(); });
+    input.addEventListener('focus', () => panel.classList.add('open'));
+  }
+  panel.querySelectorAll('[data-chip]').forEach(c => c.setAttribute('aria-pressed', c.dataset.chip.toLowerCase() === ftQuery.trim().toLowerCase()));
+
+  const res = panel.querySelector('#ftres'), q = ftQuery.trim();
+  ftBest = null;
+  if (!q) { res.innerHTML = '<p class="empty">Search for what you need. You get the nearest place and how long its line is.</p>'; return; }
+  const hits = search(q);
+  if (!hits.length) { res.innerHTML = `<p class="empty">Nothing matches “${esc(q)}”. Try water, food, drinks or toilets.</p>`; return; }
+
+  const b = ftBest = hits[0], m = waitMin(b), walk = Math.max(1, Math.round(walkMin(b)));
+  const total = s => walkMin(s) + waitMin(s);
+  const quick = hits.slice(1).sort((x, y) => total(x) - total(y))[0];
+  const showQuick = quick && total(quick) + 2 < total(b);
+  res.innerHTML = `
+    <div class="hit">
+      <p class="hit__label">Nearest</p>
+      <p class="hit__name">${b.name}</p>
+      <p class="hit__zone">${b.zone}</p>
+      <div class="wait num"><b style="color:${color(m)}">${Math.round(m)}</b><span>min line</span></div>
+      <p class="wait-note num">${walk} min walk from you, ${b.people} ${b.people === 1 ? 'person' : 'people'} in line</p>
+      <div class="hit__actions">
+        <button class="btn btn--primary btn--s" type="button" data-go>Show on map</button>
+        <button class="btn btn--line btn--s" type="button" data-i="${SPOTS.indexOf(b)}">Details</button>
+      </div>
+      ${showQuick ? `<p class="alt num">Quicker overall: <button type="button" data-i="${SPOTS.indexOf(quick)}">${quick.name}</button>, ${Math.round(total(quick))} min including the walk</p>` : ''}
+    </div>
+    ${hits.length > 1 ? `<p class="section-title">Also matching, nearest first</p>
+    <ul class="rows list">${hits.slice(1).map(s => `
+      <li><button type="button" data-i="${SPOTS.indexOf(s)}" style="--c:${color(waitMin(s))}">
+        <span class="name">${s.name}</span><span class="m num">${Math.round(waitMin(s))}<small>min line</small></span>
+        <span class="zone num">${Math.max(1, Math.round(walkMin(s)))} min walk</span>
+      </button></li>`).join('')}</ul>` : ''}`;
+}
+
+function renderAdmin() {
+  if (!selected) {
+    const hot = SPOTS.filter(s => waitMin(s) > ALERT).sort((a, b) => waitMin(b) - waitMin(a));
+    const rest = SPOTS.filter(s => waitMin(s) <= ALERT).sort((a, b) => waitMin(b) - waitMin(a));
+    const task = s => {
+      const free = s.max - s.tills, sg = suggest(s);
+      const tip = !free ? `All ${unit(s, 2)} are open. Redirect people to a nearby line.`
+        : `Open ${sg.n} more ${unit(s, sg.n)} to bring it to about ${Math.round(waitWith(s, s.tills + sg.n))} min.`;
+      return `<div class="task num"><div class="task__top"><b>${s.name}</b><span>${Math.round(waitMin(s))} min</span></div>
+        <p>${s.people} in line, ${s.tills} of ${s.max} ${unit(s, 2)} open. ${tip}</p>
+        <button class="btn btn--s" type="button" data-i="${SPOTS.indexOf(s)}">Review</button></div>`;
+    };
+    panel.innerHTML = `
+      <div class="panel__head"><h3>Needs attention</h3>${closeBtn}</div>
+      <p class="sub">Lines over the ${ALERT} min limit, longest first</p>
+      <div style="margin-top:12px;border-top:1px solid var(--rule)">${hot.length ? hot.map(task).join('') : '<p class="empty" style="padding-top:16px">No line is over 15 min right now.</p>'}</div>
+      <p class="section-title">Actions taken</p>
+      ${actions.length ? `<ul class="log num">${actions.slice(-6).reverse().map(a => `<li><time>${a.at}</time>Opened ${a.n} ${unit(a.s, a.n)} at ${a.s.name}</li>`).join('')}</ul>`
+                       : '<p class="empty">Nothing yet. Actions you take show up here.</p>'}
+      <div class="only-phone"><p class="section-title">All other lines, longest first</p>
+      <ul class="rows list">${listRows(rest, s => Math.round(waitMin(s)))}</ul></div>`;
+    return;
+  }
+  const s = selected, m = waitMin(s), free = s.max - s.tills, sg = suggest(s);
+  openN = Math.min(Math.max(openN, free ? 1 : 0), free);
+  const after = openN ? waitWith(s, s.tills + openN) : m;
+  let hint;
+  if (!free) {
+    const alt = SPOTS.filter(o => o.kind === s.kind && o !== s && !o.vip).sort((a, b) => waitMin(a) - waitMin(b))[0];
+    hint = `All ${s.max} ${unit(s, 2)} are open.` + (alt ? ` Send people to <strong>${alt.name}</strong>, ${Math.round(waitMin(alt))} min wait.` : '');
+  } else if (sg.reach) {
+    hint = `Suggested: open <strong>${sg.n} more</strong>. The wait drops to about ${Math.round(waitWith(s, s.tills + sg.n))} min.`;
+  } else {
+    hint = `Suggested: open all <strong>${free}</strong>. The wait drops to about ${Math.round(waitWith(s, s.max))} min. To get under 5 min, also send people to other ${unit(s, 2) === 'registers' ? 'spots' : 'areas'}.`;
+  }
+  panel.innerHTML = `
+    <div class="panel__head"><h3>${s.name}</h3>${closeBtn}</div>
+    <p class="sub">${s.zone}</p>
+    <div class="wait num"><b style="color:${color(m)}">${Math.round(m)}</b><span>min average wait</span></div>
+    <p class="wait-note">${m > ALERT ? 'Over the 15 min limit' : 'Within the 15 min limit'}</p>
+    <ul class="rows num">
+      <li class="stat"><span>People in line</span><span>${s.people}</span></li>
+      <li class="stat"><span>${unit(s, 2)[0].toUpperCase() + unit(s, 2).slice(1)} open</span><span>${s.tills} of ${s.max}</span></li>
+      <li class="stat"><span>Time per person</span><span>${duration(s.avg)}</span></li>
+    </ul>
+    <div class="act">
+      <h4>Open more ${unit(s, 2)}</h4>
+      ${free ? '' : '<!--'}<div class="act__row">
+        <div class="stepper num">
+          <button type="button" data-step="-1" aria-label="One fewer" ${openN <= 1 ? 'disabled' : ''}>−</button>
+          <output aria-live="polite">${openN}</output>
+          <button type="button" data-step="1" aria-label="One more" ${openN >= free ? 'disabled' : ''}>+</button>
+        </div>
+        <button class="btn btn--primary" type="button" data-open-reg ${free ? '' : 'disabled'}>
+          Open ${openN} ${unit(s, openN)}</button>
+      </div>${free ? '' : '-->'}
+      ${free ? `<p class="hint num">With ${openN} more: about <strong>${Math.round(after)} min</strong>.</p>` : ''}
+      <p class="hint num">${hint}</p>
+      ${lastOpened && lastOpened.s === s ? `<p class="done">Opened ${lastOpened.n} ${unit(s, lastOpened.n)} at ${lastOpened.at}.</p>` : ''}
+    </div>
+    <p class="alt"><button type="button" data-all>All lines</button></p>`;
+}
+
+// one delegated handler for everything inside the panel (it is re-rendered every 3 s)
+panel.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.i) return select(SPOTS[t.dataset.i]);
+  if ('closePanel' in t.dataset) return deselect();
+  if ('all' in t.dataset) { selected = null; mode = 'list'; return render(); }
+  if (t.dataset.chip) {
+    const i = panel.querySelector('#ftq'); i.value = ftQuery = t.dataset.chip;
+    panel.classList.add('open'); renderFinder(); renderPins(); return;
+  }
+  if ('go' in t.dataset && ftBest) { focusSpot(ftBest); return; }
+  if (t.dataset.step) { openN += +t.dataset.step; return render(); }
+  if ('openReg' in t.dataset && selected) {
+    const s = selected, n = Math.min(openN, s.max - s.tills); if (n < 1) return;
+    s.tills += n;
+    lastOpened = { s, n, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+    actions.push(lastOpened);
+    openN = Math.max(1, suggest(s).n);
+    render();
+  }
+});
+
+function render() { renderPanel(); renderPins(); renderQuests(); if (admin) { renderKpis(); renderLive(); renderTrend(); renderForecast(); } }
+
+const kpisEl = document.getElementById('kpis'), liveEl = document.getElementById('live'), trendEl = document.getElementById('trend');
+function delta(now, then, unitTxt, digits = 0) {
+  const d = now - then, r = Math.abs(d).toFixed(digits);
+  if (+r === 0) return '<em>Steady over 10 min</em>';
+  return `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${r}${unitTxt} in 10 min</em>`;
+}
+function renderKpis() {
+  const ppl = SPOTS.reduce((a, s) => a + s.people, 0), w = avgWait(), ago = MH[Math.max(0, MH.length - 10)];
+  const hot = SPOTS.filter(s => waitMin(s) > ALERT).length;
+  const open = SPOTS.reduce((a, s) => a + s.tills, 0), max = SPOTS.reduce((a, s) => a + s.max, 0);
+  const served = SPOTS.reduce((a, s) => a + s.tills * 3600 / s.avg, 0);
+  const top = SPOTS.reduce((a, s) => waitMin(s) > waitMin(a) ? s : a);
+  kpisEl.innerHTML = `
+    <div class="kpi"><span>People in lines</span><b>${ppl}</b>${delta(ppl, ago.people, '')}</div>
+    <div class="kpi"><span>Average wait</span><b>${w.toFixed(1)}<small>min</small></b>${delta(w, ago.wait, ' min', 1)}</div>
+    <div class="kpi${hot ? ' bad' : ''}"><span>Over ${ALERT} min</span><b>${hot}<small>of ${SPOTS.length} lines</small></b><em>${hot ? 'Need action' : 'All within limit'}</em></div>
+    <div class="kpi"><span>Registers and lanes open</span><b>${open}<small>of ${max}</small></b><em>${max - open} can still open</em></div>
+    <div class="kpi"><span>Served per hour</span><b>${Math.round(served / 10) * 10}</b><em>At current speed</em></div>
+    <div class="kpi"><span>Longest line</span><b>${Math.round(waitMin(top))}<small>min</small></b><em>${top.name}</em></div>`;
+}
+function renderLive() {
+  if (!liveEl.firstChild) {
+    liveEl.innerHTML = `<div class="live__head"><h3>Live waits</h3><div class="tabs" role="group" aria-label="Filter lines">${LIVE_TABS.map(([k, l]) => `<button type="button" data-tab="${k}">${l}</button>`).join('')}</div></div><ul></ul>`;
+    liveEl.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.tab) { liveFilter = b.dataset.tab; return renderLive(); }
+      if (b.dataset.i) select(SPOTS[b.dataset.i]);
+    });
+  }
+  liveEl.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === liveFilter));
+  const main = ['bar', 'food', 'wc', 'water'];
+  const list = SPOTS.filter(s => liveFilter === 'all' || (liveFilter === 'other' ? !main.includes(s.kind) : s.kind === liveFilter))
+                    .sort((a, b) => waitMin(b) - waitMin(a));
+  liveEl.querySelector('ul').innerHTML = list.map(s => { const m = waitMin(s); return `
+    <li><button type="button" data-i="${SPOTS.indexOf(s)}" aria-current="${s === selected}" style="--c:${color(m)}">
+      <span class="nm">${s.name}</span><span class="mn num">${Math.round(m)} <small>min</small></span>
+      <span class="bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, m / 30 * 100))}%"></i></span>
+    </button></li>`; }).join('');
+}
+function renderTrend() {
+  const s = selected, series = (s ? s.mh : MH.map(p => p.wait)).concat(s ? waitMin(s) : avgWait());
+  const top = Math.max(20, Math.ceil(Math.max(...series) * 1.15 / 10) * 10), W = 600, H = 112;
+  const X = i => i / (series.length - 1) * W, Y = v => H - v / top * H;
+  const pts = series.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const now = series[series.length - 1];
+  trendEl.innerHTML = `
+    <div class="trend__head"><h3>${s ? `${s.name}: wait` : 'Average wait across all lines'}, last 30 min</h3>
+      <span class="trend__legend num">Now ${Math.round(now)} min<i></i>${ALERT} min limit</span></div>
+    <div class="trend__plot">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#25282C" vector-effect="non-scaling-stroke"/>
+        <line x1="0" x2="${W}" y1="${Y(top / 2)}" y2="${Y(top / 2)}" stroke="#1D2024" vector-effect="non-scaling-stroke"/>
+        <line x1="0" x2="${W}" y1="${Y(ALERT)}" y2="${Y(ALERT)}" stroke="#E5484D" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+        <polygon points="0,${H} ${pts} ${W},${H}" fill="#E7E8EA" fill-opacity=".05"/>
+        <polyline points="${pts}" fill="none" stroke="#E7E8EA" stroke-width="1.75" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <span class="trend__y num" style="top:0">${top} min</span>
+      <span class="trend__y num" style="top:50%">${top / 2} min</span>
+    </div>
+    <div class="trend__axis num"><span>30 min ago</span><span>20 min ago</span><span>10 min ago</span><span>Now</span></div>`;
+}
+
+/* open / close map. History is optional: sandboxed viewers block it. */
+const mapview = document.getElementById('mapview');
+let pushed = false;
+function showMap() {
+  if (!mapview.hidden) return;
+  mapview.hidden = false; (appEl.scrollTop = 0, appEl.style.overflow = 'hidden');
+  resetView();
+}
+function hideMap() { if (mapview.hidden) return; mapview.hidden = true; appEl.style.overflow = ''; }
+
+document.querySelectorAll('[data-open-map]').forEach(a => a.onclick = e => {
+  e.preventDefault(); showMap();
+  try { history.pushState({ map: true }, '', '#map'); pushed = true; } catch (_) { pushed = false; }
+});
+document.querySelector('[data-close-map]').onclick = () => {
+  if (admin) return showEntry();
+  hideMap();
+  if (pushed) { pushed = false; try { history.back(); } catch (_) {} }
+};
+addEventListener('popstate', () => {
+  if (admin) return;
+  if (location.hash === '#map') showMap(); else { pushed = false; hideMap(); }
+  if (location.hash === '#quests') showQuests(); else { qPushed = false; hideQuests(); }
+});
+
+/* quest page (festival-goers) */
+const questview = document.getElementById('questview'), qlist = document.getElementById('qlist'), plist = document.getElementById('plist');
+let qPushed = false;
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const clock = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const newCode = () => 'BP-' + Array.from({ length: 4 }, () => 'ACDEFGHJKMNPQRTUVWXY3479'[Math.floor(Math.random() * 24)]).join('');
+function questCard(q) {
+  const b = q.busy, s = q.target;
+  if (q.state === 'done') return `
+    <article class="quest quest--done${q.mine ? ' mine' : ''}">
+      <p class="quest__kicker">Quest done</p>
+      <h3 class="quest__name">${b.name}</h3>
+      <p class="num">Line down from ${Math.round(q.from)} to ${Math.round(q.to)} min. ${q.won} ${q.won === 1 ? 'winner' : 'winners'} went to ${s.name} instead.</p>
+      ${q.mine ? `<p class="quest__note num">Your code <b>${q.mine.code}</b> still works at ${s.name} until ${clock(q.mine.until)}.</p>` : ''}
+    </article>`;
+  const lvl = (dealAt(s) || q).level;                 // one price per spot: its best running deal
+  const ws = waitMin(s), head = priceNow(s.items[0], lvl), left = q.codes - q.won;
+  const rows = s.items.map(it => { const p = priceNow(it, lvl); return `
+    <li><span>${it.n}</span><span class="num">${p.buy > 1 ? `${p.buy} for ` : ''}<b>${p.now} lei</b><s>${p.was} lei</s></span></li>`; }).join('');
+  return `
+    <article class="quest${q.mine ? ' mine' : ''}">
+      <div class="quest__top">
+        <span class="quest__deal">${head.label}</span>
+        <span class="quest__time num">Ends in <span data-ends="${q.ends}">${mmss(q.ends - Date.now())}</span></span>
+      </div>
+      <p class="quest__kicker">Skip the ${b.name} line</p>
+      <h3 class="quest__name">Go to ${s.name}</h3>
+      <p class="quest__note num">${s.zone}. Line there now: <b style="color:${color(ws)}">${Math.round(ws)} min</b></p>
+      <ul class="quest__items">${rows}</ul>
+      ${q.mine ? `
+      <div class="voucher"><span>Your code</span><b class="num">${q.mine.code}</b><span class="num">Show it at the ${s.name} register. Valid until ${clock(q.mine.until)}.</span></div>
+      <div class="quest__actions"><button class="btn btn--line btn--s" type="button" data-qmap="${q.id}">Show on map</button></div>` : `
+      <div class="codes num"><span><b>${left}</b> of ${q.codes} codes left</span><i><em style="width:${left / q.codes * 100}%"></em></i></div>
+      <div class="quest__actions">
+        ${left > 0 ? `<button class="btn btn--primary btn--s" type="button" data-play="${q.id}">Play to win a code</button>`
+                   : `<button class="btn btn--primary btn--s" type="button" disabled>All codes won</button>`}
+        <button class="btn btn--line btn--s" type="button" data-qmap="${q.id}">Show on map</button>
+      </div>`}
+      <p class="quest__took num">Sent by GPS to ${phonesIn(b)} phones in the ${b.name} line. ${q.won} won a code.</p>
+    </article>`;
+}
+function renderQuests() {
+  // quests only reach phones that GPS places in the long line; a code you won stays with you
+  const forYou = q => q.mine || (gpsAt && q.busy === gpsAt);
+  const live = liveQuests().filter(forYou), done = quests.filter(q => q.state === 'done' && forYou(q));
+  document.getElementById('qcount').textContent = live.length || '';
+  notifyQuests(live);
+  if (questview.hidden) return;
+  const w = gpsAt && waitMin(gpsAt);
+  for (const o of gpsSel.options) if (o.value !== '') {             // show each line's wait so a long one is easy to pick
+    const sp = SPOTS[o.value], m = Math.round(waitMin(sp));
+    o.textContent = `In the ${sp.name} line, ${m} min${liveQuests().some(q => q.busy === sp) ? ', has a quest' : ''}`;
+  }
+  document.getElementById('gpsStatus').innerHTML = gpsAt
+    ? `You're in the ${gpsAt.name} line: <b style="color:${color(w)}">about ${Math.round(w)} min</b> to go.`
+    : `You're not in a line. Quests only go to people waiting in a long line.`;
+  qlist.innerHTML = (live.length ? `<div class="qgrid">${live.map(questCard).join('')}</div>`
+      : `<p class="qempty">${gpsAt ? (w >= Q_START ? 'Your line is long, but every other line is just as long right now. A quest comes as soon as one gets quieter.'
+                                                    : 'Your line is short, so no quest needed.')
+                                   : 'No quests for you right now. When you wait in a long line, a quest comes to your phone.'}</p>`)
+    + (done.length ? `<h3 class="qsection">Just finished</h3><div class="qgrid">${done.map(questCard).join('')}</div>` : '');
+  plist.innerHTML = SPOTS.filter(s => s.items.length && !s.vip).sort((a, b) => !!dealAt(b) - !!dealAt(a) || waitMin(a) - waitMin(b)).map(s => {
+    const dq = dealAt(s), w = waitMin(s);
+    const tag = dq ? `<em class="on">Quest deal</em>` : w >= Q_START ? '<em>Busy, normal price</em>' : '<em>Normal price</em>';
+    return `<li><div class="pl-head"><span>${s.name} <span class="num" style="color:${color(w)}">${Math.round(w)} min</span></span>${tag}</div>
+      ${s.items.map(it => { const p = dq && priceNow(it, dq.level); return `<div class="pl-item num"><span>${it.n}</span><span>${p
+        ? `${p.buy > 1 ? `${p.buy} for ` : ''}<b class="cut">${p.now} lei</b><s>${p.was} lei</s>` : `<b>${it.p} lei</b>`}</span></div>`; }).join('')}</li>`;
+  }).join('');
+}
+function showQuests() {
+  if (!questview.hidden) return;
+  questview.hidden = false; appEl.scrollTop = 0; appEl.style.overflow = 'hidden';
+  renderQuests(); questview.querySelector('.questbody').scrollTop = 0;
+}
+function hideQuests() { if (questview.hidden) return; questview.hidden = true; if (mapview.hidden) appEl.style.overflow = ''; }
+document.querySelectorAll('[data-open-quests]').forEach(a => a.onclick = e => {
+  e.preventDefault(); showQuests();
+  try { history.pushState({ quests: true }, '', '#quests'); qPushed = true; } catch (_) { qPushed = false; }
+});
+questview.querySelector('[data-close-quests]').onclick = () => {
+  hideQuests();
+  if (qPushed) { qPushed = false; try { history.back(); } catch (_) {} }
+};
+questview.addEventListener('click', e => {
+  const b = e.target.closest('button[data-play], button[data-qmap]'); if (!b || b.closest('#game')) return;
+  const q = quests.find(x => x.id === +(b.dataset.play || b.dataset.qmap)); if (!q) return;
+  if (b.dataset.play) return openGame(q);
+  // show the quiet spot on the map; Back from the map returns to the festival page
+  hideQuests();
+  try { if (qPushed) history.replaceState({ map: true }, '', '#map'); else history.pushState({ map: true }, '', '#map'); pushed = true; } catch (_) { pushed = false; }
+  qPushed = false;
+  showMap(); select(q.target); requestAnimationFrame(() => focusSpot(q.target));
+});
+
+/* GPS (simulated): where this festival-goer stands. Default: in the first long line that has a quest. */
+let gpsAt = liveQuests()[0]?.busy || null;
+const gpsSel = document.getElementById('gpsAt');
+gpsSel.innerHTML = '<option value="">Walking around, not in a line</option>'
+  + SPOTS.filter(s => s.items.length && !s.vip).map(s => `<option value="${SPOTS.indexOf(s)}">In the ${s.name} line</option>`).join('');
+function placeYou() {
+  gpsSel.value = gpsAt ? SPOTS.indexOf(gpsAt) : '';
+  const p = gpsAt ? { x: gpsAt.x - 14, y: gpsAt.y + 18 } : YOU0;   // stand just behind the spot's pin
+  YOU.x = p.x; YOU.y = p.y; youEl.style.left = p.x / 10 + '%'; youEl.style.top = p.y / 6.2 + '%';
+}
+placeYou();
+gpsSel.onchange = () => { gpsAt = gpsSel.value === '' ? null : SPOTS[gpsSel.value]; placeYou(); render(); };
+
+/* pop-up when a quest reaches your phone (not on the start screen, not for organizers) */
+const toast = document.getElementById('toast'), notified = new Set();
+let toastTimer = 0;
+function notifyQuests(live) {
+  if (admin || !entry.hidden) return;
+  const q = live.find(q => !q.mine && !notified.has(q.id)); if (!q) return;
+  live.forEach(x => notified.add(x.id));
+  if (!questview.hidden) return;                              // already looking at it
+  const head = priceNow(q.target.items[0], (dealAt(q.target) || q).level);
+  toast.innerHTML = `<p class="quest__kicker">Quest for you, ${q.busy.name} line</p>
+    <p><b>${head.label} at ${q.target.name}.</b> Win a code with a quick game and skip this line.</p>
+    <div class="toast__actions"><button class="btn btn--primary btn--s" type="button" data-toast-open>See quest</button>
+      <button class="btn btn--line btn--s" type="button" data-toast-close>Later</button></div>`;
+  toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 15000);
+}
+toast.addEventListener('click', e => {
+  if (e.target.closest('[data-toast-close]')) { toast.hidden = true; return; }
+  if (!e.target.closest('[data-toast-open]')) return;
+  toast.hidden = true;
+  if (!mapview.hidden) {                                      // from the map: swap #map for #quests
+    hideMap(); try { if (pushed) history.replaceState({ quests: true }, '', '#quests'); else history.pushState({ quests: true }, '', '#quests'); qPushed = true; } catch (_) { qPushed = false; }
+    pushed = false; showQuests();
+  } else document.querySelector('[data-open-quests]').click();
+});
+
+/* minigames: winning one gives a quest code, while the quest still has codes left.
+   Each game: { id, name, how, play(box, signal) } -> Promise<{ won, text }>. play() builds its UI inside box,
+   resolves when the round ends, and must stop when signal aborts (dialog closed).
+   The games come from BP Arcade (games/arcade.html, run with ?quest=<id>): the 5 that work in a loud, bright,
+   crowded festival line. Picked for: no sound needed (bass and crowd drown it), big high-contrast targets,
+   one hand, under a minute, nobody else needed. Left out: 1 intro quiz, 2 tap on beat and 10 singing line
+   (need sound), 8 trace the logo (precise drawing while people bump you), 9 duel (needs a second person).
+   A win is the game's own "good round" rule, the one that unlocks its badge. */
+const arcadeGame = (id, name, how) => ({ id, name, how, play: (box, signal) => new Promise(done => {
+  box.innerHTML = `<iframe class="game__frame" src="games/arcade.html?quest=${id}" title="${name}"></iframe>`;
+  const frame = box.firstChild;
+  const finish = r => { removeEventListener('message', onMsg); box.innerHTML = ''; done(r); };
+  const onMsg = e => { if (e.source === frame.contentWindow && e.data?.type === 'bp-quest') finish({ won: !!e.data.won, text: e.data.text || '' }); };
+  addEventListener('message', onMsg);
+  signal.addEventListener('abort', () => finish({ won: false, text: '' }));
+}) });
+const MINIGAMES = [
+  arcadeGame(3, 'Catch the wristbands', 'Slide to catch the BP wristbands and dodge the obstacles. Win: 100 points.'),
+  arcadeGame(4, 'Cup tower', 'Drop reusable cups with good timing to build a tower. Win: 8 cups.'),
+  arcadeGame(5, 'Find the gold wristband', 'Find the gold wristband hidden in 3 scenes, 20 s each. Win: find them all.'),
+  arcadeGame(6, 'Simon BP', 'Watch the neon pads light up, then repeat the sequence. Win: reach round 5.'),
+  arcadeGame(7, 'Emoji line-up', 'Guess the artist or song from the emoji. Win: 80 points.'),
+];
+const gameEl = document.getElementById('game');
+let gameRun = null, gameChoice = '';                 // '' = random, as festival-goers get it
+function closeGame() {
+  if (gameEl.hidden) return;
+  gameRun?.ctl.abort(); const q = gameRun?.q; gameRun = null;
+  gameEl.hidden = true; gameEl.innerHTML = '';
+  renderQuests();
+  if (q) questview.querySelector(`[data-play="${q.id}"], [data-qmap="${q.id}"]`)?.focus();
+}
+async function openGame(q, focusPick) {
+  gameRun?.ctl.abort();
+  const run = gameRun = { q, ctl: new AbortController() };
+  const game = MINIGAMES.find(g => String(g.id) === gameChoice) || MINIGAMES[Math.floor(Math.random() * MINIGAMES.length)];
+  gameEl.hidden = false;
+  gameEl.innerHTML = `
+    <div class="game__card">
+      <div class="game__head"><p class="quest__kicker">Win a code for ${q.target.name}</p>
+        <button class="btn btn--line btn--s" type="button" data-game-close>Close</button></div>
+      <label class="game__pick"><span>Game</span>
+        <select data-game-pick>
+          <option value="">Random</option>
+          ${MINIGAMES.map(g => `<option value="${g.id}"${String(g.id) === gameChoice ? ' selected' : ''}>${g.name}</option>`).join('')}
+        </select></label>
+      <p class="game__disclose">At the festival the game is picked at random for every try. Choosing one here is only to showcase the demos.</p>
+      <h3 class="quest__name" id="gametitle">${game.name}</h3>
+      <p class="quest__note">${game.how}</p>
+      <div class="game__box"></div>
+      <div class="game__result" aria-live="polite"></div>
+    </div>`;
+  if (focusPick) gameEl.querySelector('[data-game-pick]').focus();
+  const r = await game.play(gameEl.querySelector('.game__box'), run.ctl.signal);
+  if (gameRun !== run) return;                              // closed or restarted meanwhile
+  const res = gameEl.querySelector('.game__result'), left = q.codes - q.won, note = r.text ? `<p class="quest__note">${esc(r.text)}</p>` : '';
+  if (r.won && left > 0 && q.state === 'live') {
+    q.won++; q.mine = { code: newCode(), until: Date.now() + 15 * 60000 };
+    res.innerHTML = `${note}<div class="voucher"><span>You won</span><b class="num">${q.mine.code}</b>
+      <span class="num">Show it at the ${q.target.name} register. Valid until ${clock(q.mine.until)}.</span></div>
+      <button class="btn btn--primary btn--s" type="button" data-game-close>Done</button>`;
+  } else if (r.won) {
+    res.innerHTML = `${note}<p>So close: all codes for this quest were just won.</p>
+      <button class="btn btn--line btn--s" type="button" data-game-close>Close</button>`;
+  } else {
+    res.innerHTML = `${note}<p>Not this time.</p>${left > 0 && q.state === 'live'
+      ? `<button class="btn btn--primary btn--s" type="button" data-game-retry>Try again</button>` : ''}`;
+  }
+  res.querySelector('button')?.focus();
+}
+gameEl.addEventListener('click', e => {
+  if (e.target === gameEl || e.target.closest('[data-game-close]')) return closeGame();
+  if (e.target.closest('[data-game-retry]') && gameRun) openGame(gameRun.q);
+});
+gameEl.addEventListener('change', e => {
+  if (!e.target.matches('[data-game-pick]') || !gameRun) return;
+  gameChoice = e.target.value; openGame(gameRun.q, true);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') closeGame(); });
+
+/* start screen: festival-goer or organizer */
+const entry = document.getElementById('entry');
+function showEntry() {
+  hideMap(); if (pushed) { pushed = false; try { history.back(); } catch (_) {} }
+  entry.hidden = false; (appEl.scrollTop = 0, appEl.style.overflow = 'hidden');
+  document.body.classList.add('picking');          // start page: no organizer camera button
+  entry.querySelector('.role').focus();
+}
+function chooseRole(role) {
+  admin = role === 'admin';
+  document.body.classList.toggle('admin', admin);
+  document.body.classList.remove('picking');
+  document.body.classList.remove('fc'); document.querySelectorAll('[data-vtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.vtab === 'live'));
+  document.getElementById('maptitle').textContent = admin ? 'Operations' : 'Map';
+  document.getElementById('backlabel').textContent = admin ? 'Switch view' : 'Back';
+  selected = null; mode = 'list'; panel.classList.remove('open');
+  entry.hidden = true; appEl.style.overflow = '';
+  render();
+  if (admin) showMap();
+}
+/* organizer: Live / Forecast tabs */
+const fcEl = document.getElementById('forecast');
+function setVTab(tab) {
+  document.body.classList.toggle('fc', tab === 'forecast');
+  document.querySelectorAll('[data-vtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.vtab === tab));
+  render();
+}
+document.querySelectorAll('[data-vtab]').forEach(b => b.onclick = () => setVTab(b.dataset.vtab));
+const inMin = ms => { const m = Math.round(ms / MIN); return m <= 0 ? 'now' : m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h ${m % 60} min`; };
+function renderForecast() {
+  if (!document.body.classList.contains('fc')) return;
+  const now = Date.now(), evs = [...FORECAST].sort((a, b) => a.time - b.time);
+  let needCodes = 0, needRegs = 0, ready = 0;
+  const cards = evs.map(ev => {
+    const peakAt = ev.time + ev.delay * MIN, rows = Object.keys(ev.hits).map(n => predictHit(ev, n));
+    const acts = [];
+    for (const r of rows) {
+      if (r.quest) { needCodes++; const on = !!ev.prep[r.s.name]; if (on) ready++;
+        acts.push(`<div class="fc-act${on ? ' on' : ''}"><span>${r.s.name}: ${r.quest.codes} quest codes, ${r.quest.deal} at ${r.quest.target.name}</span>
+          <button class="btn btn--s" type="button" data-prep="${ev.i}|${r.s.name}"${ev.fired ? ' disabled' : ''}>${on ? 'Undo' : 'Prepare codes'}</button></div>`); }
+      if (r.regs) { needRegs++; const on = !!ev.regs[r.s.name]; if (on) ready++;
+        acts.push(`<div class="fc-act${on ? ' on' : ''}"><span>${r.s.name}: open ${r.regs} more ${unit(r.s, r.regs)} at ${clock(peakAt - FC_LEAD * MIN)}</span>
+          <button class="btn btn--s" type="button" data-regs="${ev.i}|${r.s.name}|${r.regs}"${ev.fired ? ' disabled' : ''}>${on ? 'Undo' : 'Schedule'}</button></div>`); }
+    }
+    const live = ev.fired, eventTxt = ev.delay < 0 ? `Lines peak about ${clock(peakAt)}, ${-ev.delay} min before.` : `Lines peak about ${clock(peakAt)}, ${ev.delay} min after.`;
+    return `<article class="fc-ev${live ? ' live' : ''}">
+      <div class="fc-ev__top num"><span class="fc-tag">${live ? 'Happening now' : ev.tag}</span><span>${clock(ev.time)}${live ? '' : `, ${inMin(ev.time - now)}`}</span></div>
+      <h4>${ev.title}</h4>
+      <p class="num">${eventTxt}</p>
+      <table class="fc-tbl num"><thead><tr><th>Line</th><th>Usual</th><th>Predicted peak</th><th>With actions</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${r.s.name}</td><td>${Math.round(r.s.base0 * minPer(r.s))} min</td>
+          <td><b style="color:${color(r.peak)}">${Math.round(r.peak)} min</b></td>
+          <td>${ev.prep[r.s.name] || ev.regs[r.s.name] ? `<b style="color:${color(r.after)}">${Math.round(r.after)} min</b>` : '–'}</td></tr>`).join('')}
+      </tbody></table>
+      ${acts.length ? `<div class="fc-acts">${acts.join('')}</div>` : ''}
+      <div class="fc-ev__foot"><span>${live ? 'The rush has started. Prepared quests and registers are live.' : `Rush starts ${clock(peakAt - FC_LEAD * MIN)}.`}</span>
+        ${live ? '' : `<button class="btn btn--s" type="button" data-fire="${ev.i}">Run now (demo)</button>`}</div>
+    </article>`;
+  }).join('');
+  const span = FC_CYCLE * MIN;
+  const marks = evs.map(ev => { const x = (ev.time + ev.delay * MIN - now) / span * 100; if (x < 0 || x > 100) return '';
+    const hot = Object.keys(ev.hits).some(n => predictHit(ev, n).peak >= ALERT);
+    return `<i class="${ev.fired ? 'past' : hot ? 'hot' : ''}" style="left:${x}%"></i>`; }).join('');
+  const ticks = [30, 60, 90, 120].map(m => `<span style="left:${m / FC_CYCLE * 100}%">${clock(now + m * MIN)}</span>`).join('');
+  fcEl.innerHTML = `
+    <div class="fc-head"><div><h3 id="fctitle">Forecast: next 2½ hours</h3>
+      <p>Predicted from the lineup, opening hours and the line patterns of past nights. Prepare quest codes and registers before a line forms. Demo lineup and numbers.</p></div>
+      <div class="fc-sum num"><span><b>${evs.filter(e => !e.fired).length}</b> events ahead</span><span><b>${needCodes}</b> quests to prepare</span><span><b>${needRegs}</b> register moves</span><span><b>${ready}</b> ready</span></div></div>
+    <div class="fc-line num" aria-hidden="true"><span class="now">Now</span>${ticks}${marks}</div>
+    <div class="fc-grid">${cards}</div>`;
+}
+fcEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fire) { fireEvent(FORECAST[b.dataset.fire]); return render(); }
+  const [i, name, n] = (b.dataset.prep || b.dataset.regs || '').split('|'); const ev = FORECAST[i]; if (!ev) return;
+  if (b.dataset.prep) { if (ev.prep[name]) delete ev.prep[name]; else ev.prep[name] = predictHit(ev, name).quest; }
+  if (b.dataset.regs) { if (ev.regs[name]) delete ev.regs[name]; else ev.regs[name] = +n; }
+  render();
+  fcEl.querySelector(`[data-${b.dataset.prep ? 'prep' : 'regs'}="${b.dataset.prep || b.dataset.regs}"]`)?.focus();
+});
+document.getElementById('alerts').onclick = () => { selected = null; mode = 'list'; panel.classList.add('open'); render(); };
+entry.querySelectorAll('[data-role]').forEach(b => b.onclick = () => chooseRole(b.dataset.role));
+document.querySelector('[data-switch-view]').onclick = () => { toast.hidden = true; showEntry(); };
+
+
+/* pinch / drag / wheel zoom */
+const stage = document.querySelector('.stage'), mapEl = document.querySelector('.map');
+const MAXZ = 5;
+let z = 1, tx = 0, ty = 0, bw = 0, bh = 0;
+function fit() {
+  const k = Math.min((stage.clientWidth - 32) / 1000, (stage.clientHeight - 32) / 620);
+  bw = 1000 * k; bh = 620 * k;
+  mapEl.style.width = bw + 'px'; mapEl.style.height = bh + 'px';
+}
+function apply() {
+  z = Math.min(MAXZ, Math.max(1, z));
+  const W = stage.clientWidth, H = stage.clientHeight, w = bw * z, h = bh * z;
+  tx = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, tx));
+  ty = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, ty));
+  mapEl.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+  mapEl.style.setProperty('--z', z);
+  document.getElementById('zoomIn').disabled = z >= MAXZ - .01;
+  document.getElementById('zoomOut').disabled = document.getElementById('zoomFit').disabled = z <= 1.01;
+}
+function zoomAt(nz, px, py) {           // px, py: point in stage coords that stays put
+  nz = Math.min(MAXZ, Math.max(1, nz));
+  tx = px - (px - tx) * nz / z; ty = py - (py - ty) * nz / z; z = nz; apply();
+}
+function resetView() {
+  fit();
+  const W = stage.clientWidth, H = stage.clientHeight;
+  // phones: fill the height and centre on the main stage; desktop: whole map
+  z = W < 700 ? Math.min((H - 32) / bh, 900 / bw) : 1;
+  tx = W / 2 - .6 * bw * z; ty = 0; apply();
+}
+addEventListener('resize', () => {
+  if (mapview.hidden) return;
+  const fx = (stage.clientWidth / 2 - tx) / (bw * z), fy = (stage.clientHeight / 2 - ty) / (bh * z);
+  fit(); tx = stage.clientWidth / 2 - fx * bw * z; ty = stage.clientHeight / 2 - fy * bh * z; apply();
+});
+
+stage.addEventListener('pointerdown', e => {
+  if (admin || selected || e.target.closest('.pin, .zoom')) return;
+  panel.classList.remove('open');
+  const i = panel.querySelector('#ftq'); if (i) i.blur();
+});
+
+const touches = new Map();
+let gesture = null, moved = false;
+const centre = p => ({ x: p.reduce((a, q) => a + q.x, 0) / p.length, y: p.reduce((a, q) => a + q.y, 0) / p.length });
+const spread = p => p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0;
+function beginGesture() {
+  const p = [...touches.values()];
+  gesture = p.length ? { z, tx, ty, c: centre(p), d: spread(p) } : null;
+}
+stage.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.target.closest('.zoom')) return;
+  if (!touches.size) moved = false;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  beginGesture();
+});
+addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const p = [...touches.values()], c = centre(p), r = stage.getBoundingClientRect(), g = gesture;
+  if (!moved && (p.length > 1 || Math.hypot(c.x - g.c.x, c.y - g.c.y) > 6)) { moved = true; stage.classList.add('dragging'); }
+  if (!moved) return;
+  const nz = Math.min(MAXZ, Math.max(1, g.d && p.length > 1 ? g.z * spread(p) / g.d : g.z));
+  const mx = ((g.c.x - r.left) / S - g.tx) / g.z, my = ((g.c.y - r.top) / S - g.ty) / g.z;   // map point under the fingers at start
+  z = nz; tx = (c.x - r.left) / S - mx * z; ty = (c.y - r.top) / S - my * z; apply();
+});
+function endPointer(e) {
+  if (!touches.delete(e.pointerId)) return;
+  beginGesture();
+  if (!touches.size) stage.classList.remove('dragging');
+}
+addEventListener('pointerup', endPointer);
+addEventListener('pointercancel', endPointer);
+// a drag or pinch must not also tap the pin under the finger
+stage.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+// mouse wheel and trackpad pinch (ctrlKey) zoom around the cursor
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = stage.getBoundingClientRect();
+  zoomAt(z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025)), (e.clientX - r.left) / S, (e.clientY - r.top) / S);
+}, { passive: false });
+// Safari: stop the page itself from zooming
+['gesturestart', 'gesturechange'].forEach(t => stage.addEventListener(t, e => e.preventDefault()));
+const mid = () => [stage.clientWidth / 2, stage.clientHeight / 2];
+document.getElementById('zoomIn').onclick = () => zoomAt(z * 1.6, ...mid());
+document.getElementById('zoomOut').onclick = () => zoomAt(z / 1.6, ...mid());
+document.getElementById('zoomFit').onclick = () => { z = 1; apply(); };
+function focusSpot(s) {
+  const W = stage.clientWidth, H = stage.clientHeight, sheet = W < 900;
+  z = Math.max(z, sheet ? Math.min(MAXZ, 900 / bw) : 2.2);
+  // phone: a pin near the map's bottom edge needs more zoom to clear the peeking panel (172 px + margin)
+  if (sheet) z = Math.max(z, Math.min(MAXZ, 210 / Math.max(1, bh - s.y / 620 * bh)));
+  tx = W / 2 - s.x / 1000 * bw * z; ty = H * (sheet ? .2 : .5) - s.y / 620 * bh * z; apply();
+  if (sheet) panel.classList.remove('open');
+}
+
+(appEl.scrollTop = 0, appEl.style.overflow = 'hidden');
+
+/* live updates */
+let last = Date.now();
+render();
+setInterval(() => { tick(); questTick(); forecastTick(); if (t % 20 === 0) minuteTick(); render(); last = Date.now(); }, 3000);
+setInterval(() => {                      // quest countdowns tick every second
+  if (!questview.hidden) questview.querySelectorAll('[data-ends]').forEach(el => el.textContent = mmss(+el.dataset.ends - Date.now()));
+}, 1000);
+setInterval(() => {
+  const s = Math.round((Date.now() - last) / 1000);
+  document.getElementById('updated').textContent = s < 2 ? 'Updated now' : `Updated ${s} s ago`;
+}, 1000);
+</script>
+<script>
+/* ---------- hero: drone fly-out from the main stage ----------
+   Real 3D camera: starts low in front of the stage, pulls back and climbs
+   over the crowd while always looking at the stage, then loops. */
+(() => {
+  const cv = document.getElementById('sky');
+  const ctx = cv.getContext('2d');
+  const mapview = document.getElementById('mapview');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LIME = [182, 255, 0], GREEN = [0, 255, 0], WHITE = [255, 255, 255];
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a))})`;
+  let W = 0, H = 0;
+
+  function size() {
+    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener('resize', size); size();
+
+  // World in metres. Stage front at z = 0, audience towards +z, y up.
+  const crowd = [];
+  for (let i = 0; i < 14000; i++) {
+    const z = 3 + 230 * Math.pow(Math.random(), 1.25);
+    const half = 46 + z * .45;
+    crowd.push({ x: (Math.random() * 2 - 1) * half, z, ph: Math.random() * 6.28, phone: Math.random() < .045 });
+  }
+  const lights = []; // stalls and towers around the field
+  for (let i = 0; i < 90; i++) {
+    const side = Math.random() < .5 ? -1 : 1;
+    lights.push({ x: side * (110 + Math.random() * 60), y: 2 + Math.random() * 3, z: 20 + Math.random() * 220, c: Math.random() < .6 ? LIME : WHITE, ph: Math.random() * 6 });
+  }
+
+  // camera
+  const v = (x, y, z) => ({ x, y, z });
+  const sub = (a, b) => v(a.x - b.x, a.y - b.y, a.z - b.z);
+  const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const cross = (a, b) => v(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+  const norm = a => { const l = Math.hypot(a.x, a.y, a.z); return v(a.x / l, a.y / l, a.z / l); };
+  let C, R, U, F, f, cx, cy;
+  function setCam(pos, target) {
+    C = pos; F = norm(sub(target, pos));
+    R = norm(cross(F, v(0, 1, 0))); U = cross(R, F);
+    f = Math.max(W, H) * .55; cx = W < 700 ? W * .5 : W * .7; cy = H * (W < 700 ? .34 : .4);
+  }
+  const NEAR = .6;
+  function cam(p) { const d = sub(p, C); return [dot(d, R), dot(d, U), dot(d, F)]; }
+  function scr(c) { return [cx + c[0] * f / c[2], cy - c[1] * f / c[2], f / c[2]]; }
+  function P(x, y, z) { const c = cam(v(x, y, z)); return c[2] < NEAR ? null : scr(c); }
+  function line3(a, b) { // clipped to the near plane
+    let ca = cam(a), cb = cam(b);
+    if (ca[2] < NEAR && cb[2] < NEAR) return null;
+    if (ca[2] < NEAR || cb[2] < NEAR) {
+      const t = (NEAR - ca[2]) / (cb[2] - ca[2]);
+      const m = [ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t, NEAR];
+      if (ca[2] < NEAR) ca = m; else cb = m;
+    }
+    return [scr(ca), scr(cb)];
+  }
+  function quad(pts, fill) { // flat polygon, skipped if any corner is behind the camera
+    const q = pts.map(p => P(p[0], p[1], p[2])); if (q.some(x => !x)) return false;
+    ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); return q;
+  }
+  function seg(a, b, color, w) { const l = line3(a, b); if (!l) return; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(l[0][0], l[0][1]); ctx.lineTo(l[1][0], l[1][1]); ctx.stroke(); }
+
+  // LED screen content: scrolling bars + pulse, drawn inside a projected quad
+  function screen(pts, t, beat, phase) {
+    const q = quad(pts, rgba(LIME, .35 + .45 * beat));
+    if (!q) return;
+    ctx.save(); ctx.clip();
+    const [x0, y0] = q[0], [x1, y1] = q[2];
+    const top = Math.min(q[0][1], q[1][1]), bot = Math.max(q[2][1], q[3][1]);
+    const left = Math.min(q[0][0], q[3][0]), right = Math.max(q[1][0], q[2][0]);
+    const h = bot - top, w = right - left;
+    for (let i = 0; i < 7; i++) {
+      const yy = top + ((i / 7 + t * .18 + phase) % 1) * h;
+      ctx.fillStyle = rgba([0, 0, 0], .55); ctx.fillRect(left, yy, w, h / 22);
+    }
+    const sweep = left + ((t * .35 + phase) % 1) * w;
+    ctx.fillStyle = rgba(WHITE, .25 + .3 * beat); ctx.fillRect(sweep, top, Math.max(2, w / 30), h);
+    ctx.restore();
+  }
+
+  const T = 16; // seconds per flight
+  const ease = u => .5 - .5 * Math.cos(Math.PI * u);
+
+  function frame(t) {
+    const tt = t % T, e = ease(tt / T);
+    const beat = Math.pow(.5 + .5 * Math.cos(t * Math.PI * 2 * 2.1), 3);
+    setCam(v(-42 * Math.sin(e * Math.PI) - 12 * e, 6 + 80 * Math.pow(e, 1.3), 48 + 190 * e),
+           v(0, 15 - 5 * e, 0));
+
+    ctx.globalCompositeOperation = 'source-over';
+    // sky + ground, split at the true horizon
+    const hd = norm(v(F.x, 0, F.z));
+    const hy = cy - (dot(hd, U) / dot(hd, F)) * f;
+    let g = ctx.createLinearGradient(0, 0, 0, Math.max(1, hy));
+    g.addColorStop(0, '#000'); g.addColorStop(1, '#071807');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, Math.max(0, hy));
+    g = ctx.createLinearGradient(0, hy, 0, H);
+    g.addColorStop(0, '#041004'); g.addColorStop(1, '#000');
+    ctx.fillStyle = g; ctx.fillRect(0, Math.min(H, hy), W, H);
+
+    // glow behind the stage
+    const sc = P(0, 14, -4);
+    if (sc) {
+      g = ctx.createRadialGradient(sc[0], sc[1], 0, sc[0], sc[1], Math.max(W, H) * .7);
+      g.addColorStop(0, rgba(LIME, .28 + .14 * beat)); g.addColorStop(1, rgba(LIME, 0));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+
+    // searchlights behind the stage (wide, slow)
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 8; i++) {
+      const x = -49 + i * 14, lean = Math.sin(t * .35 + i * .9) * .35;
+      const a = v(x, 32, -6), b = v(x + Math.sin(lean) * 500, 32 + Math.cos(lean) * 500, -6 - 80);
+      seg(a, b, rgba(LIME, .05), 34); seg(a, b, rgba(LIME, .12), 10); seg(a, b, rgba(WHITE, .35), 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // ---- main stage: deck, scaffold roof, three LED walls ----
+    quad([[-56, 0, -14], [56, 0, -14], [56, 34, -14], [-56, 34, -14]], '#020402');            // back wall
+    quad([[-54, 3, 0], [54, 3, 0], [54, 0, 0], [-54, 0, 0]], '#050805');                      // deck front
+    seg(v(-54, 3, 0), v(54, 3, 0), rgba(LIME, .7 + .3 * beat), 2);                           // deck LED strip
+    screen([[-20, 24, -2], [20, 24, -2], [20, 5, -2], [-20, 5, -2]], t, beat, 0);           // centre wall
+    screen([[-50, 21, 4], [-25, 21, -2], [-25, 7, -2], [-50, 7, 4]], t, beat * .8, .33);      // left wing
+    screen([[25, 21, -2], [50, 21, 4], [50, 7, 4], [25, 7, -2]], t, beat * .8, .66);          // right wing
+    quad([[-56, 34, -2], [56, 34, -2], [56, 28, -2], [-56, 28, -2]], '#030503');              // roof band
+    screen([[-40, 32.5, -2.2], [40, 32.5, -2.2], [40, 29.5, -2.2], [-40, 29.5, -2.2]], t * 2, beat, .1); // top LED band
+    ctx.lineWidth = 1;
+    for (const x of [-56, -22, 22, 56]) {                                                    // scaffold towers
+      seg(v(x, 0, -1), v(x, 36, -1), 'rgba(90,110,90,.55)', 1.5);
+      for (let y = 0; y < 36; y += 6) seg(v(x - 2, y, -1), v(x + 2, y + 6, -1), 'rgba(70,90,70,.35)', 1);
+    }
+    for (let y = 28; y <= 36; y += 4) seg(v(-56, y, -1), v(56, y, -1), 'rgba(90,110,90,.45)', 1);
+
+    // field lights
+    for (const l of lights) {
+      const p = P(l.x, l.y, l.z); if (!p) continue;
+      ctx.fillStyle = rgba(l.c, .5 + .3 * Math.sin(t * 2 + l.ph)); ctx.fillRect(p[0], p[1], Math.max(1.5, p[2] * .6), Math.max(1, p[2] * .3));
+    }
+
+    // crowd (front barrier first)
+    seg(v(-50, 1.2, 3), v(50, 1.2, 3), 'rgba(200,220,200,.35)', 1.5);
+    for (const c of crowd) {
+      const hop = Math.max(0, Math.sin(t * 13.2 + c.ph)) * .28 * (.4 + beat);
+      const p = P(c.x, 1.65 + hop, c.z);
+      if (!p || p[1] > H + 6 || p[1] < -6 || p[0] < -6 || p[0] > W + 6) continue;
+      const lit = Math.max(0, 1 - c.z / 240);
+      const s = Math.min(4.5, Math.max(.9, p[2] * .28));
+      ctx.fillStyle = c.phone ? rgba(WHITE, .55 + .4 * Math.sin(t * 3 + c.ph))
+                              : rgba(lit > .7 ? LIME : GREEN, .32 + lit * .5 + beat * .12);
+      ctx.fillRect(p[0] - s / 2, p[1] - s / 2, s, s);
+    }
+
+    // lasers from the roof, fanning out over the crowd and up into the sky
+    ctx.globalCompositeOperation = 'lighter';
+    const mode = Math.floor(t / 5.5) % 3, fade = Math.min(1, (t % 5.5) * 2, (5.5 - t % 5.5) * 2);
+    for (let i = 0; i < 14; i++) {
+      const u = i / 13 - .5, x = u * 96;
+      let yaw, pitch;
+      if (mode === 0) { yaw = u * 1.6 + Math.sin(t * .8) * .3; pitch = .45 + .25 * Math.sin(t * 1.1 + i); }
+      else if (mode === 1) { yaw = Math.sin(t * 1.4 + i * .45) * .9; pitch = .15 + .1 * Math.sin(t * 2 + i); }
+      else { yaw = (i % 2 ? 1 : -1) * (.3 + .5 * (.5 + .5 * Math.sin(t * 1.2 + i))); pitch = .9 + .3 * Math.sin(t * .7 + i); }
+      const a = v(x, 30, 0);
+      const d = v(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      const b = v(a.x + d.x * 700, a.y + d.y * 700, a.z + d.z * 700);
+      const col = i % 3 ? LIME : GREEN, al = (.5 + .4 * beat) * fade;
+      seg(a, b, rgba(col, al * .12), 8); seg(a, b, rgba(col, al), 1.4);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // fade to black at the loop point
+    const k = Math.max(0, 1 - tt / .9, 1 - (T - tt) / .9);
+    if (k > 0) { ctx.fillStyle = `rgba(0,0,0,${k})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  const t0 = performance.now();
+  function loop(now) {
+    if (mapview.hidden && entry.hidden) frame((now - t0) / 1000 + .9);
+    requestAnimationFrame(loop);
+  }
+  if (still) { frame(9); addEventListener('resize', () => frame(9)); }
+  else requestAnimationFrame(loop);
+})();
+</script>
+<script>
+/* ===== Live camera (client side of camera-plugin) ===== */
+/* Live camera counting for Queue Watch.
+   Reads a camera (the Hikvision via OBS Virtual Camera), counts people with
+   COCO-SSD in the browser and feeds the count into one spot on the map.
+   Nothing is recorded or sent anywhere: frames stay in this tab. */
+(() => {
+  const DETECT_MS = 700;      // time between detections
+  const MIN_SCORE = 0.4;      // detection confidence for a person
+  // Boxes overlapping more than this are merged into one. The stock model used MIN_SCORE here,
+  // which merged people standing close together; vendor/coco-ssd.min.js reads this value instead.
+  self.QW_IOU = 0.6;
+  const SMOOTH = 3;           // median of the last N counts, so one missed frame doesn't jump the pin
+  const NEAR = 0.4;           // "close to the camera": person box at least 40% of the frame height
+
+  const css = `
+  .cam-toggle { position: fixed; left: 12px; bottom: 12px; z-index: 1001; display: flex; align-items: center; gap: 8px;
+    height: 36px; padding: 0 14px; background: #1A1A1A; border: 1px solid #333; border-radius: var(--r);
+    font: 700 13px var(--body); color: var(--ink); cursor: pointer; }
+  .cam-toggle i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .cam-toggle.on i { background: var(--red); box-shadow: 0 0 0 3px rgba(255,59,59,.25); }
+  .cam { position: fixed; left: 12px; bottom: 56px; z-index: 1001; width: 340px; padding: 14px; background: var(--surface);
+    border: 1px solid #333; border-radius: var(--r); font: 500 13px/1.45 var(--body); color: var(--ink); }
+  .cam[hidden] { display: none; }
+  /* festival-goers never see the camera: only organizers get the panel and the feed */
+  body:not(.admin) .cam-toggle, body:not(.admin) .cam, body.picking .cam-toggle, body.picking .cam { display: none !important; }
+  .kiosk-feed { margin-top: 14px; padding: 0 22px; }
+  .kiosk-feed h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .kiosk-feed canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rule); border-radius: var(--r); }
+  .kiosk-feed p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+  .cam.big { width: min(960px, calc(100vw - 24px), calc((100vh - 470px) * 16 / 9 + 30px)); min-width: 340px; }
+  .cam .view { cursor: zoom-in; } .cam.big .view { cursor: zoom-out; }
+  .cam h3 { margin: 0 0 10px; font: 400 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
+  .cam .view { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rule); overflow: hidden; }
+  .cam video { display: none; }
+  .cam canvas { width: 100%; height: 100%; display: block; }
+  .cam .count { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: rgba(0,0,0,.75); font: 400 26px/1.1 var(--display); }
+  .cam .count small { font: 600 11px var(--body); color: var(--muted); margin-left: 4px; }
+  .cam .msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: var(--muted); }
+  .cam .msg[hidden], .cam .count[hidden] { display: none; }
+  .cam label { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); }
+  .cam label.chk { display: flex; gap: 8px; }
+  .cam [data-k="login"][hidden] { display: none; }
+  .cam input:not([type]), .cam input[type="password"] { width: 100%; height: 30px; background: #000; color: var(--ink); border: 1px solid #333; border-radius: var(--r); font: inherit; padding: 0 8px; }
+  .cam select { width: 100%; height: 30px; background: #000; color: var(--ink); border: 1px solid #333; border-radius: var(--r); font: inherit; padding: 0 6px; }
+  .cam .row { display: flex; gap: 8px; margin-top: 12px; }
+  .cam .row button { flex: 1; height: 34px; border-radius: var(--r); font-weight: 700; border: 1px solid #333; }
+  .cam .row button:disabled { opacity: .4; cursor: default; }
+  .cam .row .go { background: var(--green); color: #000; border-color: var(--green); }
+  .cam .note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); }
+  .pin.cam-live::after { content: "LIVE"; position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 0 4px;
+    background: var(--red); color: #fff; font: 800 9px/14px var(--body); letter-spacing: .06em; border-radius: 2px; }`;
+  document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+
+  document.body.insertAdjacentHTML('beforeend', `
+    <button class="cam-toggle" type="button" aria-expanded="false" aria-controls="cam"><i></i>Live camera</button>
+    <section class="cam" id="cam" hidden aria-label="Live camera">
+      <h3>Live camera</h3>
+      <div class="view">
+        <video playsinline muted></video>
+        <canvas width="640" height="360"></canvas>
+        <div class="count num" hidden><span>0</span><small>people</small></div>
+        <p class="msg">Looking for the Hikvision camera…</p>
+      </div>
+      <label>Camera <select data-k="device"><option value="hik">Hikvision (direct)</option><option value="">Laptop / USB camera</option></select></label>
+      <div data-k="login">
+        <label>User <input data-k="user" value="admin" autocomplete="username" spellcheck="false"></label>
+        <label>Password <input data-k="pass" type="password" autocomplete="current-password" placeholder="camera password"></label>
+        <label class="chk"><input type="checkbox" data-k="remember" checked> Remember the login on this computer</label>
+      </div>
+      <label>Feeds spot <select data-k="spot"></select></label>
+      <label>Demo scale <select data-k="scale">
+        <option value="1" selected>×1 (real count)</option><option value="3">×3 each person</option>
+        <option value="5">×5 each person</option><option value="10">×10 each person</option></select></label>
+      <label class="chk"><input type="checkbox" data-k="count" checked> Count people and feed the map</label>
+      <label class="chk"><input type="checkbox" data-k="near"> Only count people close to the camera</label>
+      <label class="chk"><input type="checkbox" data-k="private"> Privacy view: boxes only, no picture</label>
+      <div class="row"><button class="go" type="button" data-act="start">Start</button><button type="button" data-act="stop" disabled>Stop</button></div>
+      <p class="note">Counting runs in this browser. No video is saved or sent.</p>
+    </section>`);
+
+  const box = document.getElementById('cam'), toggle = document.querySelector('.cam-toggle');
+  const video = box.querySelector('video'), canvas = box.querySelector('canvas'), ctx = canvas.getContext('2d');
+  const msg = box.querySelector('.msg'), countEl = box.querySelector('.count'), countNum = countEl.querySelector('span');
+  const sel = k => box.querySelector(`[data-k="${k}"]`);
+  const btnStart = box.querySelector('[data-act="start"]'), btnStop = box.querySelector('[data-act="stop"]');
+
+  SPOTS.forEach((s, i) => sel('spot').insertAdjacentHTML('beforeend', `<option value="${i}">${s.name}</option>`));
+  sel('spot').value = String(Math.max(0, SPOTS.findIndex(s => s.cam)));
+
+  toggle.onclick = () => { box.hidden = !box.hidden; toggle.setAttribute('aria-expanded', !box.hidden); };
+
+  let stream = null, model = null, running = false, timer = 0, raw = [], liveSpot = null, lastBoxes = [];
+  let frame = null;            // what is drawn and detected: the <video> or the last Hikvision ImageBitmap
+  const say = t => { msg.textContent = t; msg.hidden = !t; };
+  const hik = () => sel('device').value === 'hik';
+  const counting = () => sel('count').checked;
+  const showLogin = () => { sel('login').hidden = !hik(); };
+
+  // the local server (serve.js) finds the Hikvision on the network
+  async function camStatus(rescan) {
+    try {
+      const r = await (await fetch('/cam/status' + (rescan ? '?rescan=1' : ''))).json();
+      const opt = sel('device').querySelector('[value="hik"]');
+      opt.textContent = r.ip ? `Hikvision ${r.model || ''} (${r.ip})` : 'Hikvision (not found)';
+      return r;
+    } catch (_) { return { ip: null }; }   // page not served by serve.js
+  }
+  camStatus().then(r => {
+    if (!r.ip) { sel('device').value = ''; showLogin(); say('No Hikvision camera found. Check its cable and power, or use a laptop camera.'); }
+    else if (r.loggedIn) start();      // already logged in: count right away, in both views
+    else say(r.error ? r.error + ' Enter the password and press Start.' : 'Camera found. Enter its password once and press Start.');
+  });
+  showLogin();
+
+  async function listCameras() {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const cur = sel('device').value, hikOpt = sel('device').querySelector('[value="hik"]').outerHTML;
+    sel('device').innerHTML = hikOpt + devs.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Camera ' + (i + 1)}</option>`).join('');
+    sel('device').value = cur && (cur === 'hik' || devs.some(d => d.deviceId === cur)) ? cur : (devs[0] || {}).deviceId || '';
+    return devs;
+  }
+
+  async function openCamera() {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    if (hik()) { frame = null; return; }
+    const id = sel('device').value;
+    const size = { width: { ideal: 1280 } };
+    stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, ...size } : size, audio: false });
+    video.srcObject = stream; await video.play();
+    frame = video;
+  }
+
+  async function hikLogin() {
+    const st = await camStatus(true);
+    if (!st.ip) throw new Error('no Hikvision camera found. Check its Ethernet cable and power.');
+    if (st.loggedIn && !sel('pass').value) return;
+    if (!sel('pass').value) { sel('pass').focus(); throw new Error('enter the camera password first.'); }
+    say('Logging in to the camera…');
+    const r = await (await fetch('/cam/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user: sel('user').value.trim() || 'admin', pass: sel('pass').value, remember: sel('remember').checked }) })).json();
+    if (!r.ok) throw new Error(r.error);
+    sel('pass').value = '';          // the server holds it now
+  }
+  // one fresh JPEG from the camera, via the local server
+  // Hikvision: the server pushes live video as an MJPEG stream (/cam.mjpg, up to 25 fps).
+  // An <img> plays it; draw() and the detector read its current picture like a <video>.
+  const hikImg = new Image();
+  const detCanvas = document.createElement('canvas'), detCtx = detCanvas.getContext('2d', { willReadFrequently: true });
+  function hikStream() {
+    hikImg.src = '/cam.mjpg?t=' + Date.now();
+    return new Promise((ok, fail) => {
+      const t0 = Date.now();
+      (function wait() {
+        if (hikImg.naturalWidth) { frame = hikImg; return ok(); }
+        if (Date.now() - t0 > 10000) return fail(new Error('no picture from the camera'));
+        setTimeout(wait, 100);
+      })();
+    });
+  }
+  // the stream ends when the server restarts: reconnect, unless the login is gone
+  hikImg.onerror = async () => {
+    if (!running || !hik()) return;
+    say('Camera picture lost. Retrying…');
+    const s = await fetch('/cam/status').then(r => r.json()).catch(() => null);
+    if (s && s.ip && !s.loggedIn) { stop(); say('The camera login expired. Enter the password and press Start.'); return; }
+    setTimeout(() => { if (running && hik()) hikStream().then(() => say(''), () => {}); }, 1000);
+  };
+
+  function loadScript(src) {
+    return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => fail(new Error('missing ' + src + ' in the queuewatch-live folder')); document.head.appendChild(s); });
+  }
+  // The person detector is built in: TF.js, COCO-SSD and the model weights all live in vendor/,
+  // served by serve.js. Nothing is fetched from the internet.
+  // Main detector: YOLOX-s (Apache-2.0) on onnxruntime-web, CPU/wasm. It finds people in a crowd and
+  // people half hidden behind others far better than COCO-SSD (7 vs 2-5 on the same hall frame).
+  // Returns the same shape as COCO-SSD: [{ class: 'person', score, bbox: [x, y, w, h] }].
+  const YOLOX = { url: 'vendor/yolox/yolox_s.onnx', size: 640, minScore: 0.3, iou: 0.45 };
+  async function loadYolox() {
+    if (!window.ort) await loadScript('vendor/yolox/ort.min.js');
+    ort.env.wasm.wasmPaths = new URL('vendor/yolox/', location.href).href;
+    // several threads need cross-origin isolation (server.js sends the headers); otherwise one thread
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 4) : 1;
+    ort.env.wasm.proxy = true;   // run the model in a worker, so the ~0.5 s detection doesn't freeze the live video
+    const sess = await ort.InferenceSession.create(YOLOX.url, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    const S = YOLOX.size, inName = sess.inputNames[0], outName = sess.outputNames[0];
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    cv.width = S; cv.height = S;
+    const iou = (a, b) => {
+      const x = Math.max(a[0], b[0]), y = Math.max(a[1], b[1]), x2 = Math.min(a[0] + a[2], b[0] + b[2]), y2 = Math.min(a[1] + a[3], b[1] + b[3]);
+      const k = Math.max(0, x2 - x) * Math.max(0, y2 - y); return k / (a[2] * a[3] + b[2] * b[3] - k);
+    };
+    async function detect(src, max = 50, minScore = YOLOX.minScore) {
+      const W = src.videoWidth || src.naturalWidth || src.width, H = src.videoHeight || src.naturalHeight || src.height;
+      const r = Math.min(S / W, S / H);
+      cx.fillStyle = 'rgb(114,114,114)'; cx.fillRect(0, 0, S, S);           // letterbox, grey padding
+      cx.drawImage(src, 0, 0, Math.round(W * r), Math.round(H * r));
+      const px = cx.getImageData(0, 0, S, S).data, n = S * S;
+      const input = new Float32Array(3 * n);   // fresh each time: the worker takes ownership of it
+      for (let i = 0; i < n; i++) { input[i] = px[i * 4 + 2]; input[n + i] = px[i * 4 + 1]; input[2 * n + i] = px[i * 4]; } // BGR 0-255
+      const out = (await sess.run({ [inName]: new ort.Tensor('float32', input, [1, 3, S, S]) }))[outName];
+      const d = out.data, C = out.dims[2], boxes = [];
+      let i = 0;
+      for (const st of [8, 16, 32]) {                                         // decode the three YOLOX grids
+        const g = S / st;
+        for (let gy = 0; gy < g; gy++) for (let gx = 0; gx < g; gx++, i++) {
+          const b = i * C, score = d[b + 4] * d[b + 5];                      // objectness x "person" (class 0)
+          if (score < minScore) continue;
+          const cxp = (d[b] + gx) * st, cyp = (d[b + 1] + gy) * st, w = Math.exp(d[b + 2]) * st, h = Math.exp(d[b + 3]) * st;
+          boxes.push({ class: 'person', score, bbox: [(cxp - w / 2) / r, (cyp - h / 2) / r, w / r, h / r] });
+        }
+      }
+      boxes.sort((a, b) => b.score - a.score);
+      // one person can get two boxes, a small one (head and shoulders) inside a bigger one (whole body):
+      // drop a box that sits mostly inside a better one of similar size. A far-away head behind a
+      // near person is much smaller than that person's box, so it is still counted.
+      const inside = (a, b) => {
+        const x = Math.max(a[0], b[0]), y = Math.max(a[1], b[1]), x2 = Math.min(a[0] + a[2], b[0] + b[2]), y2 = Math.min(a[1] + a[3], b[1] + b[3]);
+        return Math.max(0, x2 - x) * Math.max(0, y2 - y) / (a[2] * a[3]);
+      };
+      const same = (b, k) => iou(b, k) > YOLOX.iou || inside(b, k) > 0.8 && b[2] * b[3] > 0.25 * k[2] * k[3];
+      const keep = [];
+      for (const b of boxes) { if (!keep.some(k => same(b.bbox, k.bbox))) keep.push(b); if (keep.length >= max) break; }
+      return keep;
+    }
+    return { detect, name: 'YOLOX-s', minScore: YOLOX.minScore };
+  }
+
+  let modelLoading = null;
+  function loadModel() {
+    if (!modelLoading) modelLoading = (async () => {
+      try {
+        const m = await loadYolox();
+        await m.detect(Object.assign(document.createElement('canvas'), { width: 320, height: 180 }));   // warm-up
+        console.info('person detector: YOLOX-s, threads ' + ort.env.wasm.numThreads);
+        return (model = m);
+      } catch (e) { console.warn('YOLOX failed, falling back to COCO-SSD', e); }
+      if (!window.tf) await loadScript('vendor/tf.min.js');
+      if (!window.cocoSsd) await loadScript('vendor/coco-ssd.min.js');
+      // start the GPU backend first; loading the model before it is ready can hang
+      try { await tf.setBackend('webgl'); } catch (_) { await tf.setBackend('cpu'); }
+      await tf.ready();
+      const hang = new Promise((_, fail) => setTimeout(() => fail(new Error('the person detector took over 90 s to load. Reload the page and retry.')), 90000));
+      const m = await Promise.race([cocoSsd.load({ base: 'lite_mobilenet_v2', modelUrl: 'vendor/ssdlite/model.json' }), hang]);
+      // first detection compiles the GPU shaders; do it now, not on the first live frame
+      await m.detect(Object.assign(document.createElement('canvas'), { width: 320, height: 180 }));
+      return (model = m);
+    })().catch(e => { modelLoading = null; throw e; });
+    return modelLoading;
+  }
+  // warm it up in the background as soon as the page opens, so Start is instant
+  setTimeout(() => loadModel().catch(e => console.warn('detector preload failed', e)), 1500);
+  async function ensureModel() {
+    if (model) return model;
+    say('Loading the built-in person detector…');
+    return loadModel();
+  }
+
+  async function start() {
+    btnStart.disabled = true;
+    try {
+      if (hik()) {
+        await hikLogin();
+        say('Getting the first picture…');
+        await hikStream();
+      } else {
+        if (!window.isSecureContext || !navigator.mediaDevices) throw new Error('open this page from http://localhost, not as a file.');
+        say('Asking for camera access…');
+        const first = !sel('device').value;
+        await openCamera();                 // the first call unlocks device names
+        if (first) { await listCameras(); if (!hik()) await openCamera(); }
+      }
+      if (counting()) { await ensureModel(); bindSpot(); }
+      say('');
+      running = true; btnStop.disabled = false; countEl.hidden = !counting(); toggle.classList.add('on');
+      draw(); loop();
+    } catch (e) {
+      say(e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it in the address bar and press Start again.'
+        : e.name === 'NotReadableError' ? 'The camera is busy. Close other apps using it (Zoom, Teams, the Camera app) and retry.'
+        : 'Could not start: ' + e.message);
+      btnStart.disabled = false;
+    }
+  }
+
+  function stop() {
+    running = false; clearTimeout(timer);
+    hikImg.removeAttribute('src');               // closes the live stream
+    if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+    unbindSpot(); raw = []; lastBoxes = [];
+    btnStart.disabled = false; btnStop.disabled = true; countEl.hidden = true; toggle.classList.remove('on');
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    say('Stopped. The Live Kiosk shows 0 until the camera runs again.');
+    applyCount(); render();
+  }
+
+  // the chosen spot stops following the simulation and follows the camera
+  function bindSpot() {
+    unbindSpot();
+    liveSpot = SPOTS[+sel('spot').value];
+    liveSpot.simBase = liveSpot.base;
+    liveSpot.el.classList.add('cam-live');
+  }
+  function unbindSpot() {
+    if (!liveSpot) return;
+    liveSpot.base = liveSpot.simBase; liveSpot.el.classList.remove('cam-live');
+    liveSpot = null;
+  }
+  const liveCount = () => {
+    if (!raw.length) return 0;
+    const a = [...raw].sort((x, y) => x - y);
+    return a[Math.floor(a.length / 2)];
+  };
+  // Camera spots never use the simulation: their count is the camera's, or 0 while the camera is off,
+  // and their time per person stays fixed instead of drifting randomly.
+  for (const s of SPOTS) if (s.cam) { s.avg0 = s.avg; s.people = s.base = 0; s.history = s.history.map(() => 0); s.mh = s.mh.map(() => 0); }
+  function applyCount() {
+    let changed = false;
+    for (const s of SPOTS) {
+      if (s !== liveSpot && !s.cam) continue;
+      const n = s === liveSpot ? liveCount() * +sel('scale').value : 0;
+      if (s.people !== n) changed = true;
+      s.people = s.base = n;
+      if (s.avg0) s.avg = s.avg0;
+      if (s.history.length) s.history[s.history.length - 1] = waitMin(s);
+    }
+    if (changed) render();
+  }
+
+  // the 3 s simulation step must not overwrite the camera count
+  const simTick = tick;
+  tick = function () { simTick(); applyCount(); };
+
+  // Organizer clicks the camera kiosk: show the live feed inside its detail panel.
+  // The panel is rebuilt every 3 s, so the same canvas is put back after each rebuild.
+  const feed = document.createElement('div');
+  feed.className = 'kiosk-feed';
+  feed.innerHTML = '<h4>Live camera</h4><canvas width="640" height="360"></canvas><p></p>';
+  const feedCanvas = feed.querySelector('canvas'), feedCtx = feedCanvas.getContext('2d'), feedNote = feed.querySelector('p');
+  // the camera kiosk's pin shows how many people the camera sees, not minutes
+  const baseRenderPins = renderPins;
+  renderPins = function () {
+    baseRenderPins();
+    for (const s of SPOTS) if (s.cam) {
+      s.el.lastChild.textContent = `${s.people} in line`;
+      s.el.setAttribute('aria-label', `${s.name}, ${s.people} ${s.people === 1 ? 'person' : 'people'} in line, ${Math.round(waitMin(s))} min wait`);
+    }
+  };
+  const baseRenderPanel = renderPanel;
+  renderPanel = function () {
+    baseRenderPanel();
+    if (!admin || !selected || selected !== liveSpot && !selected.cam) return;
+    feedNote.textContent = running && selected === liveSpot
+      ? `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`
+      : 'The camera is off. Open Live camera (bottom left) and press Start.';
+    const anchor = panel.querySelector('.rows');
+    if (anchor) anchor.after(feed); else panel.appendChild(feed);
+  };
+
+  async function loop() {
+    if (!running) return;
+    const t0 = performance.now();
+    try {
+      if (hik() && !hikImg.naturalWidth) throw new Error('no picture yet');
+      // detect on a 2D-canvas copy of the stream: a live MJPEG <img> handed straight to the GPU
+      // can come through blank on some graphics drivers, while drawing it on a canvas always works
+      if (hik()) {
+        if (detCanvas.width !== hikImg.naturalWidth) { detCanvas.width = hikImg.naturalWidth; detCanvas.height = hikImg.naturalHeight; }
+        detCtx.drawImage(hikImg, 0, 0);
+      }
+      const src = hik() ? detCanvas : video;
+      if (counting() && model) {
+        const found = await model.detect(src, 50, model.minScore || MIN_SCORE);
+        if (!running) return;
+        // a person counts as "in line" only if they are close to the camera (tall box),
+        // so people walking around in the background are not counted
+        const fh = src.videoHeight || src.height, nearOnly = sel('near').checked;
+        lastBoxes = found.filter(d => d.class === 'person').map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh }));
+        console.debug(`detect: ${lastBoxes.length} people, ${lastBoxes.filter(d => d.near).length} close`,
+          lastBoxes.map(d => `${Math.round(d.score * 100)}% h=${Math.round(d.bbox[3])}`).join(', '));
+        raw.push(lastBoxes.filter(d => d.near).length); if (raw.length > SMOOTH) raw.shift();
+        countNum.textContent = liveCount();
+        applyCount();
+      } else lastBoxes = [];
+      if (msg.textContent.startsWith('Camera')) say('');
+    } catch (e) {
+      console.warn('frame or detect failed', e);
+      if (hik()) say('Camera picture lost: ' + e.message + '. Retrying…');
+      if (/not logged in/.test(e.message)) { stop(); say('The camera login expired. Enter the password and press Start.'); return; }
+    }
+    // the picture updates by itself (video or MJPEG stream); counting: one detection every DETECT_MS
+    const gap = counting() ? DETECT_MS : 250;
+    timer = setTimeout(loop, Math.max(0, gap - (performance.now() - t0)));
+  }
+
+  function draw() {
+    if (!running) return;
+    if (!frame) return requestAnimationFrame(draw);
+    const vw = frame.videoWidth || frame.naturalWidth || frame.width || 16, vh = frame.videoHeight || frame.naturalHeight || frame.height || 9;
+    if (canvas.width !== vw || canvas.height !== vh) { canvas.width = vw; canvas.height = vh; }
+    const priv = sel('private').checked;
+    if (priv) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); } else ctx.drawImage(frame, 0, 0, vw, vh);
+    const fs = Math.round(vw / 40);
+    ctx.lineWidth = Math.max(2, vw / 320); ctx.font = `700 ${fs}px Montserrat, sans-serif`;
+    // green = counted (close to the camera), grey dashed = seen but too far away to be in line
+    for (const d of lastBoxes) {
+      const [x, y, w, h] = d.bbox, c = d.near ? '#00FF00' : 'rgba(200,200,200,.6)';
+      ctx.setLineDash(d.near ? [] : [fs / 2, fs / 3]);
+      if (priv && d.near) { ctx.fillStyle = 'rgba(0,255,0,.12)'; ctx.fillRect(x, y, w, h); }
+      ctx.strokeStyle = c; ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = c; ctx.fillText(d.near ? Math.round(d.score * 100) + '%' : 'too far', x + 4, y + fs + 2);
+    }
+    ctx.setLineDash([]);
+    if (feed.isConnected) {          // organizer has the camera kiosk open: copy the picture there
+      if (feedCanvas.width !== canvas.width || feedCanvas.height !== canvas.height) { feedCanvas.width = canvas.width; feedCanvas.height = canvas.height; }
+      feedCtx.drawImage(canvas, 0, 0);
+      if (selected === liveSpot) feedNote.textContent = `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`;
+    }
+    requestAnimationFrame(draw);
+  }
+
+  btnStart.onclick = start;
+  btnStop.onclick = stop;
+  sel('device').onchange = async () => {
+    showLogin();
+    if (running) { stop(); say('Camera changed. Press Start.'); }
+  };
+  // counting can be switched on and off while the feed runs
+  sel('count').onchange = async () => {
+    if (!running) return;
+    if (counting()) {
+      try { await ensureModel(); say(''); } catch (e) { sel('count').checked = false; say('Could not load the person detector: ' + e.message); return; }
+      bindSpot(); countEl.hidden = false;
+    } else {
+      unbindSpot(); raw = []; lastBoxes = []; countEl.hidden = true; render();
+    }
+  };
+  // click the picture to make the panel bigger or smaller
+  box.querySelector('.view').onclick = () => box.classList.toggle('big');
+  sel('pass').addEventListener('keydown', e => { if (e.key === 'Enter' && !btnStart.disabled) start(); });
+  sel('spot').onchange = () => { if (running) { bindSpot(); applyCount(); render(); } };
+  sel('scale').onchange = applyCount;
+  sel('near').onchange = () => { raw = []; };
+  if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => listCameras().catch(() => {}));
+})();
+</script>
+<script type="module">
+/* QWATCH logo as liquid metal: @paper-design/shaders 0.0.84 (Apache-2.0, by Paper), vendored in
+   vendor/paper-shaders, no React. Same setup as their React <LiquidMetal>: the mark's alpha is pre-processed
+   into an edge map, then drawn by ShaderMount. If WebGL or processing fails, the static SVG stays. */
+import { ShaderMount, liquidMetalFragmentShader, toProcessedLiquidMetal, getShaderColorFromString,
+         ShaderFitOptions, LiquidMetalShapes, defaultObjectSizing } from './vendor/paper-shaders/index.js';
+const box = document.getElementById('qmark');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+try {
+  const { pngBlob } = await toProcessedLiquidMetal('brand/qwatch-mark.svg');
+  const img = new Image(); img.src = URL.createObjectURL(pngBlob); await img.decode();
+  const z = defaultObjectSizing;
+  const mount = new ShaderMount(box, liquidMetalFragmentShader, {
+    u_colorBack: getShaderColorFromString('#00000000'),   // transparent: the page shows through
+    u_colorTint: getShaderColorFromString('#B6FF00'),     // festival lime burned into the chrome
+    u_image: img, u_isImage: true, u_shape: LiquidMetalShapes.none,
+    u_repetition: 2, u_softness: .1, u_shiftRed: .3, u_shiftBlue: .3, u_distortion: .07, u_contour: .4, u_angle: 70,
+    u_fit: ShaderFitOptions.contain, u_scale: .8, u_rotation: z.rotation, u_offsetX: z.offsetX, u_offsetY: z.offsetY,
+    u_originX: z.originX, u_originY: z.originY, u_worldWidth: z.worldWidth, u_worldHeight: z.worldHeight,
+  }, undefined, still.matches ? 0 : 1, 0, 2, undefined, ['u_image']);
+  box.classList.add('lit');
+  still.addEventListener('change', () => mount.setSpeed(still.matches ? 0 : 1));
+} catch (e) { console.warn('QWATCH logo: showing the static mark', e); }
+</script>
+</body>
+</html>
