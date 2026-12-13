@@ -1,4 +1,4 @@
-modules = ["nodejs-26"]
+modules = ["web", "bash"]
 
 [workflows]
 runButton = "Project"
@@ -31,3 +31,6 @@ externalPort = 80
 [deployment]
 deploymentTarget = "autoscale"
 run = ["bash", "-lc", "QWATCH_PUBLIC_DEMO=1 PORT=5000 node camera-plugin/server.js"]
+
+[nix]
+channel = "stable-25_05"
