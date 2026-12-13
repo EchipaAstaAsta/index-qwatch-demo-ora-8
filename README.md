@@ -11,11 +11,22 @@ In this demo one line (the **Live Kiosk**) is counted by a real Hikvision camera
 - **Quests:** when a line gets long, a quieter place nearby lowers its prices (3 for 2, 2 for 1, up to -35%).
   GPS (simulated in the demo) sends the quest only to phones standing in the long line. A code is won by playing a
   short minigame; each quest has only as many codes as people needed to even out the two lines.
-- **Games:** Choose **Festival-goer → Games** to open all 10 BP Arcade games in a new tab. No quest is required.
-  To win a discount code, choose **Quests → Play to win a code** in a line with an active offer. Five games are available for quests.
+- **Games:** Open `/#games` for 12 arcade games, including Light Rig and Queue Switch.
+  No quest is required. The standalone gallery is at `/games/arcade.html`.
+  Choose **Quests → Play to win a code** in a line with an active offer for seven quest games.
+  Arcade points, rewards and quest codes are simulations, not merchant vouchers.
 - **Organizer view:** lines over 15 min flagged, registers to open, festival totals, 30-minute trend, live camera.
 - **Forecast:** predicts lines from the lineup and opening hours (set ends, headliner, closings, exit) so quest codes
   and registers can be prepared before a line forms.
+
+- **Back for Lil Vortex:** In FastTrack, enable the return filter to include walking both ways,
+  service, the estimated wait and a three-minute buffer. It uses the original demo set time.
+- **Compare responses:** In Organizer → Forecast, open Nova Kid’s comparison. Change arrivals,
+  adoption and redemption, then scrub through 15 simulated minutes. Reset keeps the snapshot.
+- **Sponsor report:** In the isolated campaign, compare redemption spend with a separate hypothetical
+  contribution calculation. A redemption does not establish an additional sale.
+- **Queue zone:** In Live camera, drag the four corners to fit the line. Crossings toward the bottom
+  estimate throughput. The wait estimate needs a full minute and at least three recent crossings.
 
 ## Run it
 
@@ -32,7 +43,31 @@ snapshots, about 2 fps. The camera's sub-stream (channel 102) must allow 25 fps:
 
 Then open http://localhost:8080.
 
-### First time with the camera
+### Isolated campaign rehearsal (optional)
+
+Run `QWATCH_LIVE_DEMO=1 QWATCH_LAN_IP=127.0.0.1 PORT=5018 npm start`. Open
+http://127.0.0.1:5018/ → **Organizer → Campaign**. This mode is separate from the public demo
+and the map simulator. Restarting clears all sessions, codes and totals. No real money is involved.
+
+1. Choose **Rehearsal** before arming. Increase the synthetic count to 2, arm and then increase it to 3.
+   One place opens. Closing Campaign stops synthetic sampling; after five seconds no new plays start.
+   For camera use instead, obtain permission and participant consent first. Choose **Live camera → Start**.
+   Use the laptop camera or explicitly configure an approved `CAM_IP`. Counting is local, boxes only, at ×1.
+2. In a separate merchant browser open the merchant link. Choose **Pair merchant** on the organizer,
+   scan the private pairing QR or type the key, confirm pairing and hide the key. Never share that screen.
+3. In a separate visitor browser open the fan link, start and repeat the three-pad sequence within 45 seconds.
+   The one-session voucher lasts five minutes. Scan it in the paired browser or type its code, then choose
+   **Redeem**. A second submission must fail. Check the ledger: 4 lei spent, 36 lei remaining.
+4. Pause or end to stop new plays. Honor existing reservations and vouchers. Reset only after ending and
+   clearing all commitments. If a response is lost, check status before retrying. A code is not proof of purchase.
+
+Loopback links work on this computer only. For phones, use an **approved isolated private network** and set
+`QWATCH_LAN_IP` to this computer’s assigned private IPv4 address. Keep the organizer on loopback. Use the
+phone’s native camera, or enter the displayed address manually. Internet is not required. This is plain HTTP
+with temporary demo credentials, not production authentication. Do not expose it on public Wi-Fi or combine
+it with `QWATCH_PUBLIC_DEMO=1`.
+
+### First time with the camera (ordinary local mode)
 
 1. Plug the camera into the computer's Ethernet port and power it on. No IP setup is needed:
    the plugin finds the camera even on self-assigned `169.254.x.x` addresses.
@@ -54,7 +89,8 @@ camera-plugin/server.js  the camera plugin and web server (plain Node, no packag
 vendor/yolox/            person detector, kept offline: YOLOX-s (Apache-2.0) + onnxruntime-web 1.20.1 (MIT)
 vendor/paper-shaders/   liquid-metal logo engine: @paper-design/shaders 0.0.84 (Apache-2.0, by Paper)
 brand/qwatch-mark.svg    QWATCH mark (a Q drawn as a watch); also the favicon
-games/arcade.html        BP Arcade; 5 of its games are the quest minigames (?quest=<id>)
+games/arcade.html        12 arcade games; 7 quest options (?quest=<id>)
+brand/qwatch.css         Shared fan colors, typography, controls and headers
 vendor/                  fallback detector if YOLOX fails: TensorFlow.js 4.22, COCO-SSD 2.2.3, SSDLite MobileNet v2
 camera.config.json       created after the first login (saved camera login, this computer only, git-ignored)
 start.command            Mac launcher

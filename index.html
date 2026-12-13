@@ -10,40 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand/qwatch.css">
+<script src="brand/decisions.js"></script>
 <style>
-  :root {
-    --bg: #000;
-    --surface: #0C0C0C;
-    --rule: #222;
-    --ink: #F2F2F2;
-    --muted: #8C8C8C;
-    --green: #00FF00;
-    --amber: #FFC400;
-    --red: #FF3B3B;
-    --r: 4px;
-    --display: "Anton", Impact, "Arial Narrow", sans-serif;
-    --body: "Montserrat", system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
-  #app { --pad: clamp(16px, calc(var(--aw, 1vw) * 4), 48px); position: relative; overflow: auto; transform: translateZ(0); transform-origin: 0 0; background: var(--bg); }
-  html.framed body { background: #161616; }
-  html.framed #app { position: absolute; outline: 1px solid #3A3A3A; border-radius: 18px; scrollbar-width: none; }
-  html.framed[data-device="desktop"] #app { border-radius: 8px; }
-  body { background: var(--bg); color: var(--ink); font: 500 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
-  a { color: inherit; text-decoration: none; }
-  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-  .num { font-variant-numeric: tabular-nums; }
-
-  /* buttons: one shape, two weights */
-  .btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: var(--r); font-weight: 700; font-size: 15px; }
-  .btn--primary { background: var(--green); color: #000; }
-  .btn--primary:hover { background: #5CFF5C; }
-  .btn--line { box-shadow: inset 0 0 0 2px var(--ink); }
-  .btn--line:hover { box-shadow: inset 0 0 0 2px var(--green); color: var(--green); }
-  .btn--s { height: 36px; padding: 0 14px; font-size: 14px; }
-  .btn svg { width: 18px; height: 18px; }
+  #app { --pad: clamp(16px, 4vw, 48px); position: relative; overflow: auto; background: var(--bg); }
 
   /* ---------- home ---------- */
   .nav { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 28px; height: 72px; padding: 0 var(--pad); border-bottom: 1px solid rgba(255,255,255,.1); }
@@ -86,7 +57,7 @@
   }
   html[data-device="phone"] .hero { align-items: center; padding: 24px 18px 44px; }
   html[data-device="phone"] .hero-content { align-items: center; gap: 22px; width: 100%; }
-  html[data-device="phone"] .hero .headline { font-size: calc(var(--aw, 1vw) * 13.6); line-height: .88; letter-spacing: -.015em; text-align: center; }
+  html[data-device="phone"] .hero .headline { font-size: min(76px, 13.6vw); line-height: .88; letter-spacing: -.015em; text-align: center; }
   @media (prefers-reduced-motion: reduce) {
     .headline-line { clip-path: none; animation: none; }
     .map-btn { opacity: 1; animation: none; }
@@ -95,8 +66,6 @@
   /* ---------- map ---------- */
   .mapview { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
   .mapview[hidden] { display: none; }
-  .maphead { display: flex; align-items: center; gap: 20px; height: 64px; padding: 0 var(--pad); border-bottom: 1px solid var(--rule); }
-  .maphead h2 { font: 400 28px/1 var(--display); text-transform: uppercase; margin: 0; }
   .demo-badge { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
   .maphead .updated { color: var(--muted); font-size: 13px; }
   .key { display: flex; gap: 16px; margin-left: auto; font-size: 13px; color: var(--muted); }
@@ -163,9 +132,9 @@
   html[data-device="phone"] body:not(.admin) .panel:not(.open) { transform: translateY(calc(100% - 172px)); }
   html[data-device="phone"] body:not(.admin) .panel:not(.open) .close { visibility: hidden; }
   html[data-device="phone"] .close { display: inline-flex; }
-  html[data-device="phone"] .maphead { gap: 12px; }
+  html[data-device="phone"] .maphead { gap: 8px; }
   html[data-device="phone"] .maphead .btn { white-space: nowrap; }
-  html[data-device="phone"] .maphead .updated, html[data-device="phone"] body.admin .maphead h2 { display: none; }
+  html[data-device="phone"] .maphead .updated { display: none; }
   html[data-device="phone"] .alerts { margin-left: auto; white-space: nowrap; }
   html[data-device="phone"] .wait b { font-size: 72px; }
 
@@ -260,7 +229,26 @@
     --sys: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   }
   body.admin .mapview { font: 400 14px/1.5 var(--sys); letter-spacing: -.005em; background: var(--bg); }
-  body.admin .maphead { height: 56px; gap: 16px; border-color: var(--rule); }
+  body.admin .maphead { gap: 8px 12px; border-color: var(--rule); }
+  body.admin .maphead :is(.btn, button), .switch-view, .game__pick select, .gps select { min-height: 44px; }
+  .roles + .steps { margin-top: 32px; }
+  @media (max-width: 899px) {
+    body.admin .viewtabs { order: 2; }
+    body.admin .maphead .demo-badge { flex: 1 0 100%; }
+    body.admin .maphead .alerts { order: 3; }
+    html[data-device="phone"] .entry { padding-block: 16px; }
+    html[data-device="phone"] .entry__main { padding-top: 16px; }
+    html[data-device="phone"] .entry h1 { font-size: clamp(30px,8vw,52px); margin-bottom: 12px; }
+    html[data-device="phone"] .lead { line-height: 1.4; margin-bottom: 16px; }
+    .role { display: grid; grid-template-columns: auto 1fr; padding: 16px; }
+    .role b { font-size: 24px; }
+    .role span { grid-column: 1/-1; font-size: 14px; }
+  }
+  @media (max-width: 540px) {
+    .demo-badge { font-size: 10px; white-space: normal; }
+    .maphead .demo-badge { flex: 1; min-width: 80px; }
+    body.admin .maphead .alerts { font-size: 12px; padding-inline: 5px; }
+  }
   body.admin .maphead h2 { font: 600 15px/1 var(--sys); text-transform: none; letter-spacing: 0; }
   body.admin .maphead .updated { font-size: 13px; }
   body.admin .alerts { font-size: 13px; font-weight: 500; text-decoration: none; padding: 5px 10px; border-radius: var(--r); background: rgba(229,72,77,.12); }
@@ -452,6 +440,11 @@
   .pl-item b { color: var(--ink); }
   .pl-item b.cut { color: var(--green); }
   .questview .maphead a { margin-left: auto; }
+  @media (min-width: 900px) {
+    .questbody { align-items: stretch; overflow: hidden; }
+    .questmain, .prices { overflow: auto; min-height: 0; }
+    .prices { position: static; }
+  }
   html[data-device="phone"] .questbody { grid-template-columns: minmax(0, 1fr); }
   html[data-device="phone"] .qgrid { grid-template-columns: 1fr; }
   html[data-device="phone"] .prices { position: static; border-left: 0; border-top: 1px solid var(--rule); }
@@ -471,18 +464,28 @@
   /* minigame dialog: a game from MINIGAMES draws itself into .game__box */
   .game { position: absolute; inset: 0; z-index: 5; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 16px; background: rgba(0,0,0,.82); }
   .game[hidden] { display: none; }
-  .game__card { display: flex; flex-direction: column; gap: 12px; width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 24px; background: var(--surface); border: 1px solid #333; border-radius: var(--r); }
+  .game__card { display: flex; flex-direction: column; gap: 8px; width: min(460px, 100%); height: min(1020px,100%); min-height: 0; padding: 16px; background: var(--surface); border: 1px solid #333; border-radius: var(--r); }
+  .game__card:has(.game__box:empty) { height: auto; max-height: 100%; overflow: auto; }
+  .game__instructions { max-height: min(18dvh, 132px); overflow: auto; }
+  .game__instructions .quest__note { color: #bbb; }
+  .games-frame { width: 100%; height: 100%; border: 0; }
+  .games-error { margin: auto; padding: var(--pad); }
   .game__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .game__card .quest__name { margin: 0; }
-  .game__box { height: 600px; min-height: 280px; }
+  .game__box { flex: 1; min-height: 0; }
   .game__frame { display: block; width: 100%; height: 100%; border: 1px solid #333; border-radius: var(--r); background: #0A0A12; }
   .game__box:empty { display: none; }
   .game__pick { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; }
   .game__pick select { flex: 1; min-width: 0; height: 36px; padding: 0 10px; background: var(--bg); color: var(--ink); border: 1px solid #3A3A3A; border-radius: var(--r); font: 600 14px var(--body); }
   .game__pick select:focus-visible { outline: 2px solid var(--green); }
-  html[data-device="phone"] .game { padding: 8px; }
-  html[data-device="phone"] .game__card { padding: 12px; gap: 8px; }
-  html[data-device="phone"] .game__card .quest__name { font-size: 24px; }
+  html[data-device="phone"] .game { padding: max(4px, env(safe-area-inset-top)) 4px max(4px, env(safe-area-inset-bottom)); }
+  html[data-device="phone"] .game__card { padding: 8px; gap: 6px; }
+  html[data-device="phone"] .game__card .quest__name { font-size: 20px; }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .game .game__card { width: 100%; display: grid; grid-template-columns: minmax(190px,32%) 1fr; grid-template-rows: auto auto minmax(0,1fr); }
+    .game .game__instructions { max-height: 100%; }
+    .game .game__box, .game .game__result { grid-area: 1/2/4/3; overflow: auto; }
+  }
   .game__result:empty { display: none; }
   .game__result { display: grid; gap: 12px; }
   .game__result p { margin: 0; font-weight: 700; }
@@ -574,6 +577,71 @@
   .toast .quest__kicker { font-size: 12px; }
   .toast__actions { display: flex; gap: 8px; }
   body.admin .toast { display: none; }
+  @media (max-height: 480px) {
+    html[data-device="phone"] .hero .headline { font-size: min(13.6vw, 15dvh); }
+    html[data-device="phone"] .hero { padding-block: 68px max(16px, env(safe-area-inset-bottom)); }
+    html[data-device="phone"] .hero-content { gap: 16px; }
+  }
+  @media (max-width: 600px) {
+    .fc-act, .fc-ev__foot { flex-wrap: wrap; }
+    .fc-ev { min-width: 0; padding: 12px; }
+    .fc-tbl td { white-space: normal; }
+  }
+  .maphead .btn, .zoom button, .close, .fc-act .btn { min-height: 44px; }
+  .zoom button, .close { min-width: 44px; }
+  .pin::after { content: ''; position: absolute; inset: -9px -4px; }
+  .game__result .btn { justify-content: center; }
+  .artist-option { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 4px 24px 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .artist-option input { width: 18px; height: 18px; accent-color: var(--green); margin: 0; }
+  #artist-time { margin-left: auto; color: #bbb; font-size: 12px; }
+  .trip .hit__actions { margin-top: 16px; flex-wrap: wrap; }
+  .trip .hit__zone { font-size: 14px; }
+  .chips button { min-height: 44px; }
+  #campaign { position: absolute; grid-area: 2 / 1 / -1 / -1; inset: 0; z-index: 80; background: var(--bg); overflow: auto; overscroll-behavior: contain; }
+  .campaign-wrap { width: min(1240px,100%); margin: auto; padding: 24px var(--pad) 90px; }
+  .campaign-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .campaign-row h2, .campaign-row h3 { margin: 0 auto 0 0; }
+  .campaign-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); margin-top: 16px; }
+  .cp-card { padding: 18px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); min-width: 0; }
+  .cp-card h3 { margin: 0; font-size: 17px; }
+  #campaign p { color: #bbc0c8; }
+  #campaign #cp-error, #cp-rehearsal { color: #ffd35a; }
+  #cp-error:empty { display: none; }
+  #campaign :is(.btn, select, input) { min-height: 44px; min-width: 44px; justify-content: center; }
+  #campaign :is(select, input) { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid #676c74; padding: 6px; border-radius: var(--r); }
+  #campaign [data-control=arm]:enabled { background: #a9edc7; color: #0c1511; }
+  .cp-card dl { display: grid; grid-template-columns: 1fr auto; font-variant-numeric: tabular-nums; align-items: baseline; }
+  .cp-card :is(dt,dd) { padding: 6px 0; border-top: 1px solid var(--rule); }
+  .cp-card dt { color: #bbc0c8; }
+  .cp-card dd { margin: 0; text-align: right; font-weight: 650; }
+  #cp-signal dd { font-size: 17px; }
+  .cp-qr { width: min(200px,100%); margin: 12px 0; background: white; color: black; }
+  .cp-qr svg { display: block; width: 100%; }
+  .cp-access :is(a,code) { overflow-wrap: anywhere; user-select: all; }
+  .cp-access a { text-decoration: underline; }
+  .cp-access code { font-size: 16px; }
+  #sponsor { border-top: 1px solid var(--rule); margin-top: 24px; padding-top: 8px; }
+  #comparison { position: absolute; grid-area: 2 / 1 / -1 / -1; inset: 0; overflow: auto; background: var(--bg); z-index: 75; }
+  #comparison strong, #rush-error { color: #ffd35a; }
+  #comparison p { color: #bbc0c8; }
+  #rush-inputs { align-items: flex-end; gap: 12px; border-block: 1px solid var(--rule); padding: 16px 0; }
+  #rush-inputs label { flex: 1 1 140px; display: grid; gap: 4px; }
+  #rush-inputs input { background: var(--surface); color: var(--ink); border: 1px solid #676c74; padding: 8px; width: 100%; font: inherit; }
+  #comparison :is(input,button), [data-compare] { min-height: 44px; }
+  #rush-output label { margin-top: 16px; font-size: 16px; }
+  #rush-minute { flex: 1; accent-color: #9bdfbe; cursor: pointer; }
+  #minute-number { min-width: 2ch; font-variant-numeric: tabular-nums; }
+  #strategies h3 { min-height: 3em; }
+  .lane-wait { margin-top: 12px; }
+  .lane-wait div { background: var(--rule); margin-top: 6px; }
+  .lane-wait i { display: block; height: 12px; background: #9bdfbe; }
+  .lane-wait + .lane-wait i { background: #9ebeee; }
+  #sponsor-title { font-size: 22px; }
+  #what-if label { display: grid; grid-template-columns: 1fr 84px; align-items: center; gap: 12px; margin-block: 10px; }
+  #scenario { display: block; padding: 12px; background: var(--bg); font-weight: 600; }
+  #sponsor-funnel { font-variant-numeric: tabular-nums; }
+  body:not(.admin) [data-campaign] { display: none; }
+  @media (max-width: 899px) { body.admin [data-campaign] { order: 2; } }
 </style>
 </head>
 <body>
@@ -596,11 +664,6 @@
   <div class="entry__main">
     <h1 id="entrytitle">Know the line before you join&nbsp;it</h1>
     <p class="lead">Explore a festival queue map demo for Beach, Please! In this public demo, queue counts, wait times, GPS targeting and offers are simulated. Try the festival-goer map or organizer view.</p>
-    <ol class="steps">
-      <li><b>Count</b><span>Demo queue counts update over time. Local installations can connect a camera; the public demo does not.</span></li>
-      <li><b>Calculate</b><span>The demo estimates waits from queue size, service time and open registers.</span></li>
-      <li><b>Act</b><span>Explore nearby water, food and drinks, then switch to the organizer view to see simulated alerts.</span></li>
-    </ol>
     <h2 class="choose">Choose a view</h2>
     <div class="roles">
       <button class="role" type="button" data-role="user">
@@ -614,6 +677,11 @@
         <span>Operations map. Lines over 15 min are flagged, with a suggestion for how many registers to open.</span>
       </button>
     </div>
+    <ol class="steps">
+      <li><b>Count</b><span>Demo queue counts update over time. Local installations can connect a camera; the public demo does not.</span></li>
+      <li><b>Calculate</b><span>The demo estimates waits from queue size, service time and open registers.</span></li>
+      <li><b>Act</b><span>Explore nearby water, food and drinks, then switch to the organizer view to see simulated alerts.</span></li>
+    </ol>
   </div>
   <p class="entry__foot">Public interactive demo. Queue data and GPS are simulated. Not the official Beach, Please! site.</p>
 </section>
@@ -625,7 +693,7 @@
     </filter>
   </defs>
 </svg>
-<main class="hero">
+<main class="hero" inert>
   <canvas id="sky" aria-hidden="true"></canvas>
   <button class="switch-view" type="button" data-switch-view>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>Switch view
@@ -660,11 +728,12 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="backlabel">Back</span>
     </button>
     <h2 id="maptitle">Map</h2>
-    <span class="demo-badge" title="Queue counts and wait times are simulated in this public demo.">DEMO · SIMULATED DATA</span>
+    <span class="demo-badge">DEMO · Simulated totals &amp; trends · estimated waits</span>
     <div class="viewtabs" role="tablist" aria-label="Operations view">
       <button type="button" role="tab" aria-selected="true" data-vtab="live">Live</button>
       <button type="button" role="tab" aria-selected="false" data-vtab="forecast">Forecast</button>
     </div>
+    <button class="btn" type="button" data-campaign hidden>Campaign</button>
     <span class="updated num" id="updated"></span>
     <button class="alerts num" type="button" id="alerts"></button>
     <div class="key">
@@ -675,6 +744,100 @@
   </div>
   <div class="kpis num" id="kpis" aria-label="Festival totals"></div>
   <section class="forecast" id="forecast" aria-labelledby="fctitle" aria-live="off"></section>
+  <section id="comparison" aria-labelledby="compare-title" hidden>
+    <div class="campaign-wrap">
+      <div class="campaign-row">
+        <h2 tabindex="-1" id="compare-title">Nova Kid · Compare responses</h2>
+        <button type="button" class="btn" data-compare-close>Close</button>
+      </div>
+      <p><strong>Simulation • not measured results</strong> · 15 minutes after the set. New arrivals join Main Bar over the first 5 minutes.</p>
+      <p id="compare-base"></p>
+      <form class="campaign-row" id="rush-inputs" autocomplete="off">
+        <label>New arrivals (0–200)<input name="arrivals" type="number" min="0" max="200" required></label>
+        <label>Adoption (%)<input name="adoption" type="number" min="0" max="100" value="50" required></label>
+        <label>Redemption (%)<input name="redemption" type="number" min="0" max="100" value="50" required></label>
+        <button type="button" class="btn" data-compare-reset>Reset</button>
+      </form>
+      <p id="rush-error" role="alert" hidden>Use whole numbers: 0–200 arrivals and 0–100 for each percentage.</p>
+      <div id="rush-output">
+        <label class="campaign-row" for="rush-minute">Minute <output id="minute-number">1</output>
+          <input type="range" id="rush-minute" value="1" min="1" max="15" step="1">
+        </label>
+        <div id="strategies" class="campaign-grid num"></div>
+        <p>Bars show estimated wait before service in the selected minute. All three responses start from the same snapshot. No registers, offers or codes change.</p>
+      </div>
+    </div>
+  </section>
+  <section id="campaign" hidden aria-labelledby="campaign-title">
+    <div class="campaign-wrap">
+      <div class="campaign-row">
+        <h2 tabindex="-1" id="campaign-title">Pulse Water · Campaign</h2>
+        <button class="btn" data-cp-close>Close</button>
+      </div>
+      <p>Demo session • restart clears all codes. Live Kiosk → Beach Bar · 4 lei voucher · 10 redemptions maximum.</p>
+      <strong id="cp-rehearsal" hidden>REHEARSAL • synthetic count</strong>
+      <p role="alert" id="cp-error"></p>
+      <div class="campaign-grid">
+        <section class="cp-card">
+          <div class="campaign-row"><h3>Queue signal</h3><b id="cp-status">Connecting…</b></div>
+          <p>Trigger: 3 people. Assumed destination capacity: 2 outstanding visitors. Camera counts only after Start.</p>
+          <div class="campaign-row">
+            <label>Source <select id="cp-source" disabled><option value="camera">Camera</option><option value="rehearsal">Rehearsal</option></select></label>
+            <div class="campaign-row" id="cp-synthetic" hidden>
+              <button class="btn" aria-label="Decrease count" data-delta="-1">−</button>
+              <output id="cp-input">0</output>
+              <button class="btn" aria-label="Increase count" data-delta="1">+</button>
+            </div>
+          </div>
+          <dl id="cp-signal"></dl>
+          <div class="campaign-row" id="cp-actions">
+            <button class="btn" disabled data-control="arm">Arm</button>
+            <button class="btn" disabled data-control="pause">Pause</button>
+            <button class="btn" disabled data-control="end">End</button>
+            <button class="btn" disabled data-control="reset">Reset</button>
+          </div>
+          <p>Pause or end stops new plays, not existing promises. Reset only after all promises clear.</p>
+        </section>
+        <section class="cp-card"><h3>Demo ledger</h3><dl id="cp-ledger"></dl>
+          <p>Only accepted codes count as spend. A redemption is not a recorded sale or evidence of queue movement.</p>
+        </section>
+        <section class="cp-card cp-access">
+          <h3>Open on a phone</h3>
+          <div id="cp-fan-qr" class="cp-qr"></div>
+          <a id="cp-fan"></a>
+          <p>Merchant: <a id="cp-merchant"></a></p>
+          <button class="btn" data-pair-toggle aria-expanded="false" disabled>Pair merchant</button>
+          <div id="cp-private" hidden>
+            <p>Private • show only to the merchant.</p>
+            <div class="cp-qr" id="cp-pair-qr"></div><code id="cp-key"></code>
+          </div>
+        </section>
+      </div>
+      <section id="sponsor" aria-labelledby="sponsor-title">
+        <h3 id="sponsor-title">Sponsor report</h3>
+        <div class="campaign-grid">
+          <div class="cp-card">
+            <h3>Verified demo activity</h3>
+            <p id="sponsor-funnel"></p><dl id="sponsor-stats"></dl>
+            <p>Repeat attempts count separately. No sales or additional orders are inferred from vouchers.</p>
+          </div>
+          <form id="what-if" class="cp-card" autocomplete="off">
+            <h3>What if? · Hypothetical</h3>
+            <label>Additional completed orders (0–10)<input name="orders" type="number" min="0" max="10" value="2" required></label>
+            <label>Contribution per order before incentives (0–100 lei)<input name="margin" type="number" min="0" max="100" value="12" required></label>
+            <label>Funded redemptions (0–10)<input name="funded" type="number" min="0" max="10" value="3" required></label>
+            <label>Staffing (0–1000 lei)<input name="staffing" type="number" min="0" max="1000" value="0" required></label>
+            <output id="scenario" aria-live="polite"></output>
+          </form>
+          <div class="cp-card">
+            <h3>Proposed two-stand pilot</h3>
+            <p>With operator permission, compare two matching stands in equal time windows. Alternate normal service and offers.</p>
+            <p>Record observed waits and point-of-sale orders separately. Deduct staffing and incentives. Test for additional orders before claiming any uplift.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
 
   <div class="mapbody">
     <aside class="live" id="live" aria-label="Live waits"></aside>
@@ -757,27 +920,31 @@
   <div class="game" id="game" hidden role="dialog" aria-modal="true" aria-labelledby="gametitle"></div>
 </section>
 
+<section class="questview" id="gamesview" hidden aria-labelledby="gamestitle">
+  <div class="maphead">
+    <button class="btn btn--line btn--s" type="button" data-close-games>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back
+    </button>
+    <h2 id="gamestitle">Games</h2>
+  </div>
+  <div class="games-error" hidden role="alert">
+    <p>The arcade didn’t load.</p>
+    <button class="btn btn--primary" type="button" data-retry-games>Retry</button>
+    <a class="btn btn--line" href="games/arcade.html">Open arcade</a>
+  </div>
+</section>
 <div class="toast" id="toast" hidden role="status"></div>
 
 </div>
 
 <script>
-/* Adapt the app layout to the actual viewport. S is used by the map's pointer maths. */
-let S = 1;
 const appEl = document.getElementById('app');
 function layoutDevice() {
-  const vw = innerWidth, vh = innerHeight, real = vw <= 500;   // a real phone: no switch, no frame
-  const d = real ? 'phone' : (vw < 700 ? 'phone' : 'desktop');
-  let w = vw, h = vh, sc = 1, framed = false;
-  if (d === 'phone' && !real) { framed = true; w = 390; h = Math.min(844, vh - 76); }
-  if (d === 'desktop' && vw < 1280) { framed = true; w = 1280; h = 800; sc = Math.min((vw - 24) / w, (vh - 76) / h); }
-  S = sc;
-  const root = document.documentElement;
-  root.dataset.device = d; root.classList.toggle('framed', framed); root.classList.toggle('bare', real);
-  appEl.style.width = w + 'px'; appEl.style.height = h + 'px';
-  appEl.style.left = framed ? (vw - w * sc) / 2 + 'px' : '0'; appEl.style.top = framed ? '16px' : '0';
-  appEl.style.transform = sc !== 1 ? `scale(${sc})` : '';
-  appEl.style.setProperty('--aw', w / 100 + 'px'); appEl.style.setProperty('--ah', h + 'px');
+  document.documentElement.dataset.device = innerWidth < 900 ? 'phone' : 'desktop';
+  appEl.style.width = innerWidth + 'px';
+  appEl.style.height = innerHeight + 'px';
+  appEl.style.setProperty('--aw', innerWidth / 100 + 'px');
+  appEl.style.setProperty('--ah', innerHeight + 'px');
 }
 addEventListener('resize', layoutDevice); layoutDevice();
 </script>
@@ -833,9 +1000,11 @@ const color = m => m < 5 ? 'var(--green)' : m < 15 ? 'var(--amber)' : 'var(--red
 const duration = sec => { const m = Math.floor(sec / 60), s = Math.round(sec % 60); return m ? `${m}:${String(s).padStart(2, '0')} min` : `${s} s`; };
 
 let t = 0;
+const hasData = s => !s.cam || (s.detectedAt != null && performance.now() - s.detectedAt < 5000);
 function tick() {
   t++;
   for (const s of SPOTS) {
+    if (s.cam) continue;
     const target = s.base * (1 + 0.25 * Math.sin(t / 25 + s.phase));
     s.people = Math.max(0, Math.round(s.people + (target - s.people) * 0.25 + (Math.random() - 0.5) * 3));
     s.avg = Math.max(15, s.avg + (Math.random() - 0.5) * 4);
@@ -937,7 +1106,7 @@ function questTick() {
   }
   const busy = new Set(liveQuests().map(q => q.busy));
   for (const s of SPOTS) {
-    if (!s.items.length || s.vip || busy.has(s) || waitMin(s) < Q_START) continue;
+    if (!s.items.length || s.vip || s.cam || busy.has(s) || waitMin(s) < Q_START) continue;
     const quiet = quietFor(s); if (!quiet) continue;
     startQuest(s, quiet, codesFor(s, quiet));
   }
@@ -968,6 +1137,9 @@ const FORECAST = [
   { at: 98,  tag: 'Closing',   title: 'Beach Bar closes: its crowd moves inland', delay: 4, hits: { 'Main Bar': 16, 'Cocktail Bar': 14 } },
   { at: 130, tag: 'Exit',      title: 'Last set ends: everyone heads out', delay: 8, hits: { 'Gate': 90, 'Top-up': 18, 'Late-night food': 16 } },
 ].map((e, i) => ({ ...e, i, time: FC_T0 + e.at * MIN, prep: {}, regs: {}, fired: 0 }));
+// The forecast recycles rushes. A visitor's return deadline does not move.
+const artistDeadline = FORECAST.find(event => event.tag === 'Headliner').time;
+let returnForSet = false;
 const spotNamed = n => SPOTS.find(s => s.name === n);
 const minPer = (s, tills = s.tills) => s.avg / tills / 60;
 // predicted peak for one hit: the spot's usual crowd plus what this event adds
@@ -1055,7 +1227,7 @@ function renderPins() {
     s.el.setAttribute('aria-label', `${s.name}, ${m} min wait${admin && hot ? ', over 15 minutes' : ''}`);
     s.el.setAttribute('aria-pressed', s === selected);
   }
-  const n = SPOTS.filter(s => waitMin(s) > ALERT).length, a = document.getElementById('alerts');
+  const n = SPOTS.filter(s => hasData(s) && waitMin(s) > ALERT).length, a = document.getElementById('alerts');
   a.textContent = n ? `${n} ${n === 1 ? 'line' : 'lines'} over 15 min` : 'All lines under 15 min';
   a.classList.toggle('ok', !n);
 }
@@ -1080,7 +1252,7 @@ function search(q) {
   if (!toks.length) return [];
   const wantVip = toks.includes('vip');
   return SPOTS.filter(s => {
-    if (s.vip && !wantVip) return false;
+    if (!hasData(s) || (s.vip && !wantVip)) return false;
     const hay = `${s.name} ${s.zone} ${KEYWORDS[s.kind] || ''} ${s.vip ? 'vip' : ''}`.toLowerCase().split(/[\s,]+/);
     return toks.every(t => hay.some(w => w.startsWith(t)));
   }).sort((a, b) => walkMin(a) - walkMin(b));
@@ -1102,11 +1274,16 @@ function suggest(s) {
 }
 
 function renderPanel() {
+  if (selected && !hasData(selected)) {
+    panel.innerHTML = `<div class="panel__head"><h3>${selected.name}</h3>${closeBtn}</div>
+      <p class="sub">Data unavailable</p><div class="rows"><button class="btn btn--line" data-close-panel>Back to list</button></div>`;
+    return;
+  }
   if (admin) return renderAdmin();
   if (!selected) return renderFinder();
   const s = selected, m = waitMin(s), h = s.history, d = h[h.length - 1] - h[0];
-  const alt = SPOTS.filter(o => o.kind === s.kind && o !== s && (!o.vip || s.vip)).sort((a, b) => waitMin(a) - waitMin(b))[0];
-  const showAlt = alt && waitMin(alt) + 3 < m;
+  const alt = SPOTS.filter(o => hasData(o) && o.kind === s.kind && o !== s && (!o.vip || s.vip)).sort((a, b) => waitMin(a) - waitMin(b))[0];
+  const showAlt = !returnForSet && alt && waitMin(alt) + 3 < m;
   panel.innerHTML = `
     <div class="panel__head"><h3>${s.name}</h3>${closeBtn}</div>
     <p class="sub">${s.zone}</p>
@@ -1123,6 +1300,31 @@ function renderPanel() {
     <p class="alt"><button type="button" data-all>Back to search</button></p>`;
 }
 
+function artistResults(hits, minutesLeft) {
+  const routes = [];
+  for (const spot of hits) {
+    if (spot.vip || spot.tills <= 0 || !hasData(spot)) continue;
+    const walk = walkMin(spot), wait = waitMin(spot), service = minPer(spot), back = between(spot,YOU0);
+    if (!Number.isFinite(wait)) continue;
+    const trip = QWatchDecisions.artistTrip({walk,wait,service,back,minutesLeft});
+    if (trip.fits) routes.push({spot,walk,wait,service,back,trip});
+  }
+  if (!routes.length) return '<p class="empty">Go straight to the stage. No eligible match fits the time left.</p>';
+  routes.sort((a,b) => a.trip.total - b.trip.total);
+  ftBest = routes[0].spot;
+  return routes.map(({spot,walk,wait,service,back,trip},i) => `
+    <div class="hit trip">
+      <p class="hit__label">${i ? 'Also fits' : 'Fastest return'} · ${trip.spare} min spare</p>
+      <p class="hit__name">${spot.name}</p>
+      <p class="hit__zone num">Estimate: ${walk.toFixed(1)} min walk + ${wait.toFixed(1)} line + ${service.toFixed(1)} service + ${back.toFixed(1)} back to the viewing area.</p>
+      <p class="hit__zone num">${trip.required} min including a 3 min buffer.</p>
+      <div class="hit__actions">
+        ${i ? '' : '<button type="button" class="btn btn--primary btn--s" data-go>Show on map</button>'}
+        <button type="button" class="btn btn--line btn--s" data-i="${SPOTS.indexOf(spot)}">Details</button>
+      </div>
+    </div>`).join('');
+}
+
 // The search box is built once and kept, so typing isn't interrupted by the 3-second refresh.
 function renderFinder() {
   let input = panel.querySelector('#ftq');
@@ -1134,19 +1336,45 @@ function renderFinder() {
         <span class="sr">Search</span>
         <input id="ftq" type="search" placeholder="Search water, food, drinks, toilets" autocomplete="off" enterkeyhint="search" value="${esc(ftQuery)}">
       </label>
+      <label class="artist-option"><input id="artist-return" type="checkbox"> Back for Lil Vortex <span class="num" id="artist-time"></span></label>
       <div class="chips" role="group" aria-label="Quick searches">${FT.map(([k, label]) =>
         `<button type="button" data-chip="${label}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[k]}</svg>${label}</button>`).join('')}</div>
       <div id="ftres" aria-live="polite"></div>`;
     input = panel.querySelector('#ftq');
     input.addEventListener('input', () => { ftQuery = input.value; renderFinder(); renderPins(); });
     input.addEventListener('focus', () => panel.classList.add('open'));
+    const toggle = panel.querySelector('#artist-return');
+    toggle.onfocus = () => panel.classList.add('open');
+    toggle.onchange = () => {
+      returnForSet = toggle.checked;
+      panel.classList.add('open'); renderFinder(); renderPins();
+    };
   }
+  const now = Date.now(), minutesLeft = Math.floor((artistDeadline-now)/MIN);
+  const toggle = panel.querySelector('#artist-return');
+  if (now >= artistDeadline) returnForSet = false;
+  toggle.disabled = now >= artistDeadline;
+  toggle.checked = returnForSet;
+  panel.querySelector('#artist-time').textContent = toggle.disabled ? 'Set started' : minutesLeft + ' min left';
   panel.querySelectorAll('[data-chip]').forEach(c => c.setAttribute('aria-pressed', c.dataset.chip.toLowerCase() === ftQuery.trim().toLowerCase()));
 
   const res = panel.querySelector('#ftres'), q = ftQuery.trim();
   ftBest = null;
-  if (!q) { res.innerHTML = '<p class="empty">Search for what you need. You get the nearest place and how long its line is.</p>'; return; }
+  if (!q) {
+    res.innerHTML = returnForSet ? '<p class="empty">Search to check a round trip before the set.</p>'
+      : '<p class="empty">Search for what you need. You get the nearest place and how long its line is.</p>';
+    return;
+  }
   const hits = search(q);
+  if (returnForSet) {
+    const focused = res.contains(document.activeElement) ? document.activeElement : null;
+    res.innerHTML = artistResults(hits,minutesLeft);
+    if (focused) {
+      const selector = focused.dataset.i ? '[data-i="' + focused.dataset.i + '"]' : '[data-go]';
+      (res.querySelector(selector) || toggle).focus({preventScroll:true});
+    }
+    return;
+  }
   if (!hits.length) { res.innerHTML = `<p class="empty">Nothing matches “${esc(q)}”. Try water, food, drinks or toilets.</p>`; return; }
 
   const b = ftBest = hits[0], m = waitMin(b), walk = Math.max(1, Math.round(walkMin(b)));
@@ -1176,8 +1404,8 @@ function renderFinder() {
 
 function renderAdmin() {
   if (!selected) {
-    const hot = SPOTS.filter(s => waitMin(s) > ALERT).sort((a, b) => waitMin(b) - waitMin(a));
-    const rest = SPOTS.filter(s => waitMin(s) <= ALERT).sort((a, b) => waitMin(b) - waitMin(a));
+    const hot = SPOTS.filter(s => hasData(s) && waitMin(s) > ALERT).sort((a, b) => waitMin(b) - waitMin(a));
+    const rest = SPOTS.filter(s => hasData(s) && waitMin(s) <= ALERT).sort((a, b) => waitMin(b) - waitMin(a));
     const task = s => {
       const free = s.max - s.tills, sg = suggest(s);
       const tip = !free ? `All ${unit(s, 2)} are open. Redirect people to a nearby line.`
@@ -1202,7 +1430,7 @@ function renderAdmin() {
   const after = openN ? waitWith(s, s.tills + openN) : m;
   let hint;
   if (!free) {
-    const alt = SPOTS.filter(o => o.kind === s.kind && o !== s && !o.vip).sort((a, b) => waitMin(a) - waitMin(b))[0];
+    const alt = SPOTS.filter(o => hasData(o) && o.kind === s.kind && o !== s && !o.vip).sort((a, b) => waitMin(a) - waitMin(b))[0];
     hint = `All ${s.max} ${unit(s, 2)} are open.` + (alt ? ` Send people to <strong>${alt.name}</strong>, ${Math.round(waitMin(alt))} min wait.` : '');
   } else if (sg.reach) {
     hint = `Suggested: open <strong>${sg.n} more</strong>. The wait drops to about ${Math.round(waitWith(s, s.tills + sg.n))} min.`;
@@ -1269,7 +1497,7 @@ function delta(now, then, unitTxt, digits = 0) {
 }
 function renderKpis() {
   const ppl = SPOTS.reduce((a, s) => a + s.people, 0), w = avgWait(), ago = MH[Math.max(0, MH.length - 10)];
-  const hot = SPOTS.filter(s => waitMin(s) > ALERT).length;
+  const hot = SPOTS.filter(s => hasData(s) && waitMin(s) > ALERT).length;
   const open = SPOTS.reduce((a, s) => a + s.tills, 0), max = SPOTS.reduce((a, s) => a + s.max, 0);
   const served = SPOTS.reduce((a, s) => a + s.tills * 3600 / s.avg, 0);
   const top = SPOTS.reduce((a, s) => waitMin(s) > waitMin(a) ? s : a);
@@ -1296,11 +1524,12 @@ function renderLive() {
                     .sort((a, b) => waitMin(b) - waitMin(a));
   liveEl.querySelector('ul').innerHTML = list.map(s => { const m = waitMin(s); return `
     <li><button type="button" data-i="${SPOTS.indexOf(s)}" aria-current="${s === selected}" style="--c:${color(m)}">
-      <span class="nm">${s.name}</span><span class="mn num">${Math.round(m)} <small>min</small></span>
+      <span class="nm">${s.name}</span><span class="mn num">${hasData(s) ? Math.round(m) + ' min' : 'Data unavailable'}</span>
       <span class="bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, m / 30 * 100))}%"></i></span>
     </button></li>`; }).join('');
 }
 function renderTrend() {
+  if (selected && !hasData(selected)) { trendEl.textContent = 'Data unavailable'; return; }
   const s = selected, series = (s ? s.mh : MH.map(p => p.wait)).concat(s ? waitMin(s) : avgWait());
   const top = Math.max(20, Math.ceil(Math.max(...series) * 1.15 / 10) * 10), W = 600, H = 112;
   const X = i => i / (series.length - 1) * W, Y = v => H - v / top * H;
@@ -1325,7 +1554,7 @@ function renderTrend() {
 
 /* open / close map. History is optional: sandboxed viewers block it. */
 const mapview = document.getElementById('mapview');
-let pushed = false;
+const gamesview = document.getElementById('gamesview');
 function showMap() {
   if (!mapview.hidden) return;
   mapview.hidden = false; (appEl.scrollTop = 0, appEl.style.overflow = 'hidden');
@@ -1333,24 +1562,105 @@ function showMap() {
 }
 function hideMap() { if (mapview.hidden) return; mapview.hidden = true; appEl.style.overflow = ''; }
 
-document.querySelectorAll('[data-open-map]').forEach(a => a.onclick = e => {
-  e.preventDefault(); showMap();
-  try { history.pushState({ map: true }, '', '#map'); pushed = true; } catch (_) { pushed = false; }
-});
-document.querySelector('[data-close-map]').onclick = () => {
+let disposeHub;
+function hideGames() {
+  disposeHub?.();
+  disposeHub = null;
+  gamesview.hidden = true;
+  gamesview.querySelector('.games-error').hidden = true;
+}
+function showGames() {
+  hideGames();
+  gamesview.hidden = false;
+  const frame = document.createElement('iframe');
+  frame.className = 'games-frame';
+  frame.title = 'QWATCH arcade';
+  const error = gamesview.querySelector('.games-error');
+  const onMessage = e => {
+    if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
+    if (e.data?.type === 'arcade-ready') clearTimeout(timer);
+    if (e.data?.type === 'arcade-exit') goBack();
+  };
+  const timer = setTimeout(() => {
+    disposeHub();
+    error.hidden = false;
+    error.querySelector('button').focus();
+  }, 5000);
+  disposeHub = () => {
+    clearTimeout(timer);
+    removeEventListener('message', onMessage);
+    frame.remove();
+  };
+  addEventListener('message', onMessage);
+  frame.src = 'games/arcade.html?embed=hub';
+  gamesview.append(frame);
+}
+
+const hero = document.querySelector('.hero');
+const surfaces = ['map','quests','games'];
+let route = {view:'home', from:null}, localHistory = false, previousQuest, homeTrigger;
+const questPanes = () => [questview.querySelector('.questbody'), qlist.parentElement, plist.parentElement, qlist, plist];
+function navigate(view, {replace=false, restore=false}={}) {
+  const old = route.view;
+  const swap = (old === 'map' && view === 'quests') || (old === 'quests' && view === 'map');
+  const from = replace || view === 'home' ? null : swap ? route.from : old;
+  if (restore) {
+    route = history.state?.view === view ? history.state : {view,from:null};
+  } else {
+    route = {view,from};
+    try {
+      history[replace || swap ? 'replaceState' : 'pushState'](route, '',
+        location.pathname + location.search + (view === 'home' ? '' : '#' + view));
+    } catch { localHistory = true; }
+  }
+  if (old === 'home' && view !== 'home') homeTrigger = hero.querySelector('[data-open-' + view + ']');
+  if (old === 'quests' && view === 'games') {
+    previousQuest = {scroll:questPanes().map(el => el.scrollTop), focus:document.activeElement,
+      id:document.activeElement.dataset.play || document.activeElement.dataset.qmap};
+  }
+  clearTimeout(toastTimer);
+  toast.hidden = true;
+  hideGames(); hideMap(); hideQuests();
+  hero.inert = view !== 'home';
+  if (view === 'map') showMap();
+  if (view === 'quests') showQuests();
+  if (view === 'games') showGames();
+  appEl.style.overflow = view === 'home' ? '' : 'hidden';
+  let focus = view === 'home' ? homeTrigger || hero.querySelector('[data-open-map]')
+    : document.querySelector('[data-close-' + view + ']');
+  if (view === 'quests' && old === 'games' && previousQuest) {
+    const {scroll, id, focus:target} = previousQuest;
+    questPanes().forEach((el,i) => el.scrollTop = scroll[i]);
+    if (id) focus = questview.querySelector('[data-play="' + id + '"], [data-qmap="' + id + '"]') || focus;
+    else if (questview.contains(target)) focus = target;
+  }
+  focus?.focus({preventScroll:true});
+}
+function goBack() {
   if (admin) return showEntry();
-  hideMap();
-  if (pushed) { pushed = false; try { history.back(); } catch (_) {} }
+  if (!localHistory && route.from) {
+    try { history.back(); return; } catch { localHistory = true; }
+  }
+  const caller = route.from || 'home';
+  navigate(caller, {replace:true});
+  if (localHistory && caller === 'quests') route.from = 'home';
+}
+for (const view of surfaces) {
+  document.querySelectorAll('[data-open-' + view + ']').forEach(a => a.onclick = e => {
+    e.preventDefault(); navigate(view);
+  });
+  document.querySelector('[data-close-' + view + ']').onclick = goBack;
+}
+gamesview.querySelector('[data-retry-games]').onclick = () => {
+  showGames(); gamesview.querySelector('[data-close-games]').focus();
 };
+const hashView = () => surfaces.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
 addEventListener('popstate', () => {
-  if (admin) return;
-  if (location.hash === '#map') showMap(); else { pushed = false; hideMap(); }
-  if (location.hash === '#quests') showQuests(); else { qPushed = false; hideQuests(); }
+  if (!admin && entry.hidden) navigate(hashView(), {restore:true});
 });
 
 /* quest page (festival-goers) */
 const questview = document.getElementById('questview'), qlist = document.getElementById('qlist'), plist = document.getElementById('plist');
-let qPushed = false;
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const clock = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const newCode = () => 'BP-' + Array.from({ length: 4 }, () => 'ACDEFGHJKMNPQRTUVWXY3479'[Math.floor(Math.random() * 24)]).join('');
@@ -1409,7 +1719,7 @@ function renderQuests() {
                                                     : 'Your line is short, so no quest needed.')
                                    : 'No quests for you right now. When you wait in a long line, a quest comes to your phone.'}</p>`)
     + (done.length ? `<h3 class="qsection">Just finished</h3><div class="qgrid">${done.map(questCard).join('')}</div>` : '');
-  plist.innerHTML = SPOTS.filter(s => s.items.length && !s.vip).sort((a, b) => !!dealAt(b) - !!dealAt(a) || waitMin(a) - waitMin(b)).map(s => {
+  plist.innerHTML = SPOTS.filter(s => s.items.length && !s.vip && !s.cam).sort((a, b) => !!dealAt(b) - !!dealAt(a) || waitMin(a) - waitMin(b)).map(s => {
     const dq = dealAt(s), w = waitMin(s);
     const tag = dq ? `<em class="on">Quest deal</em>` : w >= Q_START ? '<em>Busy, normal price</em>' : '<em>Normal price</em>';
     return `<li><div class="pl-head"><span>${s.name} <span class="num" style="color:${color(w)}">${Math.round(w)} min</span></span>${tag}</div>
@@ -1429,30 +1739,19 @@ function hideQuests() {
   closeGame();
   if (mapview.hidden) appEl.style.overflow = '';
 }
-document.querySelectorAll('[data-open-quests]').forEach(a => a.onclick = e => {
-  e.preventDefault(); showQuests();
-  try { history.pushState({ quests: true }, '', '#quests'); qPushed = true; } catch (_) { qPushed = false; }
-});
-questview.querySelector('[data-close-quests]').onclick = () => {
-  hideQuests();
-  if (qPushed) { qPushed = false; try { history.back(); } catch (_) {} }
-};
 questview.addEventListener('click', e => {
   const b = e.target.closest('button[data-play], button[data-qmap]'); if (!b || b.closest('#game')) return;
   const q = quests.find(x => x.id === +(b.dataset.play || b.dataset.qmap)); if (!q) return;
   if (b.dataset.play) return openGame(q);
   // show the quiet spot on the map; Back from the map returns to the festival page
-  hideQuests();
-  try { if (qPushed) history.replaceState({ map: true }, '', '#map'); else history.pushState({ map: true }, '', '#map'); pushed = true; } catch (_) { pushed = false; }
-  qPushed = false;
-  showMap(); select(q.target); requestAnimationFrame(() => focusSpot(q.target));
+  navigate('map'); select(q.target); requestAnimationFrame(() => focusSpot(q.target));
 });
 
 /* GPS (simulated): where this festival-goer stands. Default: in the first long line that has a quest. */
 let gpsAt = liveQuests()[0]?.busy || null;
 const gpsSel = document.getElementById('gpsAt');
 gpsSel.innerHTML = '<option value="">Walking around, not in a line</option>'
-  + SPOTS.filter(s => s.items.length && !s.vip).map(s => `<option value="${SPOTS.indexOf(s)}">In the ${s.name} line</option>`).join('');
+  + SPOTS.filter(s => s.items.length && !s.vip && !s.cam).map(s => `<option value="${SPOTS.indexOf(s)}">In the ${s.name} line</option>`).join('');
 function placeYou() {
   gpsSel.value = gpsAt ? SPOTS.indexOf(gpsAt) : '';
   const p = gpsAt ? { x: gpsAt.x - 14, y: gpsAt.y + 18 } : YOU0;   // stand just behind the spot's pin
@@ -1465,7 +1764,7 @@ gpsSel.onchange = () => { gpsAt = gpsSel.value === '' ? null : SPOTS[gpsSel.valu
 const toast = document.getElementById('toast'), notified = new Set();
 let toastTimer = 0;
 function notifyQuests(live) {
-  if (admin || !entry.hidden) return;
+  if (admin || !entry.hidden || !gamesview.hidden) return;
   const q = live.find(q => !q.mine && !notified.has(q.id)); if (!q) return;
   live.forEach(x => notified.add(x.id));
   if (!questview.hidden) return;                              // already looking at it
@@ -1481,27 +1780,34 @@ toast.addEventListener('click', e => {
   if (e.target.closest('[data-toast-close]')) { toast.hidden = true; return; }
   if (!e.target.closest('[data-toast-open]')) return;
   toast.hidden = true;
-  if (!mapview.hidden) {                                      // from the map: swap #map for #quests
-    hideMap(); try { if (pushed) history.replaceState({ quests: true }, '', '#quests'); else history.pushState({ quests: true }, '', '#quests'); qPushed = true; } catch (_) { qPushed = false; }
-    pushed = false; showQuests();
-  } else document.querySelector('[data-open-quests]').click();
+  navigate('quests');
 });
 
 /* minigames: winning one gives a quest code, while the quest still has codes left.
    Each game: { id, name, how, play(box, signal) } -> Promise<{ won, text }>. play() builds its UI inside box,
    resolves when the round ends, and must stop when signal aborts (dialog closed).
-   The games come from BP Arcade (games/arcade.html, run with ?quest=<id>): the 5 that work in a loud, bright,
-   crowded festival line. Picked for: no sound needed (bass and crowd drown it), big high-contrast targets,
-   one hand, under a minute, nobody else needed. Left out: 1 intro quiz, 2 tap on beat and 10 singing line
-   (need sound), 8 trace the logo (precise drawing while people bump you), 9 duel (needs a second person).
-   A win is the game's own "good round" rule, the one that unlocks its badge. */
-const arcadeGame = (id, name, how) => ({ id, name, how, play: (box, signal) => new Promise(done => {
-  box.innerHTML = `<iframe class="game__frame" src="games/arcade.html?quest=${id}" title="${name}"></iframe>`;
-  const frame = box.firstChild;
-  const finish = r => { removeEventListener('message', onMsg); box.innerHTML = ''; done(r); };
-  const onMsg = e => { if (e.source === frame.contentWindow && e.data?.type === 'bp-quest') finish({ won: !!e.data.won, text: e.data.text || '' }); };
+   All seven run locally and use the same win condition as their arcade badge. */
+const arcadeGame = (id, name, how) => ({ id, name, how, offline:true, play: (box, signal) => new Promise(done => {
+  const frame = document.createElement('iframe');
+  frame.className = 'game__frame';
+  frame.title = name;
+  const finish = result => {
+    removeEventListener('message', onMsg);
+    signal.removeEventListener('abort', abort);
+    frame.remove(); done(result);
+  };
+  const abort = () => finish(null);
+  const onMsg = e => {
+    if (signal.aborted || signal !== gameRun?.ctl.signal || e.origin !== location.origin || e.source !== frame.contentWindow) return;
+    const data = e.data;
+    if (data?.type === 'arcade-exit') return closeGame();
+    if (data?.type !== 'bp-quest' || data.game !== id || typeof data.won !== 'boolean') return;
+    finish({ won:data.won, text:typeof data.text === 'string' ? data.text : '' });
+  };
   addEventListener('message', onMsg);
-  signal.addEventListener('abort', () => finish({ won: false, text: '' }));
+  signal.addEventListener('abort', abort);
+  frame.src = 'games/arcade.html?quest=' + id;
+  box.append(frame);
 }) });
 const MINIGAMES = [
   arcadeGame(3, 'Catch the wristbands', 'Slide to catch the BP wristbands and dodge the obstacles. Win: 100 points.'),
@@ -1509,20 +1815,38 @@ const MINIGAMES = [
   arcadeGame(5, 'Find the gold wristband', 'Find the gold wristband hidden in 3 scenes, 20 s each. Win: find them all.'),
   arcadeGame(6, 'Simon BP', 'Watch the neon pads light up, then repeat the sequence. Win: reach round 5.'),
   arcadeGame(7, 'Emoji line-up', 'Guess the artist or song from the emoji. Win: 80 points.'),
+  arcadeGame(11, 'Light Rig', 'Light all nine in 25s. Each tap flips one light and its neighbors above, below, left and right. Reset keeps the clock running.'),
+  arcadeGame(12, 'Queue Switch', 'Assign four people per round. Minimize the longer wait in at least two of three rounds before 30s. Undo before the fourth choice.'),
 ];
+let bag = [], lastDraw;
+function drawGame() {
+  if (!bag.length) {
+    bag = MINIGAMES.slice();
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    const end = bag.length - 1;
+    if (bag[end] === lastDraw) [bag[0], bag[end]] = [bag[end], bag[0]];
+  }
+  lastDraw = bag.pop();
+  return lastDraw;
+}
 const gameEl = document.getElementById('game');
 let gameRun = null, gameChoice = '';                 // '' = random, as festival-goers get it
 function closeGame() {
   if (gameEl.hidden) return;
   gameRun?.ctl.abort(); const q = gameRun?.q; gameRun = null;
-  gameEl.hidden = true; gameEl.innerHTML = '';
+  gameEl.hidden = true; gameEl.replaceChildren();
+  questview.querySelector('.maphead').inert = questview.querySelector('.questbody').inert = false;
   renderQuests();
-  if (q) questview.querySelector(`[data-play="${q.id}"], [data-qmap="${q.id}"]`)?.focus();
+  if (q) (questview.querySelector('[data-play="' + q.id + '"], [data-qmap="' + q.id + '"]') || questview.querySelector('[data-close-quests]')).focus();
 }
 async function openGame(q, focusPick) {
   gameRun?.ctl.abort();
   const run = gameRun = { q, ctl: new AbortController() };
-  const game = MINIGAMES.find(g => String(g.id) === gameChoice) || MINIGAMES[Math.floor(Math.random() * MINIGAMES.length)];
+  const game = MINIGAMES.find(g => String(g.id) === gameChoice) || drawGame();
+  questview.querySelector('.maphead').inert = questview.querySelector('.questbody').inert = true;
   gameEl.hidden = false;
   gameEl.innerHTML = `
     <div class="game__card">
@@ -1533,12 +1857,14 @@ async function openGame(q, focusPick) {
           <option value="">Random (festival mode)</option>
           ${MINIGAMES.map(g => `<option value="${g.id}"${String(g.id) === gameChoice ? ' selected' : ''}>${g.name}</option>`).join('')}
         </select></label>
-      <h3 class="quest__name" id="gametitle">${game.name}</h3>
-      <p class="quest__note">${game.how}</p>
+      <div class="game__instructions">
+        <h3 class="quest__name" id="gametitle">${game.name}</h3>
+        <p class="quest__note">${game.how}</p>
+      </div>
       <div class="game__box"></div>
       <div class="game__result" aria-live="polite"></div>
     </div>`;
-  if (focusPick) gameEl.querySelector('[data-game-pick]').focus();
+  gameEl.querySelector(focusPick ? '[data-game-pick]' : '[data-game-close]').focus();
   const r = await game.play(gameEl.querySelector('.game__box'), run.ctl.signal);
   if (gameRun !== run) return;                              // closed or restarted meanwhile
   const res = gameEl.querySelector('.game__result'), left = q.codes - q.won, note = r.text ? `<p class="quest__note">${esc(r.text)}</p>` : '';
@@ -1564,18 +1890,32 @@ gameEl.addEventListener('change', e => {
   if (!e.target.matches('[data-game-pick]') || !gameRun) return;
   gameChoice = e.target.value; openGame(gameRun.q, true);
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') closeGame(); });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (!gameEl.hidden) closeGame();
+  else if (!toast.hidden) toast.hidden = true;
+  else if (!admin && route.view !== 'home') goBack();
+});
 
 /* start screen: festival-goer or organizer */
 const entry = document.getElementById('entry');
+let campaignUI, leaveCamera;
+const campaignButton = document.querySelector('[data-campaign]');
 function showEntry() {
-  hideMap(); if (pushed) { pushed = false; try { history.back(); } catch (_) {} }
+  closeComparison();
+  if (admin) { campaignUI?.close(); leaveCamera?.(); }
+  campaignButton.hidden = true;
+  navigate('home', {replace:true});
+  hero.inert = true;
+  admin = false;
+  document.body.classList.remove('admin', 'fc');
   entry.hidden = false; (appEl.scrollTop = 0, appEl.style.overflow = 'hidden');
   document.body.classList.add('picking');          // start page: no organizer camera button
   entry.querySelector('.role').focus();
 }
-function chooseRole(role) {
+function chooseRole(role, view = 'home') {
   admin = role === 'admin';
+  campaignButton.hidden = !admin || !campaignUI;
   document.body.classList.toggle('admin', admin);
   document.body.classList.remove('picking');
   document.body.classList.remove('fc'); document.querySelectorAll('[data-vtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.vtab === 'live'));
@@ -1584,11 +1924,17 @@ function chooseRole(role) {
   selected = null; mode = 'list'; panel.classList.remove('open');
   entry.hidden = true; appEl.style.overflow = '';
   render();
-  if (admin) showMap();
+  if (admin) {
+    hero.inert = true;
+    showMap();
+    mapview.querySelector('[data-close-map]').focus();
+  } else navigate(view, {replace:true});
 }
 /* organizer: Live / Forecast tabs */
 const fcEl = document.getElementById('forecast');
 function setVTab(tab) {
+  closeComparison();
+  campaignUI?.close();
   document.body.classList.toggle('fc', tab === 'forecast');
   document.querySelectorAll('[data-vtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.vtab === tab));
   render();
@@ -1615,6 +1961,7 @@ function renderForecast() {
       <div class="fc-ev__top num"><span class="fc-tag">${live ? 'Happening now' : ev.tag}</span><span>${clock(ev.time)}${live ? '' : `, ${inMin(ev.time - now)}`}</span></div>
       <h4>${ev.title}</h4>
       <p class="num">${eventTxt}</p>
+      ${ev === nova ? '<button class="btn btn--s" type="button" data-compare>Compare responses</button>' : ''}
       <table class="fc-tbl num"><thead><tr><th>Line</th><th>Usual</th><th>Predicted peak</th><th>With actions</th></tr></thead><tbody>
         ${rows.map(r => `<tr><td>${r.s.name}</td><td>${Math.round(r.s.base0 * minPer(r.s))} min</td>
           <td><b style="color:${color(r.peak)}">${Math.round(r.peak)} min</b></td>
@@ -1637,8 +1984,68 @@ function renderForecast() {
     <div class="fc-line num" aria-hidden="true"><span class="now">Now</span>${ticks}${marks}</div>
     <div class="fc-grid">${cards}</div>`;
 }
+const comparison = document.getElementById('comparison');
+const rushInputs = document.getElementById('rush-inputs');
+const minuteSlider = document.getElementById('rush-minute');
+const nova = FORECAST.find(event => event.tag === 'Set ends' && event.title.startsWith('Nova Kid'));
+let compareRush, strategies;
+function closeComparison(restore = false) {
+  if (comparison.hidden) return;
+  comparison.hidden = true;
+  fcEl.inert = false;
+  compareRush = strategies = null;
+  if (restore) fcEl.querySelector('[data-compare]')?.focus();
+}
+function showMinute() {
+  const minute = minuteSlider.valueAsNumber;
+  document.getElementById('minute-number').value = minute;
+  const scale = Math.max(1,...strategies.map(s => s.peakWait));
+  const titles = ['Current registers','One more at Main (if available)','Extra register + redirects'];
+  const bar = (name,wait,remaining) => `<div class="lane-wait">
+    <b>${name}</b> · ${wait.toFixed(1)} min · ${remaining} left
+    <div aria-hidden="true"><i style="width:${100*wait/scale}%"></i></div></div>`;
+  document.getElementById('strategies').innerHTML = strategies.map((s,i) => {
+    const m = s.minutes[minute-1];
+    return `<section class="cp-card"><h3>${titles[i]}</h3>
+      <dl><dt>Peak wait</dt><dd>${s.peakWait.toFixed(1)} min</dd>
+      <dt>Orders served</dt><dd>${s.served}</dd><dt>People remaining</dt><dd>${s.remaining}</dd></dl>
+      <p>Minute ${minute}: +${m.arrivals} arrivals · ${m.moved} redirected · ${m.served} served</p>
+      ${bar('Main Bar',m.mainWait,m.mainRemaining)}${bar('Beach Bar',m.beachWait,m.beachRemaining)}
+    </section>`;
+  }).join('');
+}
+function projectRush() {
+  const valid = rushInputs.checkValidity();
+  document.getElementById('rush-error').hidden = valid;
+  document.getElementById('rush-output').hidden = !valid;
+  if (!valid) return;
+  strategies = compareRush(Object.fromEntries([...rushInputs.querySelectorAll('input')].map(el => [el.name,el.valueAsNumber])));
+  showMinute();
+}
+function resetComparison() {
+  rushInputs.reset(); minuteSlider.value = '1'; projectRush();
+}
+function openComparison() {
+  const main = spotNamed('Main Bar'), beach = spotNamed('Beach Bar'), walk = between(main,beach);
+  compareRush = QWatchDecisions.createRushComparison({main,beach,walk});
+  const describe = s => s.name + ': ' + s.people + ' waiting, ' + s.tills + '/' + s.max + ' registers, ' + s.avg.toFixed(1) + ' s/order';
+  document.getElementById('compare-base').textContent = describe(main) + ' · ' + describe(beach) + ' · ' + walk.toFixed(1) + ' min walk';
+  rushInputs.elements.arrivals.defaultValue = nova.hits['Main Bar'];
+  resetComparison();
+  fcEl.inert = true;
+  comparison.hidden = false;
+  comparison.scrollTop = 0;
+  document.getElementById('compare-title').focus();
+}
+rushInputs.oninput = projectRush;
+rushInputs.onsubmit = e => e.preventDefault();
+minuteSlider.oninput = showMinute;
+comparison.querySelector('[data-compare-reset]').onclick = resetComparison;
+comparison.querySelector('[data-compare-close]').onclick = () => closeComparison(true);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeComparison(true); });
 fcEl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-compare')) return openComparison();
   if (b.dataset.fire) { fireEvent(FORECAST[b.dataset.fire]); return render(); }
   const [i, name, n] = (b.dataset.prep || b.dataset.regs || '').split('|'); const ev = FORECAST[i]; if (!ev) return;
   if (b.dataset.prep) { if (ev.prep[name]) delete ev.prep[name]; else ev.prep[name] = predictHit(ev, name).quest; }
@@ -1648,7 +2055,7 @@ fcEl.addEventListener('click', e => {
 });
 document.getElementById('alerts').onclick = () => { selected = null; mode = 'list'; panel.classList.add('open'); render(); };
 entry.querySelectorAll('[data-role]').forEach(b => b.onclick = () => chooseRole(b.dataset.role));
-document.querySelector('[data-switch-view]').onclick = () => { toast.hidden = true; showEntry(); };
+document.querySelector('[data-switch-view]').onclick = showEntry;
 
 
 /* pinch / drag / wheel zoom */
@@ -1715,8 +2122,8 @@ addEventListener('pointermove', e => {
   if (!moved && (p.length > 1 || Math.hypot(c.x - g.c.x, c.y - g.c.y) > 6)) { moved = true; stage.classList.add('dragging'); }
   if (!moved) return;
   const nz = Math.min(MAXZ, Math.max(1, g.d && p.length > 1 ? g.z * spread(p) / g.d : g.z));
-  const mx = ((g.c.x - r.left) / S - g.tx) / g.z, my = ((g.c.y - r.top) / S - g.ty) / g.z;   // map point under the fingers at start
-  z = nz; tx = (c.x - r.left) / S - mx * z; ty = (c.y - r.top) / S - my * z; apply();
+  const mx = (g.c.x - r.left - g.tx) / g.z, my = (g.c.y - r.top - g.ty) / g.z;
+  z = nz; tx = c.x - r.left - mx * z; ty = c.y - r.top - my * z; apply();
 });
 function endPointer(e) {
   if (!touches.delete(e.pointerId)) return;
@@ -1731,7 +2138,7 @@ stage.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preve
 stage.addEventListener('wheel', e => {
   e.preventDefault();
   const r = stage.getBoundingClientRect();
-  zoomAt(z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025)), (e.clientX - r.left) / S, (e.clientY - r.top) / S);
+  zoomAt(z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025)), e.clientX - r.left, e.clientY - r.top);
 }, { passive: false });
 // Safari: stop the page itself from zooming
 ['gesturestart', 'gesturechange'].forEach(t => stage.addEventListener(t, e => e.preventDefault()));
@@ -1753,6 +2160,7 @@ function focusSpot(s) {
 /* live updates */
 let last = Date.now();
 render();
+if (hashView() !== 'home') chooseRole('user', hashView());
 setInterval(() => { tick(); questTick(); forecastTick(); if (t % 20 === 0) minuteTick(); render(); last = Date.now(); }, 3000);
 setInterval(() => {                      // quest countdowns tick every second
   if (!questview.hidden) questview.querySelectorAll('[data-ends]').forEach(el => el.textContent = mmss(+el.dataset.ends - Date.now()));
@@ -1951,11 +2359,187 @@ setInterval(() => {
 })();
 </script>
 <script>
-/* ===== Live camera (client side of camera-plugin) ===== */
-/* Live camera counting for Queue Watch.
-   Reads a camera (the Hikvision via OBS Virtual Camera), counts people with
-   COCO-SSD in the browser and feeds the count into one spot on the map.
-   Nothing is recorded or sent anywhere: frames stay in this tab. */
+function createOperator({request, qr}) {
+  const panel = document.getElementById('campaign');
+  const trigger = document.querySelector('[data-campaign]');
+  const get = selector => panel.querySelector(selector);
+  const source = get('#cp-source'), error = get('#cp-error'), pair = get('[data-pair-toggle]');
+  const panes = mapview.querySelectorAll('.mapbody, #forecast, #kpis');
+  const stats = (id, fields) => {
+    const list = get(id);
+    let i = 0;
+    for (const [label, value] of Object.entries(fields)) {
+      let dd = list.children[i++ * 2 + 1];
+      if (!dd) {
+        const dt = document.createElement('dt'); dt.textContent = label;
+        dd = document.createElement('dd'); list.append(dt,dd);
+      }
+      if (dd.textContent !== String(value)) dd.textContent = value;
+    }
+  };
+  let controller, timer, version = 0, writing = false, sampleWrite, switching = false;
+  let operator, synthetic = false, simulated = 0;
+  const calculator = get('#what-if');
+  function calculate() {
+    const output = get('#scenario');
+    const input = Object.fromEntries([...calculator.querySelectorAll('input')].map(el => [el.name,el.valueAsNumber]));
+    try {
+      const {net,breakEven} = QWatchDecisions.sponsorResult(input);
+      output.textContent = 'Hypothetical net: ' + (net > 0 ? '+' : '') + net + ' lei. ' +
+        'Break-even: ' + (breakEven === null ? 'unavailable at zero margin' : breakEven + (breakEven === 1 ? ' additional order' : ' additional orders')) +
+        '. ' + (net <= 0 ? 'Do not fund.' : 'Positive in this scenario only.');
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e;
+      output.textContent = 'Enter whole numbers within the stated ranges.';
+    }
+  }
+  calculator.onsubmit = e => e.preventDefault();
+  calculator.oninput = calculate;
+  calculate();
+  function display({state:s, rehearsal}) {
+    get('#sponsor-funnel').textContent = 'Attempts: ' + s.starts + ' → Issued: ' + s.issued + ' → Verified redemptions: ' + s.redeemed;
+    stats('#sponsor-stats', {'Expired vouchers':s.expired,'Committed (incl. spend)':(s.spentLei+s.reservedLei) + ' lei',
+      'Spent':s.spentLei + ' lei','Redeemed / issued':s.issued ? (100*s.redeemed/s.issued).toFixed(1) + '%' : '—',
+      'Spend / redemption':s.redeemed ? (s.spentLei/s.redeemed).toFixed(2) + ' lei' : '—'});
+    synthetic = rehearsal;
+    get('#cp-rehearsal').hidden = get('#cp-synthetic').hidden = !synthetic;
+    source.value = synthetic ? 'rehearsal' : 'camera';
+    get('#cp-input').value = simulated;
+    get('#cp-status').textContent = s.status.toUpperCase();
+    stats('#cp-signal', {
+      'Detected people':s.count ?? 'Data unavailable',
+      'Last fresh sample':s.sampledAt === null ? '—' : new Date(s.sampledAt).toLocaleTimeString(),
+      'Available places':s.available
+    });
+    get('#cp-signal dt').textContent = synthetic ? 'Synthetic people' : 'Detected people';
+    stats('#cp-ledger', {'Attempts started':s.starts,'Active reservations':s.playing,'Issued (total)':s.issued,
+      'Expired':s.expired,'Redeemed':s.redeemed,'Budget':s.budgetLei + ' lei','Reserved':s.reservedLei + ' lei',
+      'Spent':s.spentLei + ' lei','Remaining after spend':(s.budgetLei-s.spentLei) + ' lei',
+      'Uncommitted':(s.budgetLei-s.spentLei-s.reservedLei) + ' lei'});
+    const enabled = {arm:['idle','paused'].includes(s.status),pause:s.status === 'armed',
+      end:['armed','paused'].includes(s.status),reset:s.status === 'ended' && !s.reservedLei};
+    for (const button of panel.querySelectorAll('[data-control]')) button.disabled = writing || !enabled[button.dataset.control];
+    source.disabled = writing || s.status !== 'idle';
+    for (const button of panel.querySelectorAll('[data-delta]')) button.disabled = writing || (button.dataset.delta === '1' ? simulated >= 50 : simulated <= 0);
+  }
+  function hideKey() {
+    get('#cp-private').hidden = true;
+    get('#cp-key').textContent = '';
+    get('#cp-pair-qr').replaceChildren();
+    pair.textContent = 'Pair merchant'; pair.setAttribute('aria-expanded','false');
+  }
+  pair.onclick = () => {
+    if (!get('#cp-private').hidden) return hideKey();
+    get('#cp-key').textContent = operator.pairingKey;
+    qr(get('#cp-pair-qr'), operator.merchantUrl + '#pair=' + operator.pairingKey);
+    get('#cp-private').hidden = false;
+    pair.textContent = 'Hide pairing'; pair.setAttribute('aria-expanded','true');
+  };
+  function fail(e) {
+    if (!panel.hidden) error.textContent = e.code ? 'Request refused: ' + e.code : 'Connection lost. Check the current state before retrying.';
+  }
+  // Camera frames are disposable. A final loss notification must follow any accepted frame.
+  function send(source, count) {
+    const job = request('sample',{source,count});
+    sampleWrite = job;
+    const done = () => { if (sampleWrite === job) sampleWrite = null; };
+    job.then(done,done);
+    return job;
+  }
+  function cameraSample(kind,count) {
+    if (!admin || synthetic || switching || sampleWrite) return;
+    send(kind,count).catch(fail);
+  }
+  function invalidate() {
+    if (synthetic || switching) return;
+    const notify = () => fetch('/live/api/sample', {method:'POST',keepalive:true,
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({source:'unavailable',count:null})})
+      .then(r => { if (!r.ok) throw new Error('Sample rejected'); });
+    const job = sampleWrite ? sampleWrite.then(notify,notify) : notify();
+    sampleWrite = job;
+    job.catch(fail).finally(() => { if (sampleWrite === job) sampleWrite = null; });
+  }
+  async function poll(session) {
+    clearTimeout(timer);
+    const stamp = version;
+    try {
+      const data = await request('operator', undefined, session.signal);
+      if (controller !== session || version !== stamp || writing) return;
+      if (!operator) {
+        for (const key of ['fan','merchant']) {
+          const link = get('#cp-' + key);
+          link.href = link.textContent = data[key + 'Url'];
+        }
+        qr(get('#cp-fan-qr'),data.fanUrl);
+        pair.disabled = false;
+        if (data.rehearsal && data.state.count !== null) simulated = data.state.count;
+      }
+      operator = data;
+      display(data);
+      if (data.rehearsal && !writing && !sampleWrite && data.state.status !== 'ended') {
+        const result = await send('rehearsal',simulated);
+        if (session === controller && stamp === version) display(result);
+      }
+    } catch (e) {
+      if (controller === session && version === stamp) {
+        fail(e);
+        get('#cp-status').textContent = 'Data unavailable';
+        get('#cp-signal').replaceChildren();
+      }
+    } finally {
+      if (controller === session) timer = setTimeout(() => poll(session), 1000);
+    }
+  }
+  async function update(action,kind,amount) {
+    if (writing || !operator) return;
+    if (action === 'reset' && !confirm('Reset the ended campaign? This clears session entitlements and totals.')) return;
+    const session = controller;
+    version++; writing = true; switching = !!kind;
+    error.textContent = '';
+    for (const el of panel.querySelectorAll('[data-control], [data-delta], select')) el.disabled = true;
+    try {
+      if (sampleWrite) await sampleWrite.catch(() => {});
+      if (session !== controller) return;
+      const data = action ? await request('control',{action})
+        : await send(kind,kind === 'rehearsal' ? amount : null);
+      if (session !== controller) return;
+      if (kind === 'rehearsal') simulated = amount;
+      if (action === 'reset') simulated = 0;
+      operator = {...operator,...data};
+    } catch (e) { if (session === controller) fail(e); }
+    finally {
+      switching = writing = false; version++;
+      if (session === controller) { display(operator); (action ? panel.querySelector('[data-control]:enabled') : kind === 'rehearsal' && amount !== undefined ? get('[data-delta="1"]') : source)?.focus({preventScroll:true}); }
+    }
+  }
+  source.onchange = () => update(null,source.value === 'camera' ? 'unavailable' : 'rehearsal',simulated);
+  panel.addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (button?.dataset.control) update(button.dataset.control);
+    if (button?.dataset.delta) update(null,'rehearsal',simulated + Number(button.dataset.delta));
+  });
+  function close() {
+    if (panel.hidden) return;
+    controller.abort(); controller = null; version++; clearTimeout(timer);
+    hideKey(); operator = null; pair.disabled = true;
+    panel.hidden = true;
+    panes.forEach(el => el.inert = false);
+    trigger.focus();
+  }
+  trigger.onclick = () => {
+    if (!admin || !panel.hidden) return;
+    closeComparison();
+    panel.hidden = false; panel.scrollTop = 0;
+    panes.forEach(el => el.inert = true);
+    error.textContent = ''; get('#campaign-title').focus();
+    controller = new AbortController(); poll(controller);
+  };
+  get('[data-cp-close]').onclick = close;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) close(); });
+  return {close, cameraSample, invalidate};
+}
+
+/* Capture and detection are local. Only the aggregate count can leave this tab. */
 (() => {
   const DETECT_MS = 700;      // time between detections
   const MIN_SCORE = 0.4;      // detection confidence for a person
@@ -1974,7 +2558,7 @@ setInterval(() => {
 
   const css = `
   .cam-toggle { position: fixed; left: 12px; bottom: 12px; z-index: 1001; display: flex; align-items: center; gap: 8px;
-    height: 36px; padding: 0 14px; background: #1A1A1A; border: 1px solid #333; border-radius: var(--r);
+    height: 44px; padding: 0 14px; background: #1A1A1A; border: 1px solid #333; border-radius: var(--r);
     font: 700 13px var(--body); color: var(--ink); cursor: pointer; }
   .cam-toggle[hidden] { display: none; }
   .cam-toggle i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
@@ -1996,11 +2580,17 @@ setInterval(() => {
   .kiosk-feed canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rule); border-radius: var(--r); }
   .kiosk-feed p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
   .cam.big { width: min(960px, calc(100vw - 24px), calc((100vh - 470px) * 16 / 9 + 30px)); min-width: 340px; }
+  .cam, .cam.big { max-width: calc(100vw - 24px); min-width: 0; max-height: calc(100dvh - 76px); bottom: 64px; overflow: auto; }
+  .cam select, .cam input { min-width: 0; }
+  .cam .row button, .cam select { min-height: 44px; }
   .cam .view { cursor: zoom-in; } .cam.big .view { cursor: zoom-out; }
   .cam h3 { margin: 0 0 10px; font: 400 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
   .cam .view { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rule); overflow: hidden; }
   .cam video { display: none; }
+  .cam canvas, .kiosk-feed canvas { object-fit: contain; }
   .cam canvas { width: 100%; height: 100%; display: block; }
+  .cam .zone-info, .cam .zone-rate { margin: 8px 0; }
+  .cam .zone-rate { color: #ffc400; }
   .cam .count { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: rgba(0,0,0,.75); font: 400 26px/1.1 var(--display); }
   .cam .count small { font: 600 11px var(--body); color: var(--muted); margin-left: 4px; }
   .cam .msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: var(--muted); }
@@ -2055,6 +2645,8 @@ setInterval(() => {
       <details class="drop sect" data-ui="cam-zone"${uiOpen('cam-zone', false)}><summary><span>Count zone</span><span class="drop-n" data-k="sum-zone"></span></summary>
       <p class="zone"><span>Drag the corners on the picture. Only people standing inside are counted.</span><button type="button" data-act="zone-reset">Reset</button></p>
       <p class="multi" data-k="multi">Only this camera on this spot.</p>
+      <p class="zone-info" role="status">Service runs toward the bottom of the zone.</p>
+      <p class="zone-rate num">Data unavailable</p>
       </details>
       <p class="note">Counting runs in this browser. No video is saved or sent.</p>
     </section>`);
@@ -2082,7 +2674,7 @@ setInterval(() => {
   const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
   const OLD_FULL = '[[0.02,0.02],[0.98,0.02],[0.98,0.98],[0.02,0.98]]';   // earlier default, 2% short of the edges
   let zonePts = (() => { try { const v = store('zone2'), z = JSON.parse(v); if (v !== OLD_FULL && Array.isArray(z) && z.length === 4) return z; } catch (_) {} return FULL.map(p => [...p]); })();
-  const saveZone = () => { store('zone2', JSON.stringify(zonePts.map(p => p.map(v => Math.round(v * 1000) / 1000)))); zoneNote(); };
+  const saveZone = () => { invalidateCount(); store('zone2', JSON.stringify(zonePts.map(p => p.map(v => Math.round(v * 1000) / 1000)))); zoneNote(); };
   const inside = (x, y) => {                         // point in polygon, ray casting
     let r = false;
     for (let i = 0, j = 3; i < 4; j = i++) {
@@ -2207,36 +2799,64 @@ setInterval(() => {
       return r;
     } catch (_) { return { ip: null }; }   // page not served by serve.js
   }
-  camStatus().then(r => {
+  let liveMode = false, generation = 0, filterVersion = 0, lastVideo = -1, staleTimer, drawing;
+  btnStart.disabled = true;
+  camStatus().then(async r => {
     if (r.disabled) { toggle.hidden = true; box.hidden = true; return; }
-    if (!r.ip) { sel('device').value = ''; showLogin(); say('No Hikvision camera found. Check its cable and power, or use a laptop camera.'); }
-    else if (r.loggedIn) start();      // already logged in: count right away, in both views
+    liveMode = !!r.liveDemo;
+    if (liveMode) {
+      sel('scale').value = '1'; sel('private').checked = true;
+      for (const key of ['spot','scale','private']) sel(key).disabled = true;
+      sel('device').querySelector('[value="hik"]').disabled = !r.ip;
+      if (!r.ip) sel('device').value = '';
+      showLogin();
+      say('Use only with permission and consent. Choose Start to count locally.');
+      try {
+        await loadScript('/vendor/qr/qrcode.js');
+        await loadScript('/live/client.js');
+        campaignUI = createOperator(window.QWatchLive);
+        campaignButton.hidden = !admin;
+      } catch {
+        say('Campaign files unavailable. Reload to reconnect.');
+        return;
+      }
+    } else if (!r.ip) {
+      sel('device').value = ''; showLogin(); say('No Hikvision camera found. Check its cable and power, or use a laptop camera.');
+    } else if (r.loggedIn) return start();
     else say(r.error ? r.error + ' Enter the password and press Start.' : 'Camera found. Enter its password once and press Start.');
+    btnStart.disabled = false; camSummary();
   });
   showLogin();
 
-  async function listCameras() {
+  async function listCameras(id = generation) {
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    const cur = sel('device').value, hikOpt = sel('device').querySelector('[value="hik"]').outerHTML;
-    sel('device').innerHTML = hikOpt + devs.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Camera ' + (i + 1)}</option>`).join('');
-    sel('device').value = cur && (cur === 'hik' || devs.some(d => d.deviceId === cur)) ? cur : (devs[0] || {}).deviceId || '';
+    if (id !== generation) return;
+    const device = sel('device'), cur = device.value;
+    const options = devs.map((d,i) => new Option(d.label || 'Camera ' + (i+1),d.deviceId));
+    device.replaceChildren(device.querySelector('[value="hik"]'), ...options);
+    if (!devs.length) device.add(new Option('Laptop / USB camera',''));
+    device.value = cur === 'hik' || devs.some(d => d.deviceId === cur) ? cur : devs[0]?.deviceId || '';
     camSummary();
     return devs;
   }
 
-  async function openCamera() {
+  async function openCamera(run) {
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null;
     if (hik()) { frame = null; return; }
     const id = sel('device').value;
     const size = { width: { ideal: 1280 } };
-    stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, ...size } : size, audio: false });
+    const acquired = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, ...size } : size, audio: false });
+    if (run !== generation) { acquired.getTracks().forEach(t => t.stop()); return; }
+    stream = acquired;
+    stream.getVideoTracks()[0].onended = () => { if (run === generation) stop(); };
     video.srcObject = stream; await video.play();
-    frame = video;
+    if (run === generation) frame = video;
   }
 
-  async function hikLogin() {
+  async function hikLogin(id) {
     const st = await camStatus(true);
+    if (id !== generation) return;
     if (!st.ip) throw new Error('no Hikvision camera found. Check its Ethernet cable and power.');
     if (st.loggedIn && !sel('pass').value) return;
     if (!sel('pass').value) { sel('pass').focus(); throw new Error('enter the camera password first.'); }
@@ -2251,11 +2871,12 @@ setInterval(() => {
   // An <img> plays it; draw() and the detector read its current picture like a <video>.
   const hikImg = new Image();
   const detCanvas = document.createElement('canvas'), detCtx = detCanvas.getContext('2d', { willReadFrequently: true });
-  function hikStream() {
+  function hikStream(id) {
     hikImg.src = '/cam.mjpg?t=' + Date.now();
     return new Promise((ok, fail) => {
       const t0 = Date.now();
       (function wait() {
+        if (id !== generation) return ok();
         if (hikImg.naturalWidth) { frame = hikImg; return ok(); }
         if (Date.now() - t0 > 10000) return fail(new Error('no picture from the camera'));
         setTimeout(wait, 100);
@@ -2265,10 +2886,12 @@ setInterval(() => {
   // the stream ends when the server restarts: reconnect, unless the login is gone
   hikImg.onerror = async () => {
     if (!running || !hik()) return;
+    const id = generation; invalidateCount();
     say('Camera picture lost. Retrying…');
     const s = await fetch('/cam/status').then(r => r.json()).catch(() => null);
+    if (id !== generation) return;
     if (s && s.ip && !s.loggedIn) { stop(); say('The camera login expired. Enter the password and press Start.'); return; }
-    setTimeout(() => { if (running && hik()) hikStream().then(() => say(''), () => {}); }, 1000);
+    setTimeout(() => { if (id === generation && running && hik()) hikStream(id).catch(() => {}); }, 1000);
   };
 
   function loadScript(src) {
@@ -2352,8 +2975,6 @@ setInterval(() => {
     })().catch(e => { modelLoading = null; throw e; });
     return modelLoading;
   }
-  // warm it up in the background as soon as the page opens, so Start is instant
-  setTimeout(() => loadModel().catch(e => console.warn('detector preload failed', e)), 1500);
   async function ensureModel() {
     if (model) return model;
     say('Loading the built-in person detector…');
@@ -2361,41 +2982,65 @@ setInterval(() => {
   }
 
   async function start() {
-    btnStart.disabled = true;
+    if (liveMode && !admin) return;
+    const id = ++generation; lastVideo = -1;
+    btnStart.disabled = true; btnStop.disabled = false;
     try {
       if (hik()) {
-        await hikLogin();
+        await hikLogin(id);
+        if (id !== generation) return;
         say('Getting the first picture…');
-        await hikStream();
+        await hikStream(id);
       } else {
         if (!window.isSecureContext || !navigator.mediaDevices) throw new Error('open this page from http://localhost, not as a file.');
         say('Asking for camera access…');
-        const first = !sel('device').value;
-        await openCamera();                 // the first call unlocks device names
-        if (first) { await listCameras(); if (!hik()) await openCamera(); }
+        await openCamera(id);
+        if (id !== generation) return;
+        await listCameras(id);
       }
-      if (counting()) { await ensureModel(); bindSpot(); }
+      if (id !== generation) return;
+      if (counting()) await ensureModel();
+      if (id !== generation) return;
+      if (counting()) bindSpot();
       say('');
       running = true; btnStop.disabled = false; camSummary(); countEl.hidden = !counting(); toggle.classList.add('on');
-      draw(); loop();
+      draw(); loop(id);
     } catch (e) {
+      if (id !== generation) return;
+      stop();
       say(e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it in the address bar and press Start again.'
         : e.name === 'NotReadableError' ? 'The camera is busy. Close other apps using it (Zoom, Teams, the Camera app) and retry.'
         : 'Could not start: ' + e.message);
-      btnStart.disabled = false;
     }
   }
-
-  function stop() {
-    running = false; clearTimeout(timer);
-    hikImg.removeAttribute('src');               // closes the live stream
-    if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
-    unbindSpot(); raw = []; lastBoxes = [];
-    btnStart.disabled = false; btnStop.disabled = true; countEl.hidden = true; camSummary(); toggle.classList.remove('on');
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    say('Stopped. The Live Kiosk shows 0 until the camera runs again.');
-    applyCount(); render();
+  function invalidateCount() {
+    filterVersion++;
+    tracks = [];
+    queue = null; rate.textContent = 'Data unavailable';
+    clearTimeout(staleTimer);
+    raw = []; lastBoxes = [];
+    countEl.hidden = true;
+    if (liveSpot) liveSpot.detectedAt = null;
+    if (liveMode && admin) campaignUI?.invalidate();
+    applyCount();
+    render();
   }
+  function stop() {
+    generation++; running = false; clearTimeout(timer); cancelAnimationFrame(drawing);
+    hikImg.removeAttribute('src');
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = video.srcObject = frame = null;
+    invalidateCount(); unbindSpot();
+    btnStart.disabled = false; btnStop.disabled = true; toggle.classList.remove('on'); camSummary();
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    feedCtx.clearRect(0,0,feedCanvas.width,feedCanvas.height);
+    say('Stopped. Data unavailable.');
+  }
+  leaveCamera = () => {
+    if (running || !btnStop.disabled) stop();
+    box.hidden = true; toggle.setAttribute('aria-expanded','false');
+  };
+  addEventListener('pagehide', () => { campaignUI?.close(); leaveCamera(); });
 
   // the chosen spot stops following the simulation and follows the camera
   function bindSpot() {
@@ -2414,16 +3059,16 @@ setInterval(() => {
     const a = [...raw].sort((x, y) => x - y);
     return a[Math.floor(a.length / 2)];
   };
-  // Camera spots never use the simulation: their count is the camera's, or 0 while the camera is off,
-  // and their time per person stays fixed instead of drifting randomly.
+  // Camera kiosks never receive simulated arrivals or service-rate changes.
   for (const s of SPOTS) if (s.cam) { s.avg0 = s.avg; s.people = s.base = 0; s.history = s.history.map(() => 0); s.mh = s.mh.map(() => 0); }
   function applyCount() {
     let changed = false;
     for (const s of SPOTS) {
       if (s !== liveSpot && !s.cam) continue;
       const n = s === liveSpot ? (liveCount() + othersSum()) * +sel('scale').value : 0;
-      if (s.people !== n) changed = true;
+      if (s.people !== n || s.wasFresh !== hasData(s)) changed = true;
       s.people = s.base = n;
+      s.wasFresh = hasData(s);
       if (s.avg0) s.avg = s.avg0;
       if (s.history.length) s.history[s.history.length - 1] = waitMin(s);
     }
@@ -2445,36 +3090,46 @@ setInterval(() => {
   renderPins = function () {
     baseRenderPins();
     for (const s of SPOTS) if (s.cam) {
-      s.el.lastChild.textContent = `${s.people} in line`;
-      s.el.setAttribute('aria-label', `${s.name}, ${s.people} ${s.people === 1 ? 'person' : 'people'} in line, ${Math.round(waitMin(s))} min wait`);
+      const fresh = hasData(s);
+      s.el.classList.toggle('cam-live',fresh);
+      if (!fresh) s.el.style.setProperty('--c','#aaa');
+      s.el.lastChild.textContent = fresh ? `${s.people} in line` : 'Data unavailable';
+      s.el.setAttribute('aria-label', s.name + ', ' + s.el.lastChild.textContent);
     }
   };
   const baseRenderPanel = renderPanel;
   renderPanel = function () {
     baseRenderPanel();
     if (!admin || !selected || selected !== liveSpot && !selected.cam) return;
-    feedNote.textContent = running && selected === liveSpot
+    feedNote.textContent = running && hasData(selected) && selected === liveSpot
       ? `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`
-      : 'The camera is off. Open Live camera (bottom left) and press Start.';
+      : 'Data unavailable. Open Live camera and check counting.';
     const anchor = panel.querySelector('.rows');
     if (anchor) anchor.after(feed); else panel.appendChild(feed);
   };
 
-  async function loop() {
-    if (!running) return;
-    const t0 = performance.now();
+  async function loop(id) {
+    if (!running || id !== generation) return;
+    const t0 = performance.now(), filter = filterVersion;
     try {
-      if (hik() && !hikImg.naturalWidth) throw new Error('no picture yet');
-      // detect on a 2D-canvas copy of the stream: a live MJPEG <img> handed straight to the GPU
-      // can come through blank on some graphics drivers, while drawing it on a canvas always works
-      if (hik()) {
-        if (detCanvas.width !== hikImg.naturalWidth) { detCanvas.width = hikImg.naturalWidth; detCanvas.height = hikImg.naturalHeight; }
-        detCtx.drawImage(hikImg, 0, 0);
-      }
-      const src = hik() ? detCanvas : video;
-      if (counting() && model) {
+      if (counting() && model && liveSpot) {
+        if (hik()) {
+          if (!hikImg.naturalWidth) throw new Error('No camera picture');
+          if (detCanvas.width !== hikImg.naturalWidth || detCanvas.height !== hikImg.naturalHeight) {
+            detCanvas.width = hikImg.naturalWidth; detCanvas.height = hikImg.naturalHeight;
+          }
+          detCtx.drawImage(hikImg, 0, 0);
+        } else {
+          if (video.readyState < 2 || video.ended) throw new Error('No camera picture');
+          if (video.currentTime <= lastVideo) return;
+          lastVideo = video.currentTime;
+        }
+        const src = hik() ? detCanvas : video;
+        const detectStart = performance.now();
         const found = await model.detect(src, 50, model.minScore || MIN_SCORE);
-        if (!running) return;
+        const detectMs = Math.round(performance.now()-detectStart);
+        if (id !== generation || filter !== filterVersion || !counting()) return;
+        if (performance.now() - t0 >= 5000) throw new Error('Detection too old');
         // a person counts as "in line" only if they are close to the camera (tall box),
         // so people walking around in the background are not counted
         const fh = src.videoHeight || src.height, nearOnly = sel('near').checked;
@@ -2484,27 +3139,39 @@ setInterval(() => {
           // "feet": just above the bottom of the box (95% of its height), so feet on a zone edge or the picture's
           // edge are inside, and so are people whose legs are cut off by the bottom of the picture
           inZone: zoneVote(d, inside(edge((d.bbox[0] + d.bbox[2] / 2) / fw), edge((d.bbox[1] + d.bbox[3] * .95) / fh))) }));
-        console.debug(`detect: ${lastBoxes.length} people, ${lastBoxes.filter(d => d.near).length} close`,
-          lastBoxes.map(d => `${Math.round(d.score * 100)}% h=${Math.round(d.bbox[3])}`).join(', '));
-        raw.push(lastBoxes.filter(d => d.near && d.inZone).length); if (raw.length > SMOOTH) raw.shift();
-        share(liveCount());
+        const points = lastBoxes.map(({bbox:[x,y,w,h], near, inZone}) => ({
+          x:edge((x+w/2)/fw), y:edge((y+h*.95)/fh), near:near && inZone
+        }));
+        const zone = serviceZone();
+        const now = performance.now();
+        if (queue && now - queue.lastAt >= 5000) raw = [];
+        queue = QWatchDecisions.queueStep(queue,{now,zone,points,width:fw,height:fh});
+        rate.textContent = 'Estimated crossings · last 60s: ' + queue.perMinute + ' · Waiting: ' + queue.waiting +
+          ' · ' + (queue.waitMinutes === null ? 'Calibrating' : 'Estimated wait: ' + queue.waitMinutes.toFixed(1) + ' min') +
+          ' · Detector: ' + detectMs + ' ms';
+        raw.push(queue.count); if (raw.length > SMOOTH) raw.shift();
+        if (!liveMode) share(liveCount());
         countNum.textContent = liveCount();
+        liveSpot.detectedAt = performance.now();
+        countEl.hidden = false;
+        clearTimeout(staleTimer);
+        staleTimer = setTimeout(invalidateCount,5000);
+        if (liveMode && admin) campaignUI.cameraSample(hik() ? 'hik' : 'usb', liveCount());
         applyCount();
-      } else lastBoxes = [];
-      if (msg.textContent.startsWith('Camera')) say('');
+        say('');
+      }
     } catch (e) {
-      console.warn('frame or detect failed', e);
-      if (hik()) say('Camera picture lost: ' + e.message + '. Retrying…');
-      if (/not logged in/.test(e.message)) { stop(); say('The camera login expired. Enter the password and press Start.'); return; }
+      if (id !== generation || filter !== filterVersion) return;
+      if (raw.length) invalidateCount();
+      say('Data unavailable. Retrying…');
+    } finally {
+      if (running && id === generation) timer = setTimeout(() => loop(id), Math.max(0, DETECT_MS - (performance.now() - t0)));
     }
-    // the picture updates by itself (video or MJPEG stream); counting: one detection every DETECT_MS
-    const gap = counting() ? DETECT_MS : 250;
-    timer = setTimeout(loop, Math.max(0, gap - (performance.now() - t0)));
   }
 
   function draw() {
     if (!running) return;
-    if (!frame) return requestAnimationFrame(draw);
+    if (!frame) return;
     const vw = frame.videoWidth || frame.naturalWidth || frame.width || 16, vh = frame.videoHeight || frame.naturalHeight || frame.height || 9;
     if (canvas.width !== vw || canvas.height !== vh) { canvas.width = vw; canvas.height = vh; }
     const priv = sel('private').checked;
@@ -2535,28 +3202,33 @@ setInterval(() => {
       ctx.fillText(label, x + 4, y + fs + 2);
     }
     ctx.setLineDash([]);
+    drawZone(vw,vh);
     if (feed.isConnected) {          // organizer has the camera kiosk open: copy the picture there
       if (feedCanvas.width !== canvas.width || feedCanvas.height !== canvas.height) { feedCanvas.width = canvas.width; feedCanvas.height = canvas.height; }
       feedCtx.drawImage(canvas, 0, 0);
-      if (selected === liveSpot) feedNote.textContent = `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`;
+      if (selected === liveSpot && raw.length) feedNote.textContent = `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`;
     }
-    requestAnimationFrame(draw);
+    drawing = requestAnimationFrame(draw);
   }
 
   btnStart.onclick = start;
   btnStop.onclick = stop;
   sel('device').onchange = async () => {
     showLogin();
-    if (running) { stop(); say('Camera changed. Press Start.'); }
+    if (running || !btnStop.disabled) { stop(); say('Camera changed. Press Start.'); }
   };
   // counting can be switched on and off while the feed runs
   sel('count').onchange = async () => {
-    if (!running) return;
-    if (counting()) {
-      try { await ensureModel(); say(''); } catch (e) { sel('count').checked = false; say('Could not load the person detector: ' + e.message); return; }
-      bindSpot(); countEl.hidden = false;
-    } else {
-      unbindSpot(); raw = []; lastBoxes = []; countEl.hidden = true; render();
+    if (!running) { if (!btnStop.disabled) stop(); return; }
+    invalidateCount(); unbindSpot();
+    if (!counting()) return;
+    const id = generation, filter = filterVersion;
+    try {
+      await ensureModel();
+      if (id === generation && filter === filterVersion && counting()) { bindSpot(); say(''); }
+    } catch (e) {
+      if (id !== generation || filter !== filterVersion) return;
+      sel('count').checked = false; say('Could not load the person detector: ' + e.message);
     }
   };
   // On the picture: drag a corner to reshape the count zone, drag inside it to move it; a plain click (no drag)
@@ -2594,10 +3266,28 @@ setInterval(() => {
   const endDrag = () => { if (!drag) return; if (drag.moved) { saveZone(); view.dataset.dragged = '1'; } drag = null; view.classList.remove('dragging'); };
   view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag);
   view.onclick = () => { if (view.dataset.dragged) { delete view.dataset.dragged; return; } box.classList.toggle('big'); };
+  const rate = box.querySelector('.zone-rate');
+  let queue = null;
+  // Polygon votes determine membership. Measure progress down the zone’s vertical span.
+  function serviceZone() {
+    const ys = zonePts.map(p => p[1]);
+    return {left:0,right:1,top:Math.min(...ys),bottom:Math.max(...ys)};
+  }
+  function drawZone(w,h) {
+    const {top,bottom} = serviceZone();
+    const y = h*(top+.8*(bottom-top));
+    ctx.save();
+    ctx.beginPath();
+    zonePts.forEach(([u,v],i) => i ? ctx.lineTo(u*w,v*h) : ctx.moveTo(u*w,v*h));
+    ctx.clip('evenodd');
+    ctx.strokeStyle = '#ffc400'; ctx.lineWidth = Math.max(3,w/260);
+    ctx.setLineDash([12,8]); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+    ctx.restore();
+  }
   sel('pass').addEventListener('keydown', e => { if (e.key === 'Enter' && !btnStart.disabled) start(); });
-  sel('spot').onchange = () => { if (running) { bindSpot(); applyCount(); render(); } };
+  sel('spot').onchange = () => { if (running && counting()) { invalidateCount(); bindSpot(); render(); } };
   sel('scale').onchange = applyCount;
-  sel('near').onchange = () => { raw = []; };
+  sel('near').onchange = () => { if (running && liveSpot) invalidateCount(); };
   if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => listCameras().catch(() => {}));
 })();
 </script>

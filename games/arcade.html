@@ -1,915 +1,400 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BP Arcade — 10 Jocuri pentru Coadă</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Games — QWATCH</title>
+  <link rel="icon" href="../brand/qwatch-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../brand/qwatch.css">
+  <script>
+    const arcadeParams = new URLSearchParams(location.search);
+    if (!arcadeParams.has('quest')) {
+      const fonts = document.createElement('link');
+      fonts.rel = 'stylesheet';
+      fonts.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@500;600;700;800&display=swap';
+      document.head.append(fonts);
+    }
+  </script>
   <style>
-    /* ==========================================================================
-       DESIGN TOKENS & RESET (100% OFFLINE, ZERO EXTERNAL DEPENDENCIES)
-       ========================================================================== */
     :root {
-      --bg-deep: #0A0A12;
-      --bg-card: #141424;
-      --bg-card-hover: #1B1B30;
-      --bg-elevated: #1E1E36;
-      --border: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --text-main: #F8FAFC;
-      --text-muted: #94A3B8;
-      --magenta: #FF2E63;
-      --gold: #FFD60A;
-      --cyan: #00F5D4;
-      --purple: #8B5CF6;
-      --danger: #FF4D6D;
-      --success: #00F5D4;
-      --radius-lg: 20px;
-      --radius-md: 14px;
-      --radius-sm: 10px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color-scheme: dark;
+      --pad: clamp(16px, 4vw, 48px);
+      --bg-card: var(--surface);
+      --border: var(--rule);
+      --border-strong: #595959;
+      --text-muted: #b6b6b6;
+      --magenta: #ff527e;
+      --gold: #ffd60a;
+      --cyan: #00f5d4;
+      --danger: #ff7189;
     }
+    html, body, #app-shell { height: 100%; margin: 0; overflow: hidden; }
+    h1, h2, h3, p { margin: 0; }
+    button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
+    .btn { justify-content: center; }
+    .screen { height: 100%; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
+    /* The hub scrolls as one pane. Its cards stay mounted while a game runs. */
+    #hub-screen { overflow-y: auto; overscroll-behavior: contain; }
+    .hub-content {
+      max-width: 1280px;
+      margin-inline: auto;
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
     }
-
-    html, body {
-      height: 100%;
-      width: 100%;
-      background-color: #05050A;
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      overflow: hidden;
-      overscroll-behavior: none;
+    .hub-gutters {
+      padding-left: max(var(--pad), env(safe-area-inset-left));
+      padding-right: max(var(--pad), env(safe-area-inset-right));
     }
-
-    /* Desktop centered mobile shell */
-    #app-shell {
-      position: relative;
-      width: 100%;
-      max-width: 460px;
-      height: 100dvh;
-      margin: 0 auto;
-      background: radial-gradient(circle at 15% 0%, rgba(255, 46, 99, 0.14), transparent 45%),
-                  radial-gradient(circle at 85% 10%, rgba(139, 92, 246, 0.15), transparent 45%),
-                  var(--bg-deep);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 0 60px rgba(0, 0, 0, 0.9), 0 0 1px 1px rgba(255, 255, 255, 0.08);
-    }
-
-    @media (min-width: 480px) {
-      body {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: radial-gradient(circle at 50% 30%, #151226 0%, #05050A 70%);
-      }
-      #app-shell {
-        height: min(94dvh, 860px);
-        border-radius: 28px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-      }
-    }
-
-    /* Scrollable areas */
-    .scroll-y {
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-    .scroll-y::-webkit-scrollbar { display: none; }
-
-    /* ==========================================================================
-       BUTTONS & COMMON UI
-       ========================================================================== */
-    button {
-      font-family: inherit;
-      border: none;
-      outline: none;
-      cursor: pointer;
-      color: var(--text-main);
-      background: none;
-      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-    }
-    button:active {
-      transform: scale(0.96);
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--magenta), #FF5E84);
-      color: #fff;
-      font-weight: 800;
-      padding: 14px 20px;
-      border-radius: var(--radius-md);
-      font-size: 15px;
-      letter-spacing: 0.3px;
-      box-shadow: 0 6px 20px rgba(255, 46, 99, 0.35);
-      width: 100%;
-    }
-    .btn-secondary {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      color: var(--text-main);
-      font-weight: 700;
-      padding: 13px 18px;
-      border-radius: var(--radius-md);
-      font-size: 14px;
-      width: 100%;
-    }
-    .btn-cyan {
-      background: linear-gradient(135deg, #00D4B8, var(--cyan));
-      color: #061312;
-      font-weight: 800;
-      padding: 14px 20px;
-      border-radius: var(--radius-md);
-      font-size: 15px;
-      box-shadow: 0 6px 20px rgba(0, 245, 212, 0.3);
-      width: 100%;
-    }
-    .btn-gold {
-      background: linear-gradient(135deg, #FFB800, var(--gold));
-      color: #1A1300;
-      font-weight: 800;
-      padding: 14px 20px;
-      border-radius: var(--radius-md);
-      font-size: 15px;
-      box-shadow: 0 6px 20px rgba(255, 214, 10, 0.3);
-      width: 100%;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-    }
-
-    /* ==========================================================================
-       HUB SCREEN
-       ========================================================================== */
-    .hub-header {
-      padding: 16px 16px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(10, 10, 18, 0.85);
-      backdrop-filter: blur(12px);
-      z-index: 10;
-    }
-
-    .brand-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--magenta), var(--purple));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 17px;
-      letter-spacing: -1px;
-      box-shadow: 0 0 18px rgba(255, 46, 99, 0.45);
-    }
-    .brand-text h1 {
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: -0.3px;
-      line-height: 1.1;
-    }
-    .brand-text span {
-      font-size: 11px;
-      color: var(--cyan);
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .points-pill {
-      background: rgba(255, 214, 10, 0.14);
-      border: 1px solid rgba(255, 214, 10, 0.4);
-      color: var(--gold);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      position: relative;
-    }
-    .icon-btn.has-badge::after {
-      content: '';
-      position: absolute;
-      top: 5px;
-      right: 5px;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--magenta);
-      box-shadow: 0 0 8px var(--magenta);
-    }
-
-    .filter-bar {
-      display: flex;
-      gap: 6px;
-      padding: 12px 16px 8px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .filter-bar::-webkit-scrollbar { display: none; }
-
+    .hub-tools, .header-actions, .filter-bar { display: flex; align-items: center; gap: 8px; }
+    .hub-tools { flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-block: 16px; }
+    .header-actions { flex-wrap: wrap; margin-left: auto; }
+    .header-actions .btn { font-size: 13px; padding-inline: 12px; }
+    #hub-points { color: var(--green); font-size: 13px; font-weight: 700; margin-right: 8px; }
     .filter-tab {
-      flex-shrink: 0;
-      padding: 8px 13px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      background: var(--bg-card);
-      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: var(--r);
+      font-size: 14px; font-weight: 700;
     }
-    .filter-tab.active {
-      background: linear-gradient(135deg, var(--magenta), var(--purple));
-      color: #fff;
-      border-color: transparent;
-      box-shadow: 0 4px 14px rgba(255, 46, 99, 0.3);
-    }
-
-    .games-grid {
-      padding: 8px 16px 28px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
+    .filter-tab span { font-size: 12px; font-weight: 600; }
+    .filter-tab[aria-pressed=true] { color: #000; background: var(--green); border-color: var(--green); font-weight: 800; }
+    .filter-tab[aria-pressed=true] span { text-decoration: underline; text-underline-offset: 3px; }
+    .games-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .game-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 13px 14px;
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      text-align: left;
-      position: relative;
-      overflow: hidden;
+      display: flex; flex-direction: column; min-width: 0; border-radius: var(--r);
+      background: var(--surface); border: 1px solid var(--rule); text-align: left;
+      transition: border-color .15s ease;
     }
-    .game-card:hover {
-      background: var(--bg-card-hover);
-      border-color: var(--border-strong);
+    .preview {
+      display: block; width: 100%; height: 128px; border-radius: var(--r) var(--r) 0 0;
+      background: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, currentColor 16%, transparent), transparent 75%), #101010;
+      border-bottom: 1px solid var(--rule);
     }
-    .game-card-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 25px;
-      flex-shrink: 0;
-      position: relative;
-    }
-    .game-num {
-      position: absolute;
-      top: -5px;
-      left: -5px;
-      width: 20px;
-      height: 20px;
-      border-radius: 7px;
-      background: var(--bg-deep);
-      border: 1px solid var(--border-strong);
-      font-size: 10px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-main);
-    }
-    .game-card-body {
-      flex: 1;
-      min-width: 0;
-    }
+    .game-card-body { display: flex; flex-direction: column; flex: 1; width: 100%; gap: 8px; padding: 16px; }
     .game-card-title {
-      font-size: 15px;
-      font-weight: 800;
-      margin-bottom: 3px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font: 400 24px/1.16 var(--display); text-transform: uppercase; overflow-wrap: anywhere;
     }
-    .game-card-desc {
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 1.3;
-      margin-bottom: 7px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .game-card-title svg { width: 20px; height: 20px; flex: none; fill: var(--green); }
+    .game-card-desc { color: #c4c4c4; font-size: 14px; line-height: 1.45; margin-bottom: 8px; }
     .game-card-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      margin-top: auto; border-top: 1px solid var(--rule); padding-top: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+      color: var(--text-muted); font-weight: 600; font-size: 12px;
     }
-    .meta-tag {
-      font-size: 10px;
-      font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
+    .tag-best { margin-left: auto; color: var(--ink); }
+    @media (hover: hover) {
+      .filter-tab:hover, .game-card:hover { border-color: var(--green); }
     }
-    .tag-time {
-      background: rgba(255, 255, 255, 0.08);
-      color: #E2E8F0;
+    @media (min-width: 600px) {
+      .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .tag-offline {
-      background: rgba(0, 245, 212, 0.12);
-      color: var(--cyan);
+    @media (min-width: 1000px) {
+      .games-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
     }
-    .tag-physical {
-      background: rgba(255, 46, 99, 0.16);
-      color: #FF6B93;
+    @media (max-width: 850px) {
+      .header-actions, .filter-bar { width: 100%; }
+      .filter-tab { flex: 1; padding-inline: 4px; }
+      #hub-points { margin-right: auto; }
     }
-    .tag-best {
-      background: rgba(255, 214, 10, 0.12);
-      color: var(--gold);
-      margin-left: auto;
+    @media (max-width: 420px) {
+      .hub-tools { padding-block: 12px; }
+      .filter-bar { gap: 6px; }
+      .filter-tab { flex-direction: column; gap: 0; font-size: 12px; padding: 4px 2px; }
+      .header-actions .btn { padding-inline: 8px; }
+      #hub-points { font-size: 12px; }
+      .preview { height: 108px; }
     }
 
-    /* ==========================================================================
-       GAME SCREEN SHELL
-       ========================================================================== */
-    .screen {
-      display: none;
-      flex-direction: column;
-      flex: 1;
-      height: 100%;
-      overflow: hidden;
+    /* Keep play independent of the gallery's column widths. */
+    #game-screen {
+      width: 100%; max-width: 460px; max-height: 860px; margin: auto;
+      display: flex; flex-direction: column; position: relative; background: var(--bg);
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     }
-    .screen.active {
-      display: flex;
-    }
-
+    #app-shell { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
     .game-topbar {
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(10, 10, 18, 0.9);
-      z-index: 20;
+      display: flex; flex: none; align-items: center; gap: 8px;
+      min-height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--rule);
     }
-    .back-btn {
-      padding: 8px 12px;
-      border-radius: 10px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .game-topbar-title {
-      font-size: 14px;
-      font-weight: 800;
-      text-align: center;
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .game-hud {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .hud-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      padding: 5px 9px;
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 800;
-      min-width: 52px;
-      text-align: center;
-    }
-    .hud-box.timer { color: var(--cyan); }
-    .hud-box.score { color: var(--gold); }
-
-    #game-stage {
-      flex: 1;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* ==========================================================================
-       MODAL & SUMMARY OVERLAY
-       ========================================================================== */
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(6, 6, 12, 0.88);
-      backdrop-filter: blur(10px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 100;
-    }
-    .overlay.open {
-      display: flex;
-      animation: fadeIn 0.2s ease;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .modal-card {
-      width: 100%;
-      max-height: 85dvh;
-      background: var(--bg-card);
-      border: 1px solid var(--border-strong);
-      border-radius: 24px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
-      overflow: hidden;
-    }
-
-    .summary-big-score {
-      font-size: 46px;
-      font-weight: 900;
-      text-align: center;
-      background: linear-gradient(135deg, var(--gold), #FFF2A6);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      line-height: 1.05;
-    }
-    .summary-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .summary-stat {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      text-align: center;
-    }
-    .summary-stat .lbl {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .summary-stat .val {
-      font-size: 17px;
-      font-weight: 800;
-      margin-top: 2px;
-    }
-
-    /* Rewards drawer list */
-    .reward-item {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .reward-item.unlocked {
-      border-color: rgba(0, 245, 212, 0.35);
-      background: rgba(0, 245, 212, 0.06);
-    }
-    .badge-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .badge-chip {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      opacity: 0.45;
-    }
-    .badge-chip.unlocked {
-      opacity: 1;
-      border-color: rgba(255, 214, 10, 0.45);
-      background: rgba(255, 214, 10, 0.08);
-    }
-
-    /* Toast */
-    #toast {
-      position: absolute;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #18182C;
-      border: 1px solid var(--cyan);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.25s ease;
-      z-index: 200;
-      white-space: nowrap;
-      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
-    }
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* ==========================================================================
-       GAME-SPECIFIC STYLES
-       ========================================================================== */
+    #btn-back-hub { padding-inline: 12px; }
+    .game-topbar-title { flex: 1; font-size: 19px; line-height: 1.14; overflow-wrap: anywhere; }
+    .game-hud { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .hud-box { white-space: nowrap; }
+    .hud-box + .hud-box { border-left: 1px solid var(--border-strong); padding-left: 8px; }
+    #hud-score { color: var(--green); }
+    #game-objective { color: #d6d6d6; margin: 8px 12px 4px; font-size: 13px; line-height: 1.4; }
+    #game-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .quest #game-screen { max-height: none; }
+    .quest .game-topbar { min-height: 32px; justify-content: center; padding: 4px 8px; }
+    .quest #btn-back-hub, .quest #active-game-title, .quest #game-objective { display: none; }
     .game-pad {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      gap: 12px;
-      overflow-y: auto;
+      display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 12px;
+      padding: 16px; overflow-y: auto; overscroll-behavior: contain;
     }
-
-    /* Equalizer for Game 1 */
+    .game-pad > * { flex-shrink: 0; }
+    .game-pad button { overflow-wrap: anywhere; }
+    .btn-primary, .btn-secondary, .btn-gold, .btn-cyan {
+      width: 100%; padding: 12px; border-radius: var(--r); font-size: 15px; font-weight: 700;
+      color: #000; background: var(--green);
+    }
+    .btn-secondary { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+    .btn-cyan { background: var(--cyan); }
+    .btn-gold { background: var(--gold); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: var(--r);
+      background: var(--surface); border: 1px solid var(--border); font-size: 12px; font-weight: 700;
+    }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+    .canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .canvas-wrap:focus-visible, .canvas-wrap canvas:focus-visible, .split-zone:focus-visible { outline-offset: -4px; }
     .eq-wrap {
-      height: 110px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 6px;
-      padding: 16px;
+      height: 112px; padding: 12px; border-radius: var(--r); background: var(--surface);
+      display: flex; align-items: flex-end; justify-content: center; gap: 6px;
     }
-    .eq-bar {
-      width: 10px;
-      height: 16px;
-      border-radius: 6px;
-      background: linear-gradient(to top, var(--magenta), var(--cyan));
-      transition: height 0.1s ease;
-    }
-
-    .quiz-options {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 9px;
-      margin-top: auto;
-    }
+    .eq-bar { width: 10px; height: 16px; max-height: 100%; background: linear-gradient(var(--cyan), var(--magenta)); transition: height .1s; }
+    .quiz-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: auto; }
     .quiz-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 15px;
-      font-weight: 700;
-      text-align: left;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r);
+      padding: 12px; font-weight: 700; text-align: left;
     }
-    .quiz-btn.correct {
-      background: rgba(0, 245, 212, 0.2);
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-    .quiz-btn.wrong {
-      background: rgba(255, 77, 109, 0.2);
-      border-color: var(--danger);
-      color: var(--danger);
-    }
-
-    /* Canvas container */
-    .canvas-wrap {
-      position: relative;
-      flex: 1;
-      overflow: hidden;
-      touch-action: none;
-    }
-    .canvas-wrap canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
-
-    /* Simon BP Pads */
+    .quiz-btn.correct { border-color: var(--cyan); color: var(--cyan); background: #002722; }
+    .quiz-btn.wrong { border-color: var(--danger); color: var(--danger); background: #310911; }
     .simon-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      flex: 1;
-      max-height: 360px;
-      margin: auto 0;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(44px, 1fr));
+      gap: 12px; flex: 1 0 100px; max-height: 420px; margin-block: auto;
     }
     .simon-pad {
-      border-radius: 24px;
-      border: 2px solid rgba(255, 255, 255, 0.15);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 14px;
-      gap: 6px;
-      opacity: 0.72;
-      transition: transform 0.08s ease, opacity 0.1s ease, box-shadow 0.1s ease;
+      position: relative; border-radius: 16px; border: 2px solid transparent; color: #080808;
+      font-weight: 800; font-size: 15px; transition: transform .08s, box-shadow .08s;
     }
-    .simon-pad.lit {
-      opacity: 1;
-      transform: scale(0.97);
+    .simon-pad.lit { transform: scale(.96); border-color: #fff; box-shadow: inset 0 0 0 4px #fff, 0 0 16px var(--glow); }
+    .simon-pad.lit::before {
+      content: ""; position: absolute; right: 10px; top: 10px; width: 10px; height: 10px;
+      border-radius: 50%; background: white; border: 1px solid #000;
     }
-    .simon-0 { background: radial-gradient(circle, #FF5E84, #FF2E63); }
-    .simon-0.lit { box-shadow: 0 0 35px #FF2E63; border-color: #fff; }
-    .simon-1 { background: radial-gradient(circle, #5CFFEE, #00C4AA); color: #041A17; }
-    .simon-1.lit { box-shadow: 0 0 35px #00F5D4; border-color: #fff; }
-    .simon-2 { background: radial-gradient(circle, #FFE55C, #FFB800); color: #1F1600; }
-    .simon-2.lit { box-shadow: 0 0 35px #FFD60A; border-color: #fff; }
-    .simon-3 { background: radial-gradient(circle, #A78BFA, #7C3AED); }
-    .simon-3.lit { box-shadow: 0 0 35px #8B5CF6; border-color: #fff; }
-
-    /* Emoji display */
+    .simon-0 { --glow: #ff2e63; background: radial-gradient(circle, #ff5e84, #ff2e63); }
+    .simon-1 { --glow: #00f5d4; background: radial-gradient(circle, #5cffee, #00c4aa); }
+    .simon-2 { --glow: #ffd60a; background: radial-gradient(circle, #ffe55c, #ffb800); }
+    .simon-3 { --glow: #8b5cf6; background: radial-gradient(circle, #a78bfa, #7c3aed); }
     .emoji-stage {
-      background: radial-gradient(circle at center, rgba(139, 92, 246, 0.2), rgba(20, 20, 36, 0.9));
-      border: 1px solid var(--border-strong);
-      border-radius: 22px;
-      padding: 28px 16px;
-      text-align: center;
-      font-size: 48px;
-      letter-spacing: 8px;
-      line-height: 1.2;
+      text-align: center; font-size: clamp(32px, 11vw, 48px); line-height: 1.25; letter-spacing: 4px;
+      padding: 24px 8px; border: 1px solid var(--rule); border-radius: var(--r);
+      background: radial-gradient(ellipse, #23153d, var(--surface));
     }
-
-    @media (max-height: 480px) {
-      .game-pad { padding: 10px; gap: 8px; }
-      .emoji-stage { padding: 10px; font-size: 36px; letter-spacing: 4px; }
-      #g7-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-      #g7-opts .quiz-btn { padding: 8px; min-height: 44px; font-size: 14px; }
-    }
-
-    /* Tap War Split */
-    .split-arena {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      position: relative;
-      touch-action: none;
-    }
-    .split-zone {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 20px;
-      gap: 6px;
-      transition: background 0.08s;
-    }
-    .tug-bar-wrap {
-      height: 22px;
-      background: #0A0A12;
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      position: relative;
-      overflow: hidden;
-    }
-    .tug-fill {
-      height: 100%;
-      width: 50%;
-      background: linear-gradient(90deg, var(--magenta), var(--cyan));
-      transition: width 0.08s linear;
-    }
-
-    /* Floating feedback text */
+    .split-arena, .split-zone { display: flex; flex-direction: column; flex: 1; }
+    .split-zone { align-items: center; justify-content: center; font-weight: 800; font-size: 20px; gap: 6px; }
+    .tug-bar-wrap { height: 20px; background: var(--surface); }
+    .tug-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--magenta), var(--cyan)); transition: width .08s; }
     .feedback-pop {
-      position: absolute;
-      left: 50%;
-      top: 38%;
-      transform: translate(-50%, -50%);
-      font-size: 28px;
-      font-weight: 900;
-      pointer-events: none;
-      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.8);
-      z-index: 30;
+      position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
+      font-size: 28px; font-weight: 800; pointer-events: none; text-shadow: 0 2px 6px #000;
     }
-    body.quest #btn-back-hub { display: none; }
+    @media (max-height: 570px) {
+      .game-pad { padding: 8px; gap: 8px; }
+      .game-topbar { padding: 4px 8px; min-height: 54px; }
+      #game-objective { margin: 4px 8px; font-size: 12px; }
+      .eq-wrap { height: clamp(40px, 12vh, 68px); padding: 6px; }
+      .quiz-btn { padding: 8px; font-size: 13px; }
+      .emoji-stage { padding: 8px 4px; font-size: 32px; }
+      #g7-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-height: 420px) {
+      #g1-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #g1-opts .quiz-btn { flex-direction: column; justify-content: center; gap: 2px; padding: 6px; text-align: center; }
+      .simon-grid { gap: 8px; flex-basis: 96px; }
+    }
+
+    /* Native dialogs keep focus and pointer input inside the open modal. */
+    dialog {
+      width: min(440px, 100% - 24px); max-width: none; max-height: calc(100% - 24px); overflow-y: auto;
+      margin: auto; padding: 0; color: var(--ink); background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: var(--r); overscroll-behavior: contain;
+    }
+    dialog::backdrop { background: #000c; }
+    .modal-card { display: flex; flex-direction: column; padding: 16px; gap: 12px; font-size: 14px; }
+    .modal-header, .reward-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .modal-card h3 { font-size: 15px; }
+    .modal-card p, .modal-card small { color: var(--text-muted); }
+    .modal-card small { display: block; font-size: 12px; }
+    .reward-item { border-top: 1px solid var(--rule); padding: 12px 0; }
+    .reward-item code { color: var(--green); font-size: 16px; user-select: all; }
+    .badge-grid, .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .badge-chip, .summary-stat { padding: 8px; background: var(--bg); border: 1px solid var(--rule); border-radius: var(--r); }
+    .badge-chip { font-size: 13px; overflow-wrap: anywhere; }
+    .badge-chip.unlocked, .badge-chip.unlocked small, #summary-badge-box { color: var(--green); }
+    #summary-modal { text-align: center; }
+    #summary-modal .preview { height: 88px; }
+    .summary-big-score { font: 400 40px/1.1 var(--display); }
+    .summary-stat strong { font-size: 18px; }
+    #summary-badge-box { font-weight: 700; }
+    #toast {
+      position: fixed; inset-inline: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+      margin: auto; width: fit-content; max-width: calc(100% - 24px); padding: 8px 12px;
+      background: var(--surface); border: 1px solid var(--green); color: var(--ink); pointer-events: none;
+      font-size: 13px; font-weight: 700; text-align: center;
+    }
+    #toast:empty { display: none; }
+    @media (max-height: 520px) {
+      .modal-card { padding: 12px; gap: 8px; }
+      #summary-modal .preview { height: 56px; }
+      .summary-big-score { font-size: 30px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
 <body>
-  <div id="app-shell">
-    <!-- ==================== HUB SCREEN ==================== -->
-    <div id="hub-screen" class="screen active">
-      <header class="hub-header">
-        <div class="brand-title">
-          <div class="brand-logo">BP</div>
-          <div class="brand-text">
-            <h1>BP Arcade</h1>
-            <span>10 Jocuri pentru Coadă</span>
-          </div>
-        </div>
-        <div class="header-actions">
-          <div class="points-pill" id="hub-points" title="Puncte BP acumulate">⚡ 0</div>
-          <button class="icon-btn" id="btn-sound" title="Sunet Pornit/Oprit">🔊</button>
-          <button class="icon-btn" id="btn-rewards" title="Premii & Badge-uri">🏆</button>
-        </div>
+  <main id="app-shell">
+    <section id="hub-screen" class="screen" aria-label="Game gallery" hidden>
+      <header class="maphead hub-header">
+        <a class="btn btn--line btn--s" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+          QWATCH
+        </a>
+        <h1 class="qw-title">Games</h1>
       </header>
-
-      <div class="filter-bar" id="filter-bar">
-        <button class="filter-tab active" data-filter="all">Toate (10)</button>
-        <button class="filter-tab" data-filter="offline">Oriunde / Offline (1–8)</button>
-        <button class="filter-tab" data-filter="physical">Coadă Fizică (9–10)</button>
+      <div class="hub-gutters">
+        <div class="hub-content">
+          <div class="hub-tools">
+            <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter games"></div>
+            <div class="header-actions">
+              <span class="num" id="hub-points"></span>
+              <button class="btn btn--line btn--s" id="btn-sound" aria-label="Sound"></button>
+              <button class="btn btn--line btn--s" id="btn-rewards">Rewards</button>
+            </div>
+          </div>
+          <div class="games-grid" id="games-grid"></div>
+        </div>
       </div>
+    </section>
 
-      <div class="scroll-y" style="flex:1;">
-        <div class="games-grid" id="games-grid"></div>
-      </div>
-    </div>
-
-    <!-- ==================== GAME SCREEN ==================== -->
-    <div id="game-screen" class="screen">
+    <section id="game-screen" class="screen" aria-labelledby="active-game-title" hidden>
       <header class="game-topbar">
-        <button class="back-btn" id="btn-back-hub">← Hub</button>
-        <div class="game-topbar-title" id="active-game-title">Joc</div>
-        <div class="game-hud">
-          <div class="hud-box timer" id="hud-timer">--</div>
-          <div class="hud-box score" id="hud-score">0</div>
+        <button class="btn btn--line btn--s" id="btn-back-hub" aria-label="Exit to Games">Exit</button>
+        <h1 class="qw-title game-topbar-title" id="active-game-title"></h1>
+        <div class="game-hud num" role="group" aria-label="Game status">
+          <span class="hud-box"><span class="sr-only">Time or round: </span><b id="hud-timer"></b></span>
+          <span class="hud-box">Score <b id="hud-score"></b></span>
         </div>
       </header>
-      <div id="game-stage"></div>
-    </div>
+      <p id="game-objective"></p>
+      <div id="game-stage" role="region" tabindex="-1" aria-describedby="game-objective"></div>
+    </section>
 
-    <!-- ==================== REWARDS MODAL ==================== -->
-    <div class="overlay" id="rewards-modal">
+    <dialog id="rewards-modal" aria-labelledby="rewards-heading" aria-describedby="rewards-notice">
       <div class="modal-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;">
-          <div>
-            <h2 style="font-size:18px;font-weight:900;">🏆 Premii & Badge-uri</h2>
-            <p style="font-size:12px;color:var(--text-muted);">Premii mici de distracție, zero stres</p>
-          </div>
-          <button class="icon-btn" id="btn-close-rewards">✕</button>
+        <div class="modal-header">
+          <h2 class="qw-title" id="rewards-heading">Demo rewards</h2>
+          <button class="btn btn--line btn--s" id="btn-close-rewards" autofocus>Close</button>
         </div>
-
-        <div class="scroll-y" style="display:flex;flex-direction:column;gap:14px;padding-right:2px;">
-          <div>
-            <div style="font-size:12px;font-weight:800;color:var(--cyan);margin-bottom:8px;text-transform:uppercase;">Coduri & Vouchere Deblocabile</div>
-            <div id="rewards-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-
-          <div>
-            <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:8px;text-transform:uppercase;">Badge-uri de Coadă (<span id="badge-count">0/10</span>)</div>
-            <div class="badge-grid" id="badges-list"></div>
-          </div>
-        </div>
+        <p id="rewards-notice">Points, badges and codes are local to this browser. These demo codes cannot be redeemed.</p>
+        <div id="rewards-list"></div>
+        <p id="copy-status" role="status"></p>
+        <h3>Badges <span id="badge-count"></span></h3>
+        <div class="badge-grid" id="badges-list"></div>
       </div>
-    </div>
+    </dialog>
 
-    <!-- ==================== POST-ROUND SUMMARY ==================== -->
-    <div class="overlay" id="summary-modal">
-      <div class="modal-card" style="text-align:center;">
-        <div id="summary-emoji" style="font-size:44px;line-height:1;">🎉</div>
-        <div>
-          <h2 id="summary-title" style="font-size:20px;font-weight:900;">Rundă încheiată!</h2>
-          <p id="summary-subtitle" style="font-size:13px;color:var(--text-muted);margin-top:3px;"></p>
-        </div>
-        <div class="summary-big-score" id="summary-score">0</div>
+    <dialog id="summary-modal" aria-labelledby="summary-title" aria-describedby="summary-subtitle">
+      <div class="modal-card">
+        <div id="summary-preview"></div>
+        <h2 class="qw-title" id="summary-title"></h2>
+        <p id="summary-subtitle"></p>
+        <div class="summary-big-score"><span class="sr-only">Score: </span><span id="summary-score"></span></div>
         <div class="summary-grid">
-          <div class="summary-stat">
-            <div class="lbl">Puncte BP câștigate</div>
-            <div class="val" style="color:var(--gold);" id="summary-bp">+0 ⚡</div>
-          </div>
-          <div class="summary-stat">
-            <div class="lbl">Record Personal</div>
-            <div class="val" style="color:var(--cyan);" id="summary-best">0</div>
-          </div>
+          <div class="summary-stat"><small>Demo points</small><strong id="summary-bp"></strong></div>
+          <div class="summary-stat"><small>Personal best</small><strong id="summary-best"></strong></div>
         </div>
-        <div id="summary-badge-box" style="display:none;background:rgba(255,214,10,0.12);border:1px solid rgba(255,214,10,0.4);border-radius:12px;padding:10px;font-size:13px;font-weight:700;color:var(--gold);"></div>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
-          <button class="btn-primary" id="btn-play-again">🔄 Joacă din nou</button>
-          <button class="btn-secondary" id="btn-summary-hub">Înapoi la Hub</button>
+        <div id="summary-badge-box" hidden></div>
+        <div class="summary-grid">
+          <button class="btn btn--primary" id="btn-play-again" autofocus>Replay</button>
+          <button class="btn btn--line" id="btn-summary-hub">Games</button>
         </div>
       </div>
-    </div>
-
-    <div id="toast">Copiat!</div>
-  </div>
+    </dialog>
+  </main>
+  <div id="toast" role="status"></div>
 
   <script>
-    /* ==========================================================================
-       1. PERSISTENT STATE & METADATA
-       ========================================================================== */
     const STORAGE_KEY = 'bp_arcade_state_v1';
-    // Queue Watch quest mode: games/arcade.html?quest=<game id> plays only that game and, when the round ends,
-    // tells the quest page (parent window) whether it was a winning round: the game's own "good round" rule,
-    // the same one that unlocks its badge. Without ?quest the arcade works exactly as before.
-    const QUEST_GAME = Number(new URLSearchParams(location.search).get('quest')) || 0;
-    const questReport = msg => { try { parent.postMessage({ type: 'bp-quest', game: QUEST_GAME, ...msg }, location.origin); } catch (e) {} };
-
     const GAMES = [
-      { id: 1, title: 'Ghicește intro-ul', icon: '🎧', color: '#FF2E63', duration: '30s', type: 'offline', desc: 'Primele 3s din piesă, 4 variante', badge: 'DJ de Coadă' },
-      { id: 2, title: 'Tap pe beat', icon: '🥁', color: '#00F5D4', duration: '30s', type: 'offline', desc: 'Atinge ecranul pe ritmul de 120 BPM', badge: 'Regele Ritmului' },
-      { id: 3, title: 'Prinde brățările', icon: '🎗️', color: '#FFD60A', duration: '45s', type: 'offline', desc: 'Prinde brățările BP, evită obstacolele', badge: 'Colecționar BP' },
-      { id: 4, title: 'Turnul de pahare', icon: '🥤', color: '#8B5CF6', duration: '60s', type: 'offline', desc: 'Stivuiește pahare reutilizabile cu timing', badge: 'Arhitect Eco' },
-      { id: 5, title: 'Găsește brățara în poză', icon: '🔍', color: '#FF7A00', duration: '3×20s', type: 'offline', desc: 'Caută brățara aurie ascunsă în 3 scene', badge: 'Ochi de Vultur' },
-      { id: 6, title: 'Simon BP', icon: '🎛️', color: '#EC4899', duration: '~1 min', type: 'offline', desc: 'Repetă secvențele neon și sunetele BP', badge: 'Memorie Neon' },
-      { id: 7, title: 'Emoji line-up', icon: '🌵', color: '#10B981', duration: '30s', type: 'offline', desc: 'Ghicește artistul sau piesa din emoji', badge: 'Fan Line-up' },
-      { id: 8, title: 'Trasează logo-ul', icon: '✍️', color: '#3B82F6', duration: '10s', type: 'offline', desc: 'Desenează logo-ul BP dintr-o mișcare', badge: 'Artist BP' },
-      { id: 9, title: 'Duel cu cel din spate', icon: '⚔️', color: '#FF2E63', duration: '10–20s', type: 'physical', desc: 'QR pairing + Tap War sau Piatră-Hârtie-Foarfecă', badge: 'Spărgător de Gheață' },
-      { id: 10, title: 'Coada care cântă', icon: '🌊', color: '#00F5D4', duration: '60s', type: 'physical', desc: 'Bateți același ritm sincronizat pentru premiu', badge: 'Vocea Cozii' }
+      { id: 1, title: 'Guess the intro', duration: '30s', maxSeconds: 30, type: 'offline', desc: 'Listen to the intro and choose the track. Score 60 to win.', badge: 'Queue DJ' },
+      { id: 2, title: 'Tap the beat', duration: '30s', maxSeconds: 30, type: 'offline', desc: 'Tap at 120 BPM. Hit eight beats in a row.', badge: 'Rhythm master' },
+      { id: 3, title: 'Catch the wristbands', duration: '45s', maxSeconds: 45, type: 'offline', desc: 'Catch wristbands and dodge obstacles to score 100.', badge: 'BP collector' },
+      { id: 4, title: 'Cup tower', duration: '60s', maxSeconds: 60, type: 'offline', desc: 'Tap or press Space to drop. Balance eight cups.', badge: 'Eco architect' },
+      { id: 5, title: 'Find the gold wristband', duration: '3 × 20s', maxSeconds: 60, type: 'offline', desc: 'Zoom and search three scenes for hidden gold wristbands.', badge: 'Eagle eye' },
+      { id: 6, title: 'Simon BP', duration: 'By round', maxSeconds: null, type: 'offline', desc: 'Watch the pads and repeat the sequence. Complete four rounds.', badge: 'Neon memory' },
+      { id: 7, title: 'Emoji line-up', duration: '30s', maxSeconds: 30, type: 'offline', desc: 'Guess each artist or song from the emoji. Score 80 to win.', badge: 'Line-up fan' },
+      { id: 8, title: 'Trace the logo', duration: '10s', maxSeconds: 10, type: 'offline', desc: 'Trace BP from Start in one stroke. Aim for 75% or more.', badge: 'BP artist' },
+      { id: 9, title: 'Queue duel', duration: '10s or best of 3', maxSeconds: null, type: 'physical', desc: 'Race taps on one device or challenge a simulated opponent.', badge: 'Icebreaker' },
+      { id: 10, title: 'Singing queue', duration: '60s', maxSeconds: null, type: 'physical', desc: 'Tap at 120 BPM with the simulated crowd to fill the bar.', badge: 'Voice of the queue' },
+      { id: 11, title: 'Light Rig', duration: '25s', maxSeconds: 25, type: 'offline', desc: 'Light all nine. Each tap flips one light and its neighbors above, below, left and right.', badge: 'Lighting tech', silent: true },
+      { id: 12, title: 'Queue Switch', duration: '30s', maxSeconds: 30, type: 'offline', desc: 'Assign four people per round. Get the lowest possible peak wait in two of three rounds.', badge: 'Flow manager', silent: true }
     ];
-
     const REWARDS = [
-      { id: 'r1', title: '-5% la Merch Oficial BP', pts: 100, code: 'BP5ARCADE', icon: '👕' },
-      { id: 'r2', title: 'Apă gratuită la bar', pts: 250, code: 'BPAQUA26', icon: '💧' },
-      { id: 'r3', title: '-10% la Merch VIP', pts: 500, code: 'BP10VIP', icon: '🔥' }
+      { title: '5% off festival merchandise', pts: 100, code: 'BP5ARCADE' },
+      { title: 'Free water', pts: 250, code: 'BPAQUA26' },
+      { title: '10% off VIP merchandise', pts: 500, code: 'BP10VIP' }
     ];
-
-    let appState = loadState();
+    const embedded = window.parent !== window;
+    const QUEST_GAME = embedded && GAMES.find(game => game.id === Number(arcadeParams.get('quest')))?.id;
+    const sequence = arcadeParams.get('sequence');
+    const liveChallenge = QUEST_GAME === 6 && arcadeParams.get('quest') === '6' &&
+      arcadeParams.getAll('sequence').length === 1 && /^[0-3]{3}$/.test(sequence);
+    const EMBEDDED_HUB = embedded && arcadeParams.get('embed') === 'hub';
+    const questReport = msg => parent.postMessage({ type: 'bp-quest', game: QUEST_GAME, ...msg }, location.origin);
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
-      } catch (e) {}
+      } catch {
+        // Storage can be disabled. Keep this page's demo progress in memory.
+      }
       return { points: 0, sound: true, bests: {}, badges: [] };
     }
+    const appState = loadState();
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
+      catch { showToast('Progress is available only until this page closes.'); }
       updateHeaderUI();
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function clearToast() {
+      clearTimeout(toastTimer);
+      toast.textContent = '';
+    }
+    function showToast(message) {
+      clearToast();
+      toast.textContent = message;
+      toastTimer = setTimeout(clearToast, 2200);
     }
 
-    /* ==========================================================================
-       2. WEB AUDIO API ENGINE (100% SYNTHESIZED, ZERO EXTERNAL FILES)
-       ========================================================================== */
+    // Synthesized sound only. Stop scheduled notes along with the active game.
     const AudioEngine = (() => {
       let ctx = null;
+      const sources = new Set();
+
+      function play(source, now) {
+        sources.add(source);
+        source.onended = () => sources.delete(source);
+        source.start(now);
+      }
+
+      function stop() {
+        for (const source of sources) source.stop();
+        sources.clear();
+      }
 
       function ensure() {
+        if (!appState.sound || activeGame?.silent) return null;
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) ctx = new AC();
@@ -935,7 +420,7 @@
         gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
         osc.connect(gain);
         gain.connect(c.destination);
-        osc.start(now);
+        play(osc, now);
         osc.stop(now + dur + 0.02);
       }
 
@@ -952,7 +437,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
         osc.connect(gain);
         gain.connect(c.destination);
-        osc.start(now);
+        play(osc, now);
         osc.stop(now + 0.2);
       }
 
@@ -976,7 +461,7 @@
         src.connect(filter);
         filter.connect(gain);
         gain.connect(c.destination);
-        src.start(now);
+        play(src, now);
       }
 
       function snare(delay = 0, vol = 0.22) {
@@ -999,7 +484,7 @@
         src.connect(filter);
         filter.connect(gain);
         gain.connect(c.destination);
-        src.start(now);
+        play(src, now);
         tone(180, 0.08, 'triangle', vol * 0.6, delay, 90);
       }
 
@@ -1015,222 +500,342 @@
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.18, 'triangle', 0.16, i * 0.08));
       }
 
-      return { ensure, tone, kick, hat, snare, chord, sfxClick, sfxGood, sfxGold, sfxBad, sfxWin };
+      return { ensure, stop, tone, kick, hat, snare, chord, sfxClick, sfxGood, sfxGold, sfxBad, sfxWin };
     })();
 
-    // Unlock audio on first interaction
-    window.addEventListener('pointerdown', () => AudioEngine.ensure(), { once: true });
+    // The mini-scenes are decorative. Text on each button names the game and its goal.
+    function gamePreviews() {
+      const svg = (color, scene) => `<svg class="preview" aria-hidden="true" viewBox="0 0 300 116" style="color:${color}"
+        stroke-linecap="round" stroke-linejoin="round" stroke-width="3" fill="none">
+        <path stroke="currentColor" stroke-opacity=".22" stroke-width="1" d="M16 14h12m-12 0v12m268-12h-12m12 0v12M16 102h12m-12 0V90m268 12h-12m12 0V90"/>
+        ${scene}</svg>`;
+      const row = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join('');
+      const band = (x, y, angle, color) => `<g transform="translate(${x} ${y}) rotate(${angle})" stroke="${color}">
+        <ellipse rx="17" ry="7"/><path d="M-17 0v7a17 7 0 0 0 34 0V0"/><path stroke-width="5" d="M4 8h6"/></g>`;
+      const person = (x, y, color) => `<g transform="translate(${x} ${y})" fill="${color}"><circle cy="-10" r="5"/>
+        <path d="M-8 9V2Q-8-4 0-4T8 2V9Z"/></g>`;
+      return {
+        1: svg('#ff527e', `
+          <path stroke="#fff" opacity=".3" stroke-dasharray="2 7" d="M26 58H274"/>
+          ${[6,10,19,9,16,30,22,12,32,41,20,8,16,26,10,16,29,18,38,22,31,16,8,12,20,8,5].map((h,i) =>
+            `<path stroke="${i<13?'currentColor':'#51e5d7'}" stroke-width="5" d="M${33+i*9} ${58-h}v${2*h}"/>`).join('')}
+          <path stroke="#fff" stroke-width="2" d="M150 14v88"/><path fill="#fff" d="M144 12h12l-6 8z"/>`),
+        2: svg('#00f5d4', `
+          <path stroke="currentColor" stroke-width="2" opacity=".55" d="M26 60h248"/>
+          ${row(13, i => `<path stroke="${i===6?'#fff':'currentColor'}" d="M${42+i*18} ${i%3?56:50}v${i%3?8:20}"/>`)}
+          <circle cx="150" cy="60" r="43" stroke="currentColor" opacity=".5" stroke-dasharray="4 7"/>
+          <circle cx="150" cy="60" r="30" fill="#07211e" stroke="currentColor" stroke-width="5"/>
+          <circle cx="150" cy="60" r="16" stroke="#fff"/><circle cx="150" cy="60" r="6" fill="#fff"/>
+          <path fill="#ff527e" d="M143 7h14l-7 11z"/>`),
+        3: svg('#ffd60a', `
+          <path stroke="#fff" opacity=".4" stroke-width="2" d="M76 17v14m8-6v10m52-27v14m8-8v13m76-6v10m8-14v17"/>
+          ${band(83,49,-18,'#ff527e')}${band(143,43,15,'currentColor')}${band(222,47,-25,'#4de5d9')}
+          <path fill="#251e05" stroke="currentColor" d="M97 76h106l-12 24h-82z"/>
+          <path stroke="#fff" d="M94 74h112M124 84l4 9m18-9v9m18-9-3 9m23-9-4 9"/>
+          <path stroke="currentColor" d="M75 86h-20m7-7-7 7 7 7m163-7h20m-7-7 7 7-7 7"/>`),
+        4: svg('#a78bfa', `
+          <path stroke="currentColor" opacity=".5" d="M48 102h204"/>
+          ${[[108,74],[150,74],[192,74],[129,44],[171,44],[150,14]].map(([x,y],i) =>
+            `<g transform="translate(${x} ${y})" stroke="${i===5?'#fff':'currentColor'}">
+              <path fill="#23173f" d="M-16 0h32l-5 25h-22z"/><path d="M-18 0h36m-22 8 8 9m0-9-8 9"/></g>`).join('')}
+          <path stroke="#ffd60a" d="M98 26h26m-7-6 7 6-7 6m85-6h-26m7-6-7 6 7 6"/>`),
+        5: svg('#ffae38', `
+          <path stroke="#a27cff" opacity=".8" d="M36 58l30-28 30 28 24-19 25 19m74-6 21-19 24 19M60 26V15l18 5-18 6"/>
+          ${row(10, i => person(48+i*23,80+(i%2)*6,i%2?'#5ea295':'#66558c'))}
+          <circle cx="167" cy="51" r="34" fill="#201707" stroke="#fff" stroke-width="5"/>
+          <path stroke="#fff" stroke-width="9" d="M192 76l23 22"/>${band(167,48,-18,'#ffd60a')}`),
+        6: svg('#ff527e', `
+          ${['#ff527e','#00dcc0','#ffd60a','#9a77ff'].map((color, i) => `<rect x="${88+i%2*66}" y="${13+Math.floor(i/2)*48}" width="58" height="41" rx="8" fill="${color}"/>`).join('')}
+          <path stroke="#111" stroke-width="4" d="M117 25l9 16h-18zm58 8h16m-8-8v16m-75 31h18v18h-18z"/>
+          <circle cx="183" cy="81" r="10" stroke="#111" stroke-width="4"/>
+          <rect x="154" y="13" width="58" height="41" rx="8" stroke="#fff" stroke-width="4"/>
+          <path stroke="#00f5d4" d="M224 16l11-6m-9 23h18m-20 15 11 6"/>`),
+        7: svg('#4ce0ad', `
+          ${row(3, i => `<rect x="${51+68*i}" y="25" width="61" height="66" rx="7" stroke="#636363" fill="#131313"/>`)}
+          <path stroke="currentColor" stroke-width="7" d="M81 79V42m-14 8v9q0 6 14 6m14-20v9q0 5-14 5"/>
+          <path fill="#ff694d" d="M147 36q22 15 17 30-3 14-16 14-22-3-12-29 5 9 10 5 5-9 1-20"/>
+          <path fill="#ffcf33" d="M152 59q14 15-3 21-15-6 3-21"/>
+          <g stroke="#62baff"><circle cx="217" cy="58" r="20"/><ellipse cx="217" cy="58" rx="8" ry="20"/><path d="M198 58h38m-33-13h28m-28 26h28"/></g>`),
+        8: svg('#69a8ff', `
+          <path stroke="#7f899b" stroke-dasharray="4 6" d="M81 92V23h40l13 15-14 16-39 3 43 2 14 17-15 16H81h80V23h42l16 16-16 19h-42"/>
+          <path stroke="currentColor" stroke-width="6" d="M81 92V23h40l13 15-14 16-39 3 43 2 14 17-15 16H81h80V50"/>
+          <circle cx="81" cy="92" r="7" fill="#00ff00" stroke="#101010"/>
+          <circle cx="161" cy="50" r="6" fill="#fff"/><circle cx="161" cy="50" r="14" stroke="#fff" opacity=".55"/>`),
+        9: svg('#ff527e', `
+          <path fill="#431221" d="M31 25h113l-22 65H31z"/><path fill="#05312b" d="M269 25H161l-22 65h130z"/>
+          <path stroke="currentColor" stroke-width="6" d="M46 58h65m-17-17 17 17-17 17"/>
+          <path stroke="#00f5d4" stroke-width="6" d="M254 58h-65m17-17-17 17 17 17"/>
+          <path fill="#fff" d="M160 12l-29 48h18l-12 44 34-53h-18z"/>
+          <path stroke="#fff" opacity=".6" d="M38 31h24m177 52h24"/>`),
+        10: svg('#00f5d4', `
+          <path stroke="currentColor" stroke-width="4" d="M30 41q24 0 40-12t40 0 40 0 40 0 40 0 40 0"/>
+          ${row(9, i => {
+            const x=46+i*26, y=82-Math.round(13*Math.sin(i*.85)), color=i%3===0?'#ff527e':'#64dcce';
+            return `${person(x,y,color)}<path stroke="${color}" d="M${x-6} ${y+1}l-6-17m18 17 6-17"/>`;
+          })}`),
+        11: svg('#ffcf50', `
+          <path stroke="#959595" stroke-width="2" d="M38 16h224M38 25h224M42 25l14-9 14 9 14-9 14 9 14-9 14 9 14-9 14 9 14-9 14 9 14-9 14 9 14-9 14 9 14-9"/>
+          ${row(9, i => {
+            const x=104+i%3*46, y=36+Math.floor(i/3)*26, on=[0,2,4,6,8].includes(i);
+            return `<g transform="translate(${x} ${y})"><rect x="-13" y="-6" width="26" height="10" rx="2" fill="${on?'currentColor':'#555'}"/>
+              ${on?'<path fill="currentColor" opacity=".45" d="M-8 7h16l8 10h-32z"/>':''}</g>`;
+          })}`),
+        12: svg('#67dfff', `
+          <path stroke="#808080" stroke-width="2" d="M35 57h224"/>
+          ${row(5, i => person(62+i*24,35,'currentColor'))}
+          ${row(3, i => person(62+i*24,83,'#ffcf50'))}
+          <path stroke="#fff" d="M184 32h27m-8-8 8 8-8 8m-67 40h75m-8-8 8 8-8 8"/>
+          <circle cx="240" cy="32" r="16" stroke="currentColor"/><circle cx="240" cy="80" r="16" stroke="#ffcf50"/>
+          <path stroke="#fff" d="M240 22v10l7 6m-7 32v10h-7"/>`)
+      };
+    }
 
-    /* ==========================================================================
-       3. HUB & NAVIGATION CONTROLLER
-       ========================================================================== */
-    let currentFilter = 'all';
-    let activeGameId = null;
-    let activeCleanup = null;
+    const filters = {
+      all: { name: 'All', matches: () => true },
+      offline: { name: 'Offline', matches: game => game.type === 'offline' },
+      physical: { name: 'Physical', matches: game => game.type === 'physical' },
+      quick: { name: 'Quick', matches: game => game.maxSeconds !== null && game.maxSeconds <= 30 }
+    };
+    const hub = document.getElementById('hub-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const stage = document.getElementById('game-stage');
+    const grid = document.getElementById('games-grid');
+    const filterBar = document.getElementById('filter-bar');
+    const soundButton = document.getElementById('btn-sound');
+    const rewardsButton = document.getElementById('btn-rewards');
+    const rewards = document.getElementById('rewards-modal');
+    const summary = document.getElementById('summary-modal');
+    const timerField = document.getElementById('hud-timer');
+    const scoreField = document.getElementById('hud-score');
+    let activeGame = null;
+    let activeRun = null;
+    let hubScroll = 0;
 
     function updateHeaderUI() {
-      document.getElementById('hub-points').textContent = `⚡ ${appState.points}`;
-      document.getElementById('btn-sound').textContent = appState.sound ? '🔊' : '🔇';
-      const unlockedRewards = REWARDS.filter(r => appState.points >= r.pts).length;
-      document.getElementById('btn-rewards').classList.toggle('has-badge', unlockedRewards > 0);
+      document.getElementById('hub-points').textContent = `${appState.points} demo pts`;
+      soundButton.textContent = appState.sound ? 'Sound on' : 'Sound off';
+      soundButton.setAttribute('aria-pressed', appState.sound);
     }
 
     function renderHub() {
+      hub.querySelector('.hub-header').hidden = EMBEDDED_HUB;
+      const previews = gamePreviews();
+      filterBar.innerHTML = Object.entries(filters).map(([key, filter]) =>
+        `<button class="filter-tab" data-filter="${key}" aria-pressed="${key === 'all'}">
+          ${filter.name} <span>${GAMES.filter(filter.matches).length}</span>
+        </button>`).join('');
+      grid.innerHTML = GAMES.map(game => `
+        <button class="game-card" data-game="${game.id}" aria-label="Play ${game.title}" aria-describedby="objective-${game.id} meta-${game.id}">
+          ${previews[game.id]}
+          <span class="game-card-body">
+            <span class="game-card-title">${game.title}
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 1v18l15-9z"/></svg>
+            </span>
+            <span class="game-card-desc" id="objective-${game.id}">${game.desc}</span>
+            <span class="game-card-meta num" id="meta-${game.id}">
+              <span>${game.duration}</span><span>${filters[game.type].name}</span>
+              <span class="tag-best">Best: <b id="best-${game.id}"></b></span>
+            </span>
+          </span>
+        </button>`).join('');
+      for (const game of GAMES) {
+        document.getElementById(`best-${game.id}`).textContent = appState.bests[game.id] ?? '—';
+      }
       updateHeaderUI();
-      const grid = document.getElementById('games-grid');
-      grid.innerHTML = '';
-
-      const filtered = GAMES.filter(g => currentFilter === 'all' || g.type === currentFilter);
-      filtered.forEach(g => {
-        const best = appState.bests[g.id];
-        const card = document.createElement('button');
-        card.className = 'game-card';
-        card.innerHTML = `
-          <div class="game-card-icon" style="background:${g.color}22;border:1px solid ${g.color}55;">
-            <span class="game-num">${g.id}</span>
-            <span>${g.icon}</span>
-          </div>
-          <div class="game-card-body">
-            <div class="game-card-title">${g.title}</div>
-            <div class="game-card-desc">${g.desc}</div>
-            <div class="game-card-meta">
-              <span class="meta-tag tag-time">⏱ ${g.duration}</span>
-              <span class="meta-tag ${g.type === 'offline' ? 'tag-offline' : 'tag-physical'}">
-                ${g.type === 'offline' ? 'Offline' : 'Coadă Fizică'}
-              </span>
-              ${best !== undefined ? `<span class="meta-tag tag-best">★ ${best}</span>` : ''}
-            </div>
-          </div>
-        `;
-        card.onclick = () => {
-          AudioEngine.sfxClick();
-          launchGame(g.id);
-        };
-        grid.appendChild(card);
-      });
+      hub.hidden = false;
     }
 
     function renderRewardsModal() {
-      const rList = document.getElementById('rewards-list');
-      rList.innerHTML = '';
-      REWARDS.forEach(r => {
-        const unlocked = appState.points >= r.pts;
-        const div = document.createElement('div');
-        div.className = `reward-item ${unlocked ? 'unlocked' : ''}`;
-        div.innerHTML = `
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div style="font-size:24px;">${r.icon}</div>
-            <div>
-              <div style="font-size:13px;font-weight:800;">${r.title}</div>
-              <div style="font-size:11px;color:var(--text-muted);">${unlocked ? `Cod: ${r.code}` : `Necesită ${r.pts} ⚡ BP`}</div>
-            </div>
+      document.getElementById('copy-status').textContent = '';
+      document.getElementById('rewards-list').innerHTML = REWARDS.map(reward => {
+        const unlocked = appState.points >= reward.pts;
+        return `<div class="reward-item">
+          <div><strong>${reward.title}</strong>
+            ${unlocked ? `<small>Unlocked · Demo code</small><code>${reward.code}</code>`
+                       : `<small>Locked · Requires ${reward.pts} demo points</small>`}
           </div>
-          ${unlocked
-            ? `<button class="pill" style="background:var(--cyan);color:#051412;border:none;" data-copy="${r.code}">Copiază</button>`
-            : `<span class="pill" style="color:var(--text-muted);">${Math.min(100, Math.floor((appState.points / r.pts) * 100))}%</span>`
-          }
-        `;
-        rList.appendChild(div);
-      });
-
-      rList.querySelectorAll('[data-copy]').forEach(btn => {
-        btn.onclick = () => {
-          const code = btn.getAttribute('data-copy');
-          const ta = document.createElement('textarea');
-          ta.value = code;
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          AudioEngine.sfxGood();
-          showToast(`Codul ${code} a fost copiat!`);
-        };
-      });
-
-      const bList = document.getElementById('badges-list');
-      bList.innerHTML = '';
+          ${unlocked ? `<button class="btn btn--line btn--s" data-copy="${reward.code}">Copy</button>`
+                     : `<span class="num">${Math.floor(100 * appState.points / reward.pts)}%</span>`}
+        </div>`;
+      }).join('');
       document.getElementById('badge-count').textContent = `${appState.badges.length}/${GAMES.length}`;
-      GAMES.forEach(g => {
-        const has = appState.badges.includes(g.id);
-        const div = document.createElement('div');
-        div.className = `badge-chip ${has ? 'unlocked' : ''}`;
-        div.innerHTML = `
-          <span style="font-size:20px;">${g.icon}</span>
-          <div style="min-width:0;">
-            <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${g.badge}</div>
-            <div style="font-size:10px;color:var(--text-muted);">${has ? 'Deblocat' : `Jocul #${g.id}`}</div>
-          </div>
-        `;
-        bList.appendChild(div);
-      });
+      document.getElementById('badges-list').innerHTML = GAMES.map(game => {
+        const unlocked = appState.badges.includes(game.id);
+        return `<div class="badge-chip${unlocked ? ' unlocked' : ''}"><strong>${game.badge}</strong>
+          <small>${unlocked ? 'Earned' : 'Locked'} · ${game.title}</small></div>`;
+      }).join('');
+      rewards.showModal();
+      rewards.scrollTop = 0;
     }
 
+    document.getElementById('rewards-list').addEventListener('click', async event => {
+      const button = event.target.closest('[data-copy]');
+      if (!button) return;
+      const status = document.getElementById('copy-status');
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        status.textContent = 'Demo code copied.';
+      } catch {
+        if (!rewards.open || !button.isConnected) return;
+        window.getSelection().selectAllChildren(button.closest('.reward-item').querySelector('code'));
+        status.textContent = 'Copy the selected demo code manually.';
+      }
+    });
+
     function setHUD(timerText, scoreText) {
-      document.getElementById('hud-timer').textContent = timerText;
-      document.getElementById('hud-score').textContent = scoreText;
+      timerField.textContent = timerText;
+      scoreField.textContent = scoreText;
+    }
+
+    // The deadline governs both input and the display, even after a throttled tab resumes.
+    function gameClock(seconds, onTick, onTimeout) {
+      const deadline = performance.now() + seconds * 1000;
+      let stopped = false;
+      let timer;
+      function stop() {
+        stopped = true;
+        clearTimeout(timer);
+      }
+      function remaining(round = Math.ceil) {
+        if (stopped) return 0;
+        const ms = deadline - performance.now();
+        if (ms > 0) return round(ms / 1000);
+        stop();
+        onTimeout();
+        return 0;
+      }
+      function tick() {
+        const left = remaining();
+        if (!left) return;
+        onTick(left);
+        timer = setTimeout(tick, Math.ceil(deadline - (left - 1) * 1000 - performance.now()));
+      }
+      tick();
+      return { remaining, stop };
     }
 
     function stopActiveGame() {
-      if (typeof activeCleanup === 'function') {
-        try { activeCleanup(); } catch (e) {}
+      const run = activeRun;
+      activeRun = null;
+      if (run) {
+        run.cleanup();
+        stage.replaceChildren();
       }
-      activeCleanup = null;
+      AudioEngine.stop();
+      clearToast();
     }
 
     function backToHub() {
       stopActiveGame();
-      document.getElementById('summary-modal').classList.remove('open');
-      document.getElementById('game-screen').classList.remove('active');
-      document.getElementById('hub-screen').classList.add('active');
-      activeGameId = null;
-      renderHub();
+      if (summary.open) summary.close();
+      gameScreen.hidden = true;
+      hub.hidden = false;
+      hub.scrollTop = hubScroll;
+      grid.querySelector(`[data-game="${activeGame.id}"]`).focus({ preventScroll: true });
+      activeGame = null;
     }
 
     function finishGame(score, bpEarned, subtitle = '', unlockBadge = false, displayScore = null) {
+      if (!activeRun) return;
       stopActiveGame();
-      if (QUEST_GAME) { questReport({ won: !!unlockBadge, score: displayScore !== null ? displayScore : score, text: subtitle }); return; }
-      const g = GAMES.find(x => x.id === activeGameId);
-      const prevBest = appState.bests[activeGameId] || 0;
-      const isNewBest = score > prevBest;
-      if (isNewBest) appState.bests[activeGameId] = score;
+      if (QUEST_GAME) {
+        questReport({ won: !!unlockBadge, score: displayScore ?? score, text: subtitle });
+        return;
+      }
 
+      const { id, badge, title } = activeGame;
+      const isNewBest = score > (appState.bests[id] ?? 0);
+      if (isNewBest || appState.bests[id] === undefined) appState.bests[id] = score;
+      const newBadge = unlockBadge && !appState.badges.includes(id);
+      if (newBadge) appState.badges.push(id);
       appState.points += bpEarned;
-      let newBadgeText = '';
-      if (unlockBadge && g && !appState.badges.includes(g.id)) {
-        appState.badges.push(g.id);
-        newBadgeText = `🏅 Badge nou deblocat: ${g.badge}!`;
-      }
       saveState();
-      AudioEngine.sfxWin();
+      if (!activeGame.silent) AudioEngine.sfxWin();
 
-      document.getElementById('summary-emoji').textContent = isNewBest ? '🔥' : (g ? g.icon : '🎉');
-      document.getElementById('summary-title').textContent = isNewBest ? 'Record Nou!' : 'Rundă încheiată!';
-      document.getElementById('summary-subtitle').textContent = subtitle || (g ? g.title : '');
-      document.getElementById('summary-score').textContent = displayScore !== null ? displayScore : score;
-      document.getElementById('summary-bp').textContent = `+${bpEarned} ⚡`;
-      document.getElementById('summary-best').textContent = appState.bests[activeGameId] || score;
-
-      const bBox = document.getElementById('summary-badge-box');
-      if (newBadgeText) {
-        bBox.style.display = 'block';
-        bBox.textContent = newBadgeText;
-      } else {
-        bBox.style.display = 'none';
-      }
-
-      document.getElementById('summary-modal').classList.add('open');
+      document.getElementById(`best-${id}`).textContent = appState.bests[id];
+      document.getElementById('summary-preview').replaceChildren(grid.querySelector(`[data-game="${id}"] .preview`).cloneNode(true));
+      document.getElementById('summary-title').textContent = isNewBest ? 'New personal best!' : 'Round complete';
+      document.getElementById('summary-subtitle').textContent = subtitle || title;
+      document.getElementById('summary-score').textContent = displayScore ?? score;
+      document.getElementById('summary-bp').textContent = `+${bpEarned}`;
+      document.getElementById('summary-best').textContent = appState.bests[id];
+      const badgeBox = document.getElementById('summary-badge-box');
+      badgeBox.hidden = !newBadge;
+      if (newBadge) badgeBox.textContent = `Badge earned: ${badge}`;
+      summary.showModal();
     }
 
     function launchGame(id) {
       stopActiveGame();
-      activeGameId = id;
-      const g = GAMES.find(x => x.id === id);
-      document.getElementById('active-game-title').textContent = `${g.icon} ${g.title}`;
-      document.getElementById('hub-screen').classList.remove('active');
-      document.getElementById('summary-modal').classList.remove('open');
-      document.getElementById('game-screen').classList.add('active');
-      const stage = document.getElementById('game-stage');
-      stage.innerHTML = '';
-
+      if (summary.open) summary.close();
+      if (!hub.hidden) hubScroll = hub.scrollTop;
+      activeGame = GAMES.find(game => game.id === id);
+      document.getElementById('active-game-title').textContent = activeGame.title;
+      document.getElementById('game-objective').textContent = activeGame.desc;
+      stage.setAttribute('aria-label', `${activeGame.title} play area`);
+      hub.hidden = true;
+      gameScreen.hidden = false;
+      setHUD('—', 0);
       const starters = {
         1: startGame1, 2: startGame2, 3: startGame3, 4: startGame4, 5: startGame5,
-        6: startGame6, 7: startGame7, 8: startGame8, 9: startGame9, 10: startGame10
+        6: startGame6, 7: startGame7, 8: startGame8, 9: startGame9, 10: startGame10,
+        11: startGame11, 12: startGame12
       };
-      if (starters[id]) activeCleanup = starters[id](stage);
+      const run = {};
+      activeRun = run;
+      run.cleanup = starters[id](stage);
+      if (!stage.contains(document.activeElement)) {
+        const target = stage.querySelector('[autofocus]') || stage.querySelector('button:enabled, [tabindex="0"]') || stage;
+        target.focus({ preventScroll: true });
+      }
     }
 
-    // Global Hub Listeners
-    document.getElementById('filter-bar').addEventListener('click', e => {
-      const btn = e.target.closest('.filter-tab');
-      if (!btn) return;
+    filterBar.addEventListener('click', event => {
+      const button = event.target.closest('[data-filter]');
+      if (!button || button.getAttribute('aria-pressed') === 'true') return;
       AudioEngine.sfxClick();
-      currentFilter = btn.dataset.filter;
-      document.querySelectorAll('.filter-tab').forEach(b => b.classList.toggle('active', b === btn));
-      renderHub();
+      const filter = filters[button.dataset.filter];
+      for (const tab of filterBar.children) tab.setAttribute('aria-pressed', tab === button);
+      for (const card of grid.children) card.hidden = !filter.matches(GAMES[Number(card.dataset.game) - 1]);
     });
-
-    document.getElementById('btn-sound').onclick = () => {
+    grid.addEventListener('click', event => {
+      const card = event.target.closest('[data-game]');
+      if (card) launchGame(Number(card.dataset.game));
+    });
+    soundButton.onclick = () => {
       appState.sound = !appState.sound;
-      saveState();
       if (appState.sound) AudioEngine.sfxClick();
-      showToast(appState.sound ? 'Sunet pornit 🔊' : 'Sunet oprit 🔇');
+      else AudioEngine.stop();
+      saveState();
+    };
+    rewardsButton.onclick = renderRewardsModal;
+    document.getElementById('btn-close-rewards').onclick = () => rewards.close();
+    rewards.onclose = () => rewardsButton.focus({ preventScroll: true });
+    document.getElementById('btn-back-hub').onclick = backToHub;
+    document.getElementById('btn-summary-hub').onclick = backToHub;
+    document.getElementById('btn-play-again').onclick = () => launchGame(activeGame.id);
+    summary.oncancel = event => {
+      event.preventDefault();
+      backToHub();
     };
 
-    document.getElementById('btn-rewards').onclick = () => {
-      AudioEngine.sfxClick();
-      renderRewardsModal();
-      document.getElementById('rewards-modal').classList.add('open');
-    };
-    document.getElementById('btn-close-rewards').onclick = () => {
-      AudioEngine.sfxClick();
-      document.getElementById('rewards-modal').classList.remove('open');
-    };
-    document.getElementById('btn-back-hub').onclick = () => { AudioEngine.sfxClick(); backToHub(); };
-    document.getElementById('btn-summary-hub').onclick = () => { AudioEngine.sfxClick(); backToHub(); };
-    document.getElementById('btn-play-again').onclick = () => { AudioEngine.sfxClick(); launchGame(activeGameId); };
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat ||
+          event.target.isContentEditable || event.target.matches('input, textarea, select')) return;
+      if (rewards.open || summary.open) return; // Native dialog cancel handles the first Escape.
+      if (QUEST_GAME || (EMBEDDED_HUB && !activeGame)) {
+        event.preventDefault();
+        stopActiveGame();
+        parent.postMessage({ type: 'arcade-exit' }, location.origin);
+      } else if (activeGame) {
+        event.preventDefault();
+        backToHub();
+      }
+    });
+    window.addEventListener('pagehide', stopActiveGame);
 
     /* ==========================================================================
-       GAME 1: GHICEȘTE INTRO-UL (30s)
+       GAME 1: GUESS THE INTRO (30s)
        ========================================================================== */
     function startGame1(stage) {
       const TRACKS = [
@@ -1308,79 +913,82 @@
 
       let timeLeft = 30;
       let score = 0;
-      let currentTrack = null;
-      let locked = false;
-      let eqTimer = null;
+      let currentTrack;
+      let questionTimer, eqTimer;
+      const sound = appState.sound && AudioEngine.ensure();
+      const animate = sound && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pool = [];
 
       stage.innerHTML = `
         <div class="game-pad">
-          <div style="text-align:center;">
-            <span class="pill" style="color:var(--magenta);">🎧 Ascultă intro-ul de 3 secunde</span>
+          ${sound ? `<div class="eq-wrap" id="g1-eq" aria-hidden="true">${'<div class="eq-bar"></div>'.repeat(14)}</div>` : ''}
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
+            ${sound ? '<button class="btn-secondary" id="g1-replay">Replay intro</button>' : ''}
+            <span id="g1-feedback" role="status"></span>
           </div>
-          <div class="eq-wrap" id="g1-eq">
-            ${Array(14).fill(0).map(() => '<div class="eq-bar"></div>').join('')}
-          </div>
-          <button class="btn-secondary" id="g1-replay" style="padding:10px;">🔁 Redă intro-ul din nou</button>
-          <div class="quiz-options" id="g1-opts"></div>
+          <div class="quiz-options" id="g1-opts">${'<button class="quiz-btn"></button>'.repeat(4)}</div>
         </div>
       `;
 
       const eqBars = stage.querySelectorAll('.eq-bar');
-      function animateEq(durationMs = 2800) {
+      const feedback = stage.querySelector('#g1-feedback');
+      const replay = stage.querySelector('#g1-replay');
+      const options = stage.querySelectorAll('.quiz-btn');
+
+      function playIntro() {
+        if (!sound) {
+          feedback.textContent = `Sound off · Style: ${currentTrack.genre}`;
+          return;
+        }
+        AudioEngine.stop();
+        currentTrack.play();
+        if (!animate) return;
         clearInterval(eqTimer);
-        const end = Date.now() + durationMs;
+        const end = performance.now() + 2700;
         eqTimer = setInterval(() => {
-          const active = Date.now() < end;
+          const active = performance.now() < end;
           eqBars.forEach(b => {
-            b.style.height = active ? `${16 + Math.random() * 68}px` : '14px';
+            b.style.height = active ? `${18 + Math.random() * 82}%` : '18%';
           });
           if (!active) clearInterval(eqTimer);
         }, 90);
       }
 
       function nextQuestion() {
-        locked = false;
+        questionTimer = null;
         currentTrack = TRACKS[Math.floor(Math.random() * TRACKS.length)];
-        const pool = [currentTrack];
-        while (pool.length < 4) {
+        pool.length = 0;
+        pool.push(currentTrack);
+        while (pool.length < options.length) {
           const r = TRACKS[Math.floor(Math.random() * TRACKS.length)];
           if (!pool.includes(r)) pool.push(r);
         }
         pool.sort(() => Math.random() - 0.5);
-
-        const opts = stage.querySelector('#g1-opts');
-        opts.innerHTML = '';
-        pool.forEach(item => {
-          const btn = document.createElement('button');
+        options.forEach((btn, i) => {
           btn.className = 'quiz-btn';
-          btn.innerHTML = `<span>${item.name}</span><span style="font-size:11px;color:var(--text-muted);">${item.genre}</span>`;
-          btn.onclick = () => {
-            if (locked) return;
-            locked = true;
-            if (item === currentTrack) {
-              btn.classList.add('correct');
-              score += 20;
-              AudioEngine.sfxGood();
-            } else {
-              btn.classList.add('wrong');
-              AudioEngine.sfxBad();
-            }
-            setHUD(`${timeLeft}s`, score);
-            setTimeout(nextQuestion, 650);
-          };
-          opts.appendChild(btn);
+          btn.textContent = pool[i].name;
         });
-
-        currentTrack.play();
-        animateEq(2700);
+        feedback.textContent = '';
+        playIntro();
       }
 
-      stage.querySelector('#g1-replay').onclick = () => {
-        if (currentTrack) {
-          currentTrack.play();
-          animateEq(2700);
-        }
-      };
+      if (replay) replay.onclick = playIntro;
+      options.forEach((btn, i) => {
+        btn.onclick = () => {
+          if (questionTimer != null) return;
+          const correct = pool[i] === currentTrack;
+          btn.classList.add(correct ? 'correct' : 'wrong');
+          feedback.textContent = correct ? 'Correct! +20' : 'Not quite';
+          if (correct) {
+            score += 20;
+            AudioEngine.sfxGood();
+          } else {
+            AudioEngine.sfxBad();
+          }
+          setHUD(`${timeLeft}s`, score);
+          questionTimer = setTimeout(nextQuestion, 650);
+        };
+      });
 
       setHUD(`${timeLeft}s`, score);
       nextQuestion();
@@ -1390,15 +998,21 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           clearInterval(timer);
-          finishGame(score, Math.max(10, Math.round(score / 2)), score >= 60 ? 'Ai recunoscut beat-urile din line-up!' : `Doar ${score} puncte: mai ascultă line-up-ul și încearcă din nou!`, score >= 60);
+          finishGame(score, Math.max(10, Math.round(score / 2)), `Intros identified: ${score / 20}`, score >= 60);
         }
       }, 1000);
 
-      return () => { clearInterval(timer); clearInterval(eqTimer); };
+      return () => {
+        clearInterval(timer);
+        clearInterval(eqTimer);
+        clearTimeout(questionTimer);
+        if (replay) replay.onclick = null;
+        options.forEach(btn => btn.onclick = null);
+      };
     }
 
     /* ==========================================================================
-       GAME 2: TAP PE BEAT (30s, 120 BPM)
+       GAME 2: TAP THE BEAT (30s, 120 BPM)
        ========================================================================== */
     function startGame2(stage) {
       const BPM = 120;
@@ -1409,26 +1023,21 @@
       let maxCombo = 0;
       let hits = 0;
       let totalTaps = 0;
-      let startTime = performance.now();
+      const startTime = performance.now();
       let lastBeatIdx = -1;
-      let rafId = null;
+      let rafId, feedbackTimer;
 
       stage.innerHTML = `
-        <div class="game-pad" style="align-items:center;justify-content:space-between;overflow:hidden;">
-          <div style="display:flex;gap:8px;width:100%;justify-content:center;">
-            <span class="pill" id="g2-combo" style="color:var(--gold);">Combo: 0x</span>
-            <span class="pill" id="g2-acc" style="color:var(--cyan);">Precizie: 100%</span>
+        <div class="game-pad" style="align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <span class="pill" id="g2-combo" style="color:var(--gold);">Combo: 0×</span>
+            <span class="pill" id="g2-acc" style="color:var(--cyan);">Accuracy: —</span>
           </div>
-
-          <div style="position:relative;width:240px;height:240px;display:flex;align-items:center;justify-content:center;">
-            <canvas id="g2-canvas" width="240" height="240" style="width:240px;height:240px;"></canvas>
-            <div id="g2-fb" class="feedback-pop" style="top:50%;font-size:22px;"></div>
+          <div style="position:relative;width:100%;flex:1;min-height:96px;">
+            <canvas id="g2-canvas" width="240" height="240" aria-label="The rings meet on each beat" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;"></canvas>
+            <div id="g2-fb" role="status" class="feedback-pop" style="top:50%;font-size:22px;"></div>
           </div>
-
-          <button id="g2-tap-btn" class="btn-primary" style="height:110px;border-radius:26px;font-size:22px;letter-spacing:1px;">
-            👆 TAP PE BEAT
-            <div style="font-size:12px;font-weight:600;opacity:0.85;margin-top:4px;">(sau tasta SPACE)</div>
-          </button>
+          <button id="g2-tap-btn" class="btn-primary" style="width:100%;min-height:64px;">Tap · 120 BPM</button>
         </div>
       `;
 
@@ -1439,8 +1048,8 @@
       function showFb(text, color) {
         fbEl.textContent = text;
         fbEl.style.color = color;
-        clearTimeout(showFb._t);
-        showFb._t = setTimeout(() => fbEl.textContent = '', 320);
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => fbEl.textContent = '', 320);
       }
 
       function handleTap() {
@@ -1453,31 +1062,28 @@
           combo++;
           hits++;
           score += 20 + Math.min(combo * 2, 20);
-          showFb('PERFECT! 🔥', '#00F5D4');
+          showFb('Perfect!', '#00F5D4');
           AudioEngine.tone(880, 0.06, 'sine', 0.14);
         } else if (dist <= 145) {
           combo++;
           hits += 0.7;
           score += 10;
-          showFb('BINE 👍', '#FFD60A');
+          showFb('Good', '#FFD60A');
           AudioEngine.tone(587, 0.06, 'sine', 0.1);
         } else {
           combo = 0;
-          showFb('RATAT ✕', '#FF4D6D');
+          showFb('Miss', '#FF4D6D');
           AudioEngine.sfxBad();
         }
         if (combo > maxCombo) maxCombo = combo;
         const acc = totalTaps ? Math.round((hits / totalTaps) * 100) : 100;
-        stage.querySelector('#g2-combo').textContent = `Combo: ${combo}x`;
-        stage.querySelector('#g2-acc').textContent = `Precizie: ${acc}%`;
+        stage.querySelector('#g2-combo').textContent = `Combo: ${combo}×`;
+        stage.querySelector('#g2-acc').textContent = `Accuracy: ${acc}%`;
         setHUD(`${timeLeft}s`, score);
       }
 
       const tapBtn = stage.querySelector('#g2-tap-btn');
-      tapBtn.addEventListener('pointerdown', e => { e.preventDefault(); handleTap(); });
-
-      const onKey = e => { if (e.code === 'Space') { e.preventDefault(); handleTap(); } };
-      window.addEventListener('keydown', onKey);
+      tapBtn.onclick = handleTap;
 
       function loop(now) {
         const elapsed = now - startTime;
@@ -1526,35 +1132,37 @@
         if (timeLeft <= 0) {
           clearInterval(timer);
           const acc = totalTaps ? Math.round((hits / totalTaps) * 100) : 0;
-          finishGame(score, Math.max(12, Math.round(score / 12)), `Combo maxim: ${maxCombo}x • Precizie: ${acc}%`, maxCombo >= 8);
+          finishGame(score, Math.max(12, Math.round(score / 12)), `Best combo: ${maxCombo}× · Accuracy: ${acc}%`, maxCombo >= 8);
         }
       }, 1000);
 
       return () => {
         cancelAnimationFrame(rafId);
         clearInterval(timer);
-        window.removeEventListener('keydown', onKey);
+        clearTimeout(feedbackTimer);
+        tapBtn.onclick = null;
       };
     }
 
     /* ==========================================================================
-       GAME 3: PRINDE BRĂȚĂRILE (45s, HTML5 Canvas)
+       GAME 3: CATCH THE WRISTBANDS (45s)
        ========================================================================== */
     function startGame3(stage) {
-      stage.innerHTML = `<div class="canvas-wrap"><canvas id="g3-canvas"></canvas></div>`;
+      stage.innerHTML = `
+        <div class="canvas-wrap">
+          <canvas id="g3-canvas" tabindex="0" aria-label="Catcher. Tap, drag or press Left and Right to move. Catch ribbons and crowns."></canvas>
+          <div style="position:absolute;bottom:8px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font-size:12px;">
+            <span>Drag, tap or use ← →</span><span id="g3-lives" role="status">Lives: 3</span>
+          </div>
+        </div>`;
       const wrap = stage.querySelector('.canvas-wrap');
       const canvas = stage.querySelector('#g3-canvas');
       const ctx = canvas.getContext('2d');
-
-      let W = 360, H = 560;
-      function resize() {
-        W = wrap.clientWidth;
-        H = wrap.clientHeight;
-        canvas.width = W;
-        canvas.height = H;
-      }
-      resize();
-      window.addEventListener('resize', resize);
+      const controls = new AbortController();
+      const { signal } = controls;
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let W = canvas.width = wrap.clientWidth;
+      let H = canvas.height = wrap.clientHeight;
 
       let timeLeft = 45;
       let score = 0;
@@ -1567,15 +1175,46 @@
       let rafId = null;
       let lastT = performance.now();
 
-      function setX(clientX) {
-        const rect = canvas.getBoundingClientRect();
-        catcherX = Math.max(catcherW / 2, Math.min(W - catcherW / 2, clientX - rect.left));
+      function moveTo(x) {
+        catcherX = Math.max(catcherW / 2, Math.min(W - catcherW / 2, x));
       }
 
-      canvas.addEventListener('pointerdown', e => { e.preventDefault(); setX(e.clientX); });
-      canvas.addEventListener('pointermove', e => { if (e.buttons > 0 || e.pointerType === 'touch') setX(e.clientX); });
+      const observer = new ResizeObserver(() => {
+        const oldW = W, oldH = H;
+        W = canvas.width = wrap.clientWidth;
+        H = canvas.height = wrap.clientHeight;
+        moveTo(catcherX * W / oldW);
+        items.forEach(item => {
+          item.x *= W / oldW;
+          item.y *= H / oldH;
+        });
+      });
+      observer.observe(wrap);
+
+      let pointer = null;
+      function follow(e) {
+        if (e.pointerId !== pointer) return;
+        const rect = canvas.getBoundingClientRect();
+        moveTo((e.clientX - rect.left) * W / rect.width);
+      }
+      canvas.addEventListener('pointerdown', e => {
+        if (pointer !== null || e.button !== 0) return;
+        pointer = e.pointerId;
+        canvas.setPointerCapture(pointer);
+        follow(e);
+      }, { signal });
+      canvas.addEventListener('pointermove', follow, { signal });
+      canvas.addEventListener('lostpointercapture', e => {
+        if (e.pointerId === pointer) pointer = null;
+      }, { signal });
+      canvas.addEventListener('keydown', e => {
+        if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+        e.preventDefault();
+        moveTo(catcherX + (e.key === 'ArrowLeft' ? -24 : 24));
+      }, { signal });
 
       function spawnBurst(x, y, color) {
+        if (reducedMotion) return;
         for (let i = 0; i < 12; i++) {
           const a = Math.random() * Math.PI * 2;
           const sp = 60 + Math.random() * 140;
@@ -1609,11 +1248,6 @@
 
         ctx.clearRect(0, 0, W, H);
 
-        // Lives indicator
-        ctx.font = '18px sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText('❤️'.repeat(lives), 14, 28);
-
         // Catcher
         const cy = H - 56;
         ctx.fillStyle = 'rgba(0, 245, 212, 0.2)';
@@ -1627,7 +1261,8 @@
         ctx.fillStyle = '#00F5D4';
         ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('BP CATCH', catcherX, cy + 13);
+        ctx.textBaseline = 'middle';
+        ctx.fillText('BP CATCH', catcherX, cy + 9);
 
         // Update items
         for (let i = items.length - 1; i >= 0; i--) {
@@ -1648,11 +1283,11 @@
           if (it.y >= cy - 14 && it.y <= cy + 24 && Math.abs(it.x - catcherX) <= catcherW / 2 + 16) {
             if (it.type === 'bad') {
               lives--;
+              stage.querySelector('#g3-lives').textContent = `Lives: ${lives}`;
               AudioEngine.sfxBad();
               spawnBurst(it.x, it.y, '#FF4D6D');
               if (lives <= 0) {
-                clearInterval(timer);
-                finishGame(score, Math.max(10, Math.round(score / 8)), 'Ai rămas fără vieți!', score >= 100);
+                finishGame(score, Math.max(10, Math.round(score / 8)), 'Out of lives!', score >= 100);
                 return;
               }
             } else {
@@ -1693,35 +1328,34 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           clearInterval(timer);
-          finishGame(score, Math.max(15, Math.round(score / 6)), score >= 100 ? 'Colecție impresionantă de brățări BP!' : `Doar ${score} puncte din 100 necesare. Mai încearcă!`, score >= 100);
+          finishGame(score, Math.max(15, Math.round(score / 6)), `Time’s up. Lives left: ${lives}`, score >= 100);
         }
       }, 1000);
 
       return () => {
         cancelAnimationFrame(rafId);
         clearInterval(timer);
-        window.removeEventListener('resize', resize);
+        observer.disconnect();
+        controls.abort();
+        if (pointer !== null && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
       };
     }
 
     /* ==========================================================================
-       GAME 4: TURNUL DE PAHARE (60s, HTML5 Canvas with Tilt Physics)
+       GAME 4: CUP TOWER (60s)
        ========================================================================== */
     function startGame4(stage) {
       stage.innerHTML = `
-        <div style="text-align:center;padding:8px 12px 0;font-size:12px;color:var(--cyan);font-weight:700;">
-          ♻️ Pahare reutilizabile BP — Atinge ecranul pentru a lăsa paharul!
-        </div>
-        <div class="canvas-wrap"><canvas id="g4-canvas"></canvas></div>
+        <button class="canvas-wrap" aria-label="Drop a cup" style="width:100%;padding:0;border:0;background:transparent;">
+          <canvas id="g4-canvas" aria-hidden="true"></canvas>
+          <span id="g4-height" role="status" style="position:absolute;top:8px;left:12px;font-size:13px;font-weight:700;color:var(--gold);">Cups: 1</span>
+        </button>
       `;
       const wrap = stage.querySelector('.canvas-wrap');
       const canvas = stage.querySelector('#g4-canvas');
       const ctx = canvas.getContext('2d');
-
-      let W = 360, H = 520;
-      function resize() { W = wrap.clientWidth; H = wrap.clientHeight; canvas.width = W; canvas.height = H; }
-      resize();
-      window.addEventListener('resize', resize);
+      let W = canvas.width = wrap.clientWidth;
+      let H = canvas.height = wrap.clientHeight;
 
       let timeLeft = 60;
       let score = 0;
@@ -1743,7 +1377,18 @@
         AudioEngine.sfxClick();
       }
 
-      canvas.addEventListener('pointerdown', e => { e.preventDefault(); dropCup(); });
+      wrap.onclick = dropCup;
+      const observer = new ResizeObserver(() => {
+        const oldW = W, oldH = H;
+        W = canvas.width = wrap.clientWidth;
+        H = canvas.height = wrap.clientHeight;
+        swingX *= W / oldW;
+        if (fallingCup) {
+          fallingCup.x *= W / oldW;
+          fallingCup.y *= H / oldH;
+        }
+      });
+      observer.observe(wrap);
 
       function drawCup(x, y, label = 'BP') {
         ctx.save();
@@ -1797,10 +1442,11 @@
             if (Math.abs(diff) > CUP_W * 0.72) {
               AudioEngine.sfxBad();
               clearInterval(timer);
-              finishGame(score, Math.max(10, score), `Turnul s-a răsturnat la ${stack.length} pahare!`, stack.length >= 8);
+              finishGame(score, Math.max(10, score), `The last cup missed. Tower height: ${stack.length}.`, stack.length >= 8);
               return;
             } else {
               stack.push({ offset: topCup.offset + diff * 0.65 });
+              stage.querySelector('#g4-height').textContent = `Cups: ${stack.length}`;
               imbalance += diff * 0.55;
               score += Math.abs(diff) < 10 ? 20 : 10;
               swingSpeed = Math.min(340, swingSpeed + 10);
@@ -1811,7 +1457,7 @@
               if (Math.abs(imbalance) > 52) {
                 AudioEngine.sfxBad();
                 clearInterval(timer);
-                finishGame(score, Math.max(12, score), `Turnul s-a înclinat prea mult (${stack.length} pahare)!`, stack.length >= 8);
+                finishGame(score, Math.max(12, score), `The tower tipped at ${stack.length} cups.`, stack.length >= 8);
                 return;
               }
             }
@@ -1847,12 +1493,6 @@
           drawCup(swingX, 65);
         }
 
-        // Height label
-        ctx.fillStyle = '#FFD60A';
-        ctx.font = 'bold 13px sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(`Înălțime: ${stack.length} pahare`, 14, 24);
-
         rafId = requestAnimationFrame(loop);
       }
 
@@ -1864,25 +1504,26 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           clearInterval(timer);
-          finishGame(score, Math.max(15, Math.round(score / 2)), stack.length >= 8 ? `Ai construit un turn de ${stack.length} pahare BP!` : `Doar ${stack.length} pahare din 8 necesare. Mai încearcă!`, stack.length >= 8);
+          finishGame(score, Math.max(15, Math.round(score / 2)), `Tower height: ${stack.length} cups`, stack.length >= 8);
         }
       }, 1000);
 
       return () => {
         cancelAnimationFrame(rafId);
         clearInterval(timer);
-        window.removeEventListener('resize', resize);
+        observer.disconnect();
+        wrap.onclick = null;
       };
     }
 
     /* ==========================================================================
-       GAME 5: GĂSEȘTE BRĂȚARA ÎN POZĂ (3 × 20s, Zoom + Pan)
+       GAME 5: FIND THE GOLD WRISTBAND (3 × 20s)
        ========================================================================== */
     function startGame5(stage) {
       const SCENES = [
-        { name: '1/3: Mainstage la apus', bg: ['#1A0B2E', '#FF2E63', '#FFD60A'], sponsor: 'BP ENERGY', spots: [[90, 290], [275, 220], [180, 340], [310, 310]] },
-        { name: '2/3: Zona Bar & Food Court', bg: ['#0B1B2E', '#00B4D8', '#00F5D4'], sponsor: 'FRESH BAR', spots: [[75, 210], [260, 175], [140, 320], [300, 275]] },
-        { name: '3/3: Zona Merch & Lumini', bg: ['#120A24', '#8B5CF6', '#EC4899'], sponsor: 'BP MERCH', spots: [[110, 185], [240, 295], [70, 330], [295, 195]] }
+        { name: '1/3 · Sunset stage', bg: ['#1A0B2E', '#FF2E63', '#FFD60A'], sponsor: 'BP ENERGY', spots: [[90, 290], [275, 220], [180, 340], [310, 310]] },
+        { name: '2/3 · Food court', bg: ['#0B1B2E', '#00B4D8', '#00F5D4'], sponsor: 'FRESH BAR', spots: [[75, 210], [260, 175], [140, 320], [300, 275]] },
+        { name: '3/3 · Merch tent', bg: ['#120A24', '#8B5CF6', '#EC4899'], sponsor: 'BP MERCH', spots: [[110, 185], [240, 295], [70, 330], [295, 195]] }
       ];
 
       let sceneIdx = 0;
@@ -1894,25 +1535,27 @@
       let target = { x: 180, y: 240 };
 
       stage.innerHTML = `
-        <div style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span id="g5-scene-name" style="font-size:13px;font-weight:800;color:var(--gold);"></span>
-          <div style="display:flex;gap:4px;">
-            <button class="pill g5-z active" data-z="1" style="background:var(--magenta);border:none;">1x</button>
-            <button class="pill g5-z" data-z="2">2x</button>
-            <button class="pill g5-z" data-z="3">3x</button>
+        <div style="padding:4px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span id="g5-scene-name" role="status" style="font-size:13px;font-weight:800;color:var(--gold);"></span>
+          <div role="group" aria-label="Zoom" style="display:flex;gap:4px;">
+            ${[1, 2, 3].map(z => `<button class="pill g5-z" data-z="${z}" style="min-width:44px;min-height:44px;padding:4px;">${z}×</button>`).join('')}
           </div>
         </div>
-        <div class="canvas-wrap" style="margin:0 12px 12px;border-radius:18px;border:1px solid var(--border-strong);">
-          <canvas id="g5-canvas" width="360" height="420"></canvas>
+        <div class="canvas-wrap">
+          <canvas id="g5-canvas" width="360" height="420" tabindex="0" autofocus style="object-fit:contain;" aria-label="Festival scene. Drag to pan, tap to select, or move the sight with the arrow keys. Press plus or minus to zoom. Press Space or Enter to select."></canvas>
         </div>
-        <div style="text-align:center;font-size:12px;color:var(--text-muted);padding-bottom:12px;">
-          Caută brățara aurie BP ✨ • Dă zoom și trage cu degetul
-        </div>
+        <div style="text-align:center;font-size:12px;color:var(--text-muted);padding:4px 8px;">Arrows to aim · +/− to zoom · Space to select</div>
       `;
 
       const canvas = stage.querySelector('#g5-canvas');
       const ctx = canvas.getContext('2d');
-      const W = 360, H = 420;
+      const W = canvas.width, H = canvas.height;
+      const zoomButtons = stage.querySelectorAll('.g5-z');
+      const controls = new AbortController();
+      const { signal } = controls;
+      let cursorX = W / 2, cursorY = H / 2;
+      let keyboard = false;
+      let drag = null;
 
       function drawScene() {
         const sc = SCENES[sceneIdx];
@@ -1979,72 +1622,143 @@
         ctx.textAlign = 'center';
         ctx.fillText('BP', 0, 2);
         ctx.restore();
-
         ctx.restore();
+
+        if (keyboard) {
+          const x = W / 2 + panX + (cursorX - W / 2) * zoom;
+          const y = H / 2 + panY + (cursorY - H / 2) * zoom;
+          ctx.beginPath();
+          ctx.arc(x, y, 16, 0, Math.PI * 2);
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      function pan(x, y) {
+        const maxX = (zoom - 1) * W / 2, maxY = (zoom - 1) * H / 2;
+        panX = Math.max(-maxX, Math.min(maxX, x));
+        panY = Math.max(-maxY, Math.min(maxY, y));
+        drawScene();
+      }
+
+      function focusCursor() {
+        pan((W / 2 - cursorX) * zoom, (H / 2 - cursorY) * zoom);
+      }
+
+      function setZoom(z) {
+        const previous = zoom;
+        zoom = Math.max(1, Math.min(3, z));
+        zoomButtons.forEach(btn => {
+          const selected = Number(btn.dataset.z) === zoom;
+          btn.setAttribute('aria-pressed', selected);
+          btn.style.background = selected ? 'var(--cyan)' : '';
+          btn.style.color = selected ? '#041A17' : '';
+          btn.style.textDecoration = selected ? 'underline' : '';
+        });
+        if (keyboard) focusCursor();
+        else pan(panX * zoom / previous, panY * zoom / previous);
+      }
+
+      function endDrag() {
+        if (drag && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id);
+        drag = null;
       }
 
       function loadScene(idx) {
+        endDrag();
         sceneIdx = idx;
         timeLeft = 20;
-        zoom = 1; panX = 0; panY = 0;
+        cursorX = W / 2;
+        cursorY = H / 2;
         const sc = SCENES[sceneIdx];
         const pt = sc.spots[Math.floor(Math.random() * sc.spots.length)];
         target = { x: pt[0], y: pt[1] };
         stage.querySelector('#g5-scene-name').textContent = sc.name;
-        stage.querySelectorAll('.g5-z').forEach(b => {
-          b.style.background = b.dataset.z === '1' ? 'var(--magenta)' : 'rgba(255,255,255,0.08)';
-        });
         setHUD(`${timeLeft}s`, score);
-        drawScene();
+        setZoom(1);
       }
 
-      stage.querySelectorAll('.g5-z').forEach(btn => {
-        btn.onclick = () => {
-          AudioEngine.sfxClick();
-          zoom = Number(btn.dataset.z);
-          if (zoom === 1) { panX = 0; panY = 0; }
-          stage.querySelectorAll('.g5-z').forEach(b => b.style.background = b === btn ? 'var(--magenta)' : 'rgba(255,255,255,0.08)');
-          drawScene();
-        };
-      });
+      function select(x, y) {
+        if (Math.hypot(x - target.x, y - target.y) > 22) {
+          AudioEngine.sfxBad();
+          showToast('Miss. Try again.');
+          return;
+        }
+        AudioEngine.sfxGold();
+        foundCount++;
+        score += 30 + timeLeft * 2;
+        if (sceneIdx < SCENES.length - 1) {
+          showToast('Wristband found!');
+          loadScene(sceneIdx + 1);
+        } else {
+          finishGame(score, Math.max(20, Math.round(score / 4)), `Wristbands found: ${foundCount}/3`, foundCount === 3);
+        }
+      }
 
-      let dragging = false, moved = false, lastX = 0, lastY = 0;
+      zoomButtons.forEach(btn => btn.addEventListener('click', () => {
+        AudioEngine.sfxClick();
+        setZoom(Number(btn.dataset.z));
+      }, { signal }));
+
       canvas.addEventListener('pointerdown', e => {
-        dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY;
-      });
+        if (drag || e.button !== 0) return;
+        const rect = canvas.getBoundingClientRect();
+        const scale = Math.min(rect.width / W, rect.height / H);
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, panX, panY, scale, moved: false };
+        canvas.setPointerCapture(e.pointerId);
+        if (keyboard) {
+          keyboard = false;
+          drawScene();
+        }
+      }, { signal });
       canvas.addEventListener('pointermove', e => {
-        if (!dragging || zoom === 1) return;
-        const dx = e.clientX - lastX, dy = e.clientY - lastY;
-        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
-        lastX = e.clientX; lastY = e.clientY;
-        const maxPan = (zoom - 1) * 160;
-        panX = Math.max(-maxPan, Math.min(maxPan, panX + dx));
-        panY = Math.max(-maxPan, Math.min(maxPan, panY + dy));
-        drawScene();
-      });
+        if (drag?.id !== e.pointerId) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+        drag.moved = true;
+        if (zoom > 1) pan(drag.panX + dx / drag.scale, drag.panY + dy / drag.scale);
+      }, { signal });
       canvas.addEventListener('pointerup', e => {
-        dragging = false;
+        if (drag?.id !== e.pointerId) return;
+        const { moved, scale } = drag;
+        endDrag();
         if (moved) return;
         const rect = canvas.getBoundingClientRect();
-        const cx = ((e.clientX - rect.left) / rect.width) * W;
-        const cy = ((e.clientY - rect.top) / rect.height) * H;
-        const wx = (cx - W / 2 - panX) / zoom + W / 2;
-        const wy = (cy - H / 2 - panY) / zoom + H / 2;
-
-        if (Math.hypot(wx - target.x, wy - target.y) <= 22) {
-          AudioEngine.sfxGold();
-          foundCount++;
-          score += 30 + timeLeft * 2;
-          showToast('Ai găsit brățara aurie! ✨');
-          if (sceneIdx < SCENES.length - 1) loadScene(sceneIdx + 1);
-          else {
-            clearInterval(timer);
-            finishGame(score, Math.max(20, Math.round(score / 4)), `Ai găsit ${foundCount}/3 brățări aurii!`, foundCount === 3);
-          }
-        } else {
-          AudioEngine.sfxBad();
+        const x = (e.clientX - rect.left - rect.width / 2) / scale;
+        const y = (e.clientY - rect.top - rect.height / 2) / scale;
+        if (Math.abs(x) <= W / 2 && Math.abs(y) <= H / 2) {
+          select((x - panX) / zoom + W / 2, (y - panY) / zoom + H / 2);
         }
-      });
+      }, { signal });
+      canvas.addEventListener('lostpointercapture', e => {
+        if (e.pointerId === drag?.id) drag = null;
+      }, { signal });
+      canvas.addEventListener('keydown', e => {
+        if (drag || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', ' ', 'Enter'].includes(e.key)) return;
+        e.preventDefault();
+        if (!keyboard) {
+          keyboard = true;
+          cursorX = W / 2 - panX / zoom;
+          cursorY = H / 2 - panY / zoom;
+        }
+        if (e.key === '+' || e.key === '=') return setZoom(zoom + 1);
+        if (e.key === '-') return setZoom(zoom - 1);
+        if (e.key === ' ' || e.key === 'Enter') {
+          if (!e.repeat) select(cursorX, cursorY);
+          return;
+        }
+        const step = 16 / zoom;
+        if (e.key === 'ArrowLeft') cursorX = Math.max(0, cursorX - step);
+        if (e.key === 'ArrowRight') cursorX = Math.min(W, cursorX + step);
+        if (e.key === 'ArrowUp') cursorY = Math.max(0, cursorY - step);
+        if (e.key === 'ArrowDown') cursorY = Math.min(H, cursorY + step);
+        focusCursor();
+      }, { signal });
 
       loadScene(0);
       const timer = setInterval(() => {
@@ -2052,20 +1766,23 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           if (sceneIdx < SCENES.length - 1) {
-            showToast('Timp expirat! Scena următoare...');
+            showToast('Time’s up. Next scene.');
             loadScene(sceneIdx + 1);
           } else {
-            clearInterval(timer);
-            finishGame(score, Math.max(10, Math.round(score / 4)), `Ai găsit ${foundCount}/3 brățări aurii!`, foundCount >= 2);
+            finishGame(score, Math.max(10, Math.round(score / 4)), `Wristbands found: ${foundCount}/3`, foundCount >= 2);
           }
         }
       }, 1000);
 
-      return () => clearInterval(timer);
+      return () => {
+        clearInterval(timer);
+        controls.abort();
+        endDrag();
+      };
     }
 
     /* ==========================================================================
-       GAME 6: SIMON BP (Până greșești)
+       GAME 6: SIMON BP (until the first mistake)
        ========================================================================== */
     function startGame6(stage) {
       const PADS = [
@@ -2075,19 +1792,20 @@
         { name: 'Bass Purple', freqs: [392.0, 493.9, 587.3] }
       ];
 
-      let seq = [];
+      const seq = liveChallenge ? Array.from(sequence, Number) : [];
+      let answer = '';
       let userIdx = 0;
       let accepting = false;
       let round = 0;
-      let timeouts = [];
+      const timeouts = new Set();
 
       stage.innerHTML = `
         <div class="game-pad">
           <div style="text-align:center;">
-            <span class="pill" id="g6-status" style="color:var(--cyan);">Urmărește secvența...</span>
+            <span class="pill" id="g6-status" role="status"></span>
           </div>
           <div class="simon-grid">
-            ${PADS.map((p, i) => `<button class="simon-pad simon-${i}" data-i="${i}">${p.name}</button>`).join('')}
+            ${PADS.map((p, i) => `<button class="simon-pad simon-${i}" data-i="${i}">${i + 1} · ${p.name}</button>`).join('')}
           </div>
         </div>
       `;
@@ -2095,56 +1813,84 @@
       const padEls = stage.querySelectorAll('.simon-pad');
       const statusEl = stage.querySelector('#g6-status');
 
-      function lightPad(i, dur = 360) {
+      function delay(fn, ms) {
+        const timer = setTimeout(() => {
+          timeouts.delete(timer);
+          fn();
+        }, ms);
+        timeouts.add(timer);
+      }
+
+      function lightPad(i, dur) {
         padEls[i].classList.add('lit');
         AudioEngine.chord(PADS[i].freqs, dur / 1000, 'triangle', 0.14);
-        timeouts.push(setTimeout(() => padEls[i].classList.remove('lit'), dur));
+        delay(() => padEls[i].classList.remove('lit'), dur);
+      }
+
+      function setTurn(ready) {
+        accepting = ready;
+        padEls.forEach(btn => btn.setAttribute('aria-disabled', !ready));
+        statusEl.style.color = ready ? 'var(--cyan)' : 'var(--gold)';
+        statusEl.textContent = ready ? 'Your turn' : 'Watch the pattern';
       }
 
       function nextRound() {
         round++;
         userIdx = 0;
-        accepting = false;
-        seq.push(Math.floor(Math.random() * 4));
-        setHUD(`Runda ${round}`, (round - 1) * 15);
-        statusEl.textContent = '👀 Urmărește secvența...';
-        statusEl.style.color = 'var(--gold)';
-
+        setTurn(false);
+        if (!liveChallenge) seq.push(Math.floor(Math.random() * 4));
+        setHUD(`Round ${round}`, (round - 1) * 15);
         seq.forEach((padIdx, step) => {
-          timeouts.push(setTimeout(() => lightPad(padIdx, 340), 500 + step * 520));
+          delay(() => {
+            statusEl.textContent = `Watch ${step + 1}/${seq.length} · Pad ${padIdx + 1}`;
+            lightPad(padIdx, 340);
+          }, 500 + step * 520);
         });
-        timeouts.push(setTimeout(() => {
-          accepting = true;
-          statusEl.textContent = '👆 Rândul tău!';
-          statusEl.style.color = 'var(--cyan)';
-        }, 500 + seq.length * 520));
+        delay(() => setTurn(true), 500 + seq.length * 520);
       }
 
-      padEls.forEach(btn => {
-        btn.addEventListener('pointerdown', e => {
-          e.preventDefault();
+      padEls.forEach((btn, idx) => {
+        btn.onclick = () => {
           if (!accepting) return;
-          const idx = Number(btn.dataset.i);
           lightPad(idx, 220);
-
+          if (liveChallenge) {
+            answer += idx;
+            if (sequence.startsWith(answer) && answer.length < sequence.length) {
+              statusEl.textContent = 'Your turn · ' + answer.length + '/3';
+              return;
+            }
+            stopActiveGame();
+            questReport({won:answer === sequence, answer});
+            return;
+          }
           if (idx === seq[userIdx]) {
             userIdx++;
             if (userIdx === seq.length) {
-              accepting = false;
-              setHUD(`Runda ${round}`, round * 15);
-              timeouts.push(setTimeout(nextRound, 650));
+              setTurn(false);
+              statusEl.textContent = 'Correct!';
+              setHUD(`Round ${round}`, round * 15);
+              delay(nextRound, 650);
+            } else {
+              statusEl.textContent = `Your turn · ${userIdx}/${seq.length}`;
             }
           } else {
             accepting = false;
             AudioEngine.sfxBad();
             const finalScore = (round - 1) * 15;
-            finishGame(finalScore, Math.max(10, Math.round(finalScore / 2)), `Ai memorat ${round - 1} secvențe neon!`, round >= 5);
+            finishGame(finalScore, Math.max(10, Math.round(finalScore / 2)), `Patterns completed: ${round - 1}`, round >= 5);
           }
-        });
+        };
       });
 
       nextRound();
-      return () => timeouts.forEach(clearTimeout);
+      return () => {
+        accepting = false;
+        timeouts.forEach(clearTimeout);
+        padEls.forEach(btn => {
+          btn.onclick = null;
+          btn.classList.remove('lit');
+        });
+      };
     }
 
     /* ==========================================================================
@@ -2170,46 +1916,51 @@
       let score = 0;
       let streak = 0;
       let idx = 0;
-      const deck = [...PUZZLES].sort(() => Math.random() - 0.5);
+      const deck = PUZZLES.sort(() => Math.random() - 0.5);
+      let questionTimer, question;
 
       stage.innerHTML = `
         <div class="game-pad">
           <div style="text-align:center;">
-            <span class="pill" id="g7-streak" style="color:var(--gold);">🔥 Streak: 0</span>
+            <span class="pill" id="g7-streak" role="status" style="color:var(--gold);">Streak: 0</span>
           </div>
-          <div class="emoji-stage" id="g7-emoji"></div>
-          <div class="quiz-options" id="g7-opts"></div>
+          <div class="emoji-stage" id="g7-emoji" aria-live="polite"></div>
+          <div class="quiz-options" id="g7-opts">${'<button class="quiz-btn"></button>'.repeat(4)}</div>
         </div>
       `;
 
+      const options = stage.querySelectorAll('.quiz-btn');
+      const feedback = stage.querySelector('#g7-streak');
+
       function renderQ() {
-        const q = deck[idx % deck.length];
-        idx++;
-        stage.querySelector('#g7-emoji').textContent = q.e;
-        const optsEl = stage.querySelector('#g7-opts');
-        optsEl.innerHTML = '';
-        [...q.opts].sort(() => Math.random() - 0.5).forEach(opt => {
-          const b = document.createElement('button');
-          b.className = 'quiz-btn';
-          b.textContent = opt;
-          b.onclick = () => {
-            if (opt === q.a) {
-              streak++;
-              score += 15 + streak * 3;
-              b.classList.add('correct');
-              AudioEngine.sfxGood();
-            } else {
-              streak = 0;
-              b.classList.add('wrong');
-              AudioEngine.sfxBad();
-            }
-            stage.querySelector('#g7-streak').textContent = `🔥 Streak: ${streak}`;
-            setHUD(`${timeLeft}s`, score);
-            setTimeout(renderQ, 380);
-          };
-          optsEl.appendChild(b);
+        questionTimer = null;
+        question = deck[idx++ % deck.length];
+        stage.querySelector('#g7-emoji').textContent = question.e;
+        question.opts.sort(() => Math.random() - 0.5);
+        options.forEach((btn, i) => {
+          btn.className = 'quiz-btn';
+          btn.textContent = question.opts[i];
         });
       }
+
+      options.forEach((btn, i) => {
+        btn.onclick = () => {
+          if (questionTimer != null) return;
+          const correct = question.opts[i] === question.a;
+          btn.classList.add(correct ? 'correct' : 'wrong');
+          if (correct) {
+            streak++;
+            score += 15 + streak * 3;
+            AudioEngine.sfxGood();
+          } else {
+            streak = 0;
+            AudioEngine.sfxBad();
+          }
+          feedback.textContent = `${correct ? 'Correct!' : 'Miss'} · Streak: ${streak}`;
+          setHUD(`${timeLeft}s`, score);
+          questionTimer = setTimeout(renderQ, 380);
+        };
+      });
 
       setHUD(`${timeLeft}s`, score);
       renderQ();
@@ -2219,29 +1970,35 @@
         setHUD(`${timeLeft}s`, score);
         if (timeLeft <= 0) {
           clearInterval(timer);
-          finishGame(score, Math.max(12, Math.round(score / 4)), score >= 80 ? 'Cunoști line-up-ul pe de rost!' : `Doar ${score} puncte din 80 necesare: mai exersează line-up-ul!`, score >= 80);
+          finishGame(score, Math.max(12, Math.round(score / 4)), `Final streak: ${streak}`, score >= 80);
         }
       }, 1000);
 
-      return () => clearInterval(timer);
+      return () => {
+        clearInterval(timer);
+        clearTimeout(questionTimer);
+        options.forEach(btn => btn.onclick = null);
+      };
     }
 
     /* ==========================================================================
-       GAME 8: TRASEAZĂ LOGO-UL (10s One-Stroke Precision Challenge)
+       GAME 8: TRACE THE LOGO (10s)
        ========================================================================== */
     function startGame8(stage) {
       stage.innerHTML = `
-        <div style="text-align:center;padding:8px 14px 0;font-size:12px;color:var(--cyan);font-weight:700;">
-          ✍️ Pornește din punctul verde și trasează „BP” dintr-o singură mișcare!
+        <div class="canvas-wrap">
+          <canvas id="g8-canvas" tabindex="0" aria-label="Trace BP. Drag from Start or press Space or Enter to start, move with the arrows and press again to finish."></canvas>
+          <span style="position:absolute;bottom:6px;left:4px;right:4px;pointer-events:none;text-align:center;font-size:12px;">Arrows to move · Space to start or finish</span>
         </div>
-        <div class="canvas-wrap"><canvas id="g8-canvas"></canvas></div>
       `;
       const wrap = stage.querySelector('.canvas-wrap');
       const canvas = stage.querySelector('#g8-canvas');
       const ctx = canvas.getContext('2d');
-
-      let W = 360, H = 460;
-      function resize() { W = wrap.clientWidth; H = wrap.clientHeight; canvas.width = W; canvas.height = H; buildGuide(); draw(); }
+      const controls = new AbortController();
+      const { signal } = controls;
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let W = canvas.width = wrap.clientWidth;
+      let H = canvas.height = wrap.clientHeight;
 
       // Stylized single-stroke "BP" monogram normalized [0..1]
       const RAW_PTS = [
@@ -2264,12 +2021,14 @@
         }
       }
 
-      let userPts = [];
+      const userPts = [];
       let drawing = false;
       let done = false;
       let timeLeft = 10;
       let hintPhase = 0;
       let rafId = null;
+      let pointer = null;
+      let cursor = null;
 
       function draw() {
         ctx.clearRect(0, 0, W, H);
@@ -2287,20 +2046,20 @@
         ctx.stroke();
         ctx.restore();
 
-        // Animated hint dot
-        const hIdx = Math.floor(hintPhase) % guidePts.length;
-        ctx.beginPath();
-        ctx.arc(guidePts[hIdx].x, guidePts[hIdx].y, 6, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 245, 212, 0.7)';
-        ctx.fill();
+        if (!reducedMotion) {
+          const hIdx = Math.floor(hintPhase) % guidePts.length;
+          ctx.beginPath();
+          ctx.arc(guidePts[hIdx].x, guidePts[hIdx].y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 245, 212, 0.7)';
+          ctx.fill();
+        }
 
-        // Start dot (green)
         ctx.beginPath();
         ctx.arc(guidePts[0].x, guidePts[0].y, 12, 0, Math.PI * 2);
         ctx.fillStyle = '#00F5D4';
         ctx.fill();
-        ctx.fillStyle = '#061312';
-        ctx.font = 'bold 9px sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('START', guidePts[0].x, guidePts[0].y - 20);
@@ -2318,6 +2077,14 @@
           ctx.stroke();
           ctx.shadowBlur = 0;
         }
+
+        if (cursor) {
+          ctx.beginPath();
+          ctx.arc(cursor.x, cursor.y, 14, 0, Math.PI * 2);
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
       }
 
       function evaluate() {
@@ -2326,11 +2093,11 @@
         clearInterval(timer);
 
         if (userPts.length < 12) {
-          finishGame(0, 5, 'Traseu prea scurt! Încearcă o mișcare completă.', false, '0%');
+          finishGame(0, 5, 'Stroke too short. Trace both letters in one stroke.', false, '0%');
           return;
         }
 
-        // Coverage: % of guide points within 28px of user stroke
+        // Coverage: guide points within 30px of the stroke.
         let covered = 0;
         guidePts.forEach(gp => {
           let minD = Infinity;
@@ -2356,46 +2123,94 @@
         const closeness = Math.max(0, 1 - avgD / 55);
 
         const pct = Math.min(100, Math.round((coverage * 0.6 + closeness * 0.4) * 100));
-        const stars = pct >= 85 ? '⭐⭐⭐' : pct >= 60 ? '⭐⭐' : '⭐';
-        finishGame(pct, Math.max(10, Math.round(pct / 3)), `Acoperire: ${Math.round(coverage * 100)}% • Precizie: ${stars}`, pct >= 75, `${pct}%`);
+        const stars = pct >= 85 ? 3 : pct >= 60 ? 2 : 1;
+        finishGame(pct, Math.max(10, Math.round(pct / 3)), `Coverage: ${Math.round(coverage * 100)}% · Precision: ${stars}/3 stars`, pct >= 75, `${pct}%`);
       }
 
       function getPos(e) {
         const r = canvas.getBoundingClientRect();
-        return { x: e.clientX - r.left, y: e.clientY - r.top };
+        return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+      }
+
+      function redraw() {
+        if (rafId !== null) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          draw();
+          if (!reducedMotion) {
+            hintPhase += 0.45;
+            redraw();
+          }
+        });
       }
 
       canvas.addEventListener('pointerdown', e => {
-        if (done) return;
-        e.preventDefault();
+        if (drawing || e.button !== 0) return;
+        pointer = e.pointerId;
+        canvas.setPointerCapture(pointer);
+        cursor = null;
         drawing = true;
-        userPts = [getPos(e)];
-        AudioEngine.sfxClick();
-      });
-      canvas.addEventListener('pointermove', e => {
-        if (!drawing || done) return;
         userPts.push(getPos(e));
-      });
-      canvas.addEventListener('pointerup', () => {
-        if (!drawing || done) return;
+        AudioEngine.sfxClick();
+        redraw();
+      }, { signal });
+      canvas.addEventListener('pointermove', e => {
+        if (e.pointerId !== pointer) return;
+        userPts.push(getPos(e));
+        redraw();
+      }, { signal });
+      canvas.addEventListener('pointerup', e => {
+        if (e.pointerId === pointer) evaluate();
+      }, { signal });
+      canvas.addEventListener('lostpointercapture', e => {
+        if (e.pointerId !== pointer) return;
+        pointer = null;
         drawing = false;
-        evaluate();
+        userPts.length = 0;
+        redraw();
+      }, { signal });
+      canvas.addEventListener('keydown', e => {
+        if (pointer !== null || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(e.key)) return;
+        e.preventDefault();
+        if (!cursor) cursor = { ...guidePts[0] };
+        if (e.key === ' ' || e.key === 'Enter') {
+          if (e.repeat) return;
+          if (drawing) return evaluate();
+          drawing = true;
+          AudioEngine.sfxClick();
+        } else {
+          const step = e.shiftKey ? 5 : Math.max(12, Math.min(W, H) / 20);
+          if (e.key === 'ArrowLeft') cursor.x = Math.max(0, cursor.x - step);
+          if (e.key === 'ArrowRight') cursor.x = Math.min(W, cursor.x + step);
+          if (e.key === 'ArrowUp') cursor.y = Math.max(0, cursor.y - step);
+          if (e.key === 'ArrowDown') cursor.y = Math.min(H, cursor.y + step);
+        }
+        if (drawing) userPts.push({ ...cursor });
+        redraw();
+      }, { signal });
+
+      const observer = new ResizeObserver(() => {
+        const oldW = W, oldH = H;
+        W = canvas.width = wrap.clientWidth;
+        H = canvas.height = wrap.clientHeight;
+        function scale(p) {
+          p.x *= W / oldW;
+          p.y *= H / oldH;
+        }
+        userPts.forEach(scale);
+        if (cursor) scale(cursor);
+        buildGuide();
+        redraw();
       });
-
-      resize();
-      window.addEventListener('resize', resize);
-
-      function anim() {
-        hintPhase += 0.45;
-        draw();
-        if (!done) rafId = requestAnimationFrame(anim);
-      }
-      rafId = requestAnimationFrame(anim);
+      observer.observe(wrap);
+      buildGuide();
+      redraw();
 
       setHUD(`${timeLeft}s`, '0%');
       const timer = setInterval(() => {
         timeLeft--;
-        setHUD(`${timeLeft}s`, '...');
+        setHUD(`${timeLeft}s`, drawing ? 'Tracing' : '0%');
         if (timeLeft <= 0) evaluate();
       }, 1000);
 
@@ -2403,191 +2218,440 @@
         done = true;
         cancelAnimationFrame(rafId);
         clearInterval(timer);
-        window.removeEventListener('resize', resize);
+        observer.disconnect();
+        controls.abort();
+        if (pointer !== null && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
+      };
+    }
+
+    function startGame11(stage) {
+      const scrambles = [[0, 4, 8], [2, 4, 6], [1, 3, 5, 7]];
+      const scramble = scrambles[Math.floor(Math.random() * scrambles.length)];
+      const lights = Array(9);
+      let moves = 0;
+      let finished = false;
+
+      stage.innerHTML = `
+        <style>
+          .game-pad.g11 { container-type:size; min-height:0; padding:0; overflow:auto; }
+          .g11 .rig {
+            display:grid; grid-template-rows:minmax(0,1fr) auto; gap:8px; padding:6px;
+            width:100%; max-width:414px; height:100%; min-height:208px; max-height:466px;
+            flex:none; margin:auto; font-size:14px; font-weight:700;
+          }
+          .g11 .lights { display:grid; grid-template:repeat(3,minmax(44px,1fr)) / repeat(3,minmax(44px,1fr)); gap:6px; }
+          .g11 .lights button {
+            position:relative; border:1px solid #536069; background:#10181c; color:#aab7bf;
+            border-radius:var(--r); font-size:12px; font-weight:800;
+          }
+          .g11 .lights button[aria-pressed=true] { border-color:#ffdc67; color:#ffe78d; background:#2b230f; }
+          .g11 .lights button[aria-pressed=false] .beam { display:none; }
+          .g11 .lights svg { position:absolute; inset:0; width:100%; height:100%; }
+          .g11 .lights span { position:absolute; top:4px; left:6px; }
+          .g11 .tools { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+          .g11 .tools button { height:44px; padding:0 12px; }
+          @container (max-height:207px) and (min-width:240px) {
+            .g11 .rig { min-height:156px; grid-template:1fr / 1fr 76px; }
+            .g11 .tools { flex-direction:column; justify-content:center; text-align:center; }
+          }
+        </style>
+        <div class="game-pad g11">
+          <div class="rig">
+            <div class="lights" role="group" aria-label="Stage lights, numbered by row">
+              ${Array.from({length:9}, (_, i) => `
+                <button aria-label="Light ${i + 1}" data-light="${i}">
+                  <svg viewBox="0 0 96 84" aria-hidden="true">
+                    <path d="M25 10h46M33 10v17l15 7 15-7V10" fill="none" stroke="currentColor" stroke-width="3"/>
+                    <path d="M39 14h18l5 17H34z" fill="#060b0e" stroke="currentColor" stroke-width="3"/>
+                    <path d="M35 36h26" stroke="currentColor" stroke-width="3"/>
+                    <g class="beam">
+                      <path d="M36 39h24l21 32H15z" fill="#ffc400" opacity=".55"/>
+                      <path d="M41 39h14l9 32H32z" fill="#ffe987"/>
+                      <ellipse cx="48" cy="71" rx="33" ry="5" fill="#fff5bf"/>
+                    </g>
+                  </svg>
+                  <span aria-hidden="true">${i + 1}</span>
+                </button>`).join('')}
+            </div>
+            <div class="tools">
+              <output></output>
+              <button class="btn btn--line" data-reset>Reset</button>
+            </div>
+          </div>
+        </div>`;
+      const rig = stage.querySelector('.rig');
+      const buttons = rig.querySelectorAll('[data-light]');
+      const status = rig.querySelector('output');
+
+      function flip(index) {
+        const col = index % 3;
+        const row = Math.floor(index / 3);
+        for (let i = 0; i < lights.length; i++) {
+          if (Math.abs(i % 3 - col) + Math.abs(Math.floor(i / 3) - row) <= 1) lights[i] = !lights[i];
+        }
+      }
+
+      function reset() {
+        moves = 0;
+        lights.fill(true);
+        scramble.forEach(flip);
+      }
+
+      function render() {
+        let lit = 0;
+        buttons.forEach((button, i) => {
+          button.setAttribute('aria-pressed', lights[i]);
+          if (lights[i]) lit++;
+        });
+        status.textContent = `${lit}/9 lit · ${moves} ${moves === 1 ? 'move' : 'moves'}`;
+      }
+
+      function updateHUD(seconds) {
+        setHUD(`${seconds}s`, Math.max(0, 100 - 3 * moves));
+      }
+
+      reset();
+      render();
+      const clock = gameClock(25, updateHUD, () => {
+        finished = true;
+        finishGame(0, 5, 'Time’s up. Light all nine to win.', false);
+      });
+      rig.onclick = event => {
+        const button = event.target.closest('button');
+        if (!button || finished) return;
+        const seconds = clock.remaining(Math.floor);
+        if (finished) return;
+        if (button.hasAttribute('data-reset')) {
+          reset();
+        } else {
+          flip(Number(button.dataset.light));
+          moves++;
+        }
+        render();
+        if (lights.every(Boolean)) {
+          finished = true;
+          const score = Math.max(0, 100 - 3 * moves) + seconds;
+          finishGame(score, 25, `All nine lit in ${moves} moves. +${seconds} for time left.`, true);
+        } else {
+          updateHUD(clock.remaining());
+        }
+      };
+      return () => {
+        finished = true;
+        clock.stop();
+        rig.onclick = null;
+      };
+    }
+
+    function startGame12(stage) {
+      // Starting counts A/B, then seconds per attendee A/B.
+      const rounds = [[4, 0, 30, 30], [0, 2, 60, 30], [2, 1, 30, 60]];
+      const order = [];
+      let round = 0;
+      let optimal = 0;
+      let lastResult = '';
+      let finished = false;
+
+      stage.innerHTML = `
+        <style>
+          .game-pad.g12 { container-type:size; min-height:0; padding:0; overflow:auto; }
+          .g12 .switchboard {
+            display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:8px; padding:6px;
+            flex:none; width:100%; height:100%; min-height:202px; max-height:390px;
+            margin:auto; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums;
+          }
+          .g12 .progress, .g12 .tools { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+          .g12 .lanes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+          .g12 .lane {
+            --lane:#6beaff; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly;
+            min-width:0; border:1px solid var(--lane); border-radius:var(--r);
+            background:#101617; color:var(--ink); font-size:14px; font-weight:700;
+          }
+          .g12 .lane + .lane { --lane:#ffcc58; background:#19150d; }
+          .g12 .lane:disabled { opacity:1; cursor:default; }
+          .g12 .lane strong { color:var(--lane); font:400 clamp(24px,13cqh,48px)/1 var(--display); }
+          .g12 .lane b { background:var(--lane); color:#000; padding:4px 8px; border-radius:var(--r); }
+          .g12 .lane:enabled b::before { content:"+ "; }
+          .g12 .people { display:flex; width:94%; height:clamp(16px,12cqh,38px); color:var(--lane); }
+          .g12 .people svg { width:12.5%; height:100%; }
+          .g12 .tools button { height:44px; justify-content:center; min-width:76px; padding:0 10px; }
+          .g12 .tools button:disabled { opacity:.55; cursor:default; }
+          .g12 output span { display:inline-block; }
+          @container (max-height:201px) and (min-width:240px) {
+            .g12 .switchboard { grid-template:auto 1fr / minmax(0,1fr) 76px; min-height:148px; gap:6px; font-size:11px; }
+            .g12 .lanes { grid-area:1 / 1 / 3 / 2; gap:6px; }
+            .g12 .lane { font-size:12px; }
+            .g12 .progress, .g12 .tools { flex-direction:column; justify-content:center; gap:4px; text-align:center; }
+          }
+        </style>
+        <div class="game-pad g12">
+          <div class="switchboard">
+            <div class="progress"><span></span><span></span></div>
+            <div class="lanes">
+              ${['A', 'B'].map((name, i) => `
+                <button class="lane" data-lane="${i}">
+                  <strong></strong>
+                  <span class="rate"></span>
+                  <span class="people" aria-hidden="true">
+                    ${`<svg viewBox="0 0 16 32" fill="currentColor">
+                      <circle cx="8" cy="6" r="4"/>
+                      <path d="M2 14q0-3 3-3h6q3 0 3 3v8h-3v8H5v-8H2z"/>
+                    </svg>`.repeat(8)}
+                  </span>
+                  <b>Lane ${name}</b>
+                </button>`).join('')}
+            </div>
+            <div class="tools">
+              <output></output>
+              <button class="btn btn--line">Undo</button>
+            </div>
+          </div>
+        </div>`;
+      const board = stage.querySelector('.switchboard');
+      const [roundLabel, placed] = board.querySelectorAll('.progress span');
+      const lanes = board.querySelectorAll('.lane');
+      const result = board.querySelector('output');
+      const action = board.querySelector('.tools button');
+
+      function updateHUD(seconds) {
+        setHUD(`${seconds}s`, optimal * 100);
+      }
+
+      function finish(timeout) {
+        if (finished) return;
+        finished = true;
+        const won = optimal >= 2;
+        const summary = `${timeout ? 'Time’s up. ' : ''}${optimal}/3 optimal. ${lastResult}`.trim();
+        finishGame(optimal * 100, won ? 25 : 5, summary, won);
+      }
+
+      function render() {
+        const [startA, startB, rateA, rateB] = rounds[round];
+        const addedB = order.reduce((sum, lane) => sum + lane, 0);
+        const counts = [startA + order.length - addedB, startB + addedB];
+        const locked = order.length === 4;
+        roundLabel.textContent = `Round ${round + 1}/3`;
+        placed.textContent = `${order.length}/4 placed`;
+        lanes.forEach((lane, i) => {
+          const count = counts[i];
+          const rate = i ? rateB : rateA;
+          const wait = count * rate;
+          lane.disabled = locked;
+          lane.setAttribute('aria-label', `${locked ? 'Lane' : 'Add to lane'} ${i ? 'B' : 'A'}, ${count} waiting, ${rate} seconds each, ${wait} seconds total`);
+          lane.querySelector('strong').textContent = `${wait}s`;
+          lane.querySelector('.rate').textContent = `${count} × ${rate}s`;
+          lane.querySelectorAll('svg').forEach((person, j) => {
+            person.style.visibility = j < count ? 'visible' : 'hidden';
+          });
+        });
+        action.disabled = order.length === 0;
+        action.className = `btn ${locked ? 'btn--primary' : 'btn--line'}`;
+        action.textContent = locked ? 'Next' : 'Undo';
+        if (!locked) {
+          result.textContent = `${optimal}/2 optimal rounds`;
+          return;
+        }
+
+        const peak = Math.max(counts[0] * rateA, counts[1] * rateB);
+        let best = Infinity;
+        for (let a = 0; a <= 4; a++) {
+          best = Math.min(best, Math.max((startA + a) * rateA, (startB + 4 - a) * rateB));
+        }
+        if (peak === best) optimal++;
+        lastResult = `Round ${round + 1}: best ${best}s, yours ${peak}s.`;
+        if (round === rounds.length - 1) {
+          finish(false);
+          return;
+        }
+        result.innerHTML = `<span>Best ${best}s</span> <span>Yours ${peak}s</span><br>${peak === best ? 'Optimal!' : 'Above target'}`;
+        action.focus();
+      }
+
+      render();
+      const clock = gameClock(30, updateHUD, () => finish(true));
+      board.onclick = event => {
+        const button = event.target.closest('button');
+        if (!button || button.disabled || finished || !clock.remaining()) return;
+        if (button === action) {
+          if (order.length === 4) {
+            round++;
+            order.length = 0;
+          } else {
+            order.pop();
+          }
+        } else {
+          order.push(Number(button.dataset.lane));
+        }
+        render();
+        if (!finished) {
+          updateHUD(clock.remaining());
+          if (!order.length) lanes[0].focus();
+        }
+      };
+      return () => {
+        finished = true;
+        clock.stop();
+        board.onclick = null;
       };
     }
 
     /* ==========================================================================
-       GAME 9: DUEL CU CEL DIN SPATE (QR Pairing + Tap War / RPS)
+       GAME 9: QUEUE DUEL
        ========================================================================== */
     function startGame9(stage) {
-      let cleanups = [];
-      setHUD('QR', 'DUEL');
+      const controls = new AbortController();
+      const { signal } = controls;
+      let timer, botTimer, resultTimer;
+      setHUD('Mode', '—');
 
-      function renderQR() {
-        // Generate simple deterministic SVG QR pattern
-        let rects = '';
-        for (let y = 0; y < 9; y++) {
-          for (let x = 0; x < 9; x++) {
-            const corner = (x < 3 && y < 3) || (x > 5 && y < 3) || (x < 3 && y > 5);
-            if (corner || ((x * 7 + y * 13) % 3 === 0)) {
-              rects += `<rect x="${x * 16 + 8}" y="${y * 16 + 8}" width="14" height="14" rx="3" fill="#0A0A12"/>`;
-            }
-          }
-        }
-        stage.innerHTML = `
-          <div class="game-pad" style="align-items:center;justify-content:center;text-align:center;">
-            <span class="pill" style="color:var(--magenta);">👥 Coadă Fizică • Pairing</span>
-            <h3 style="font-size:19px;font-weight:900;">Scanează QR-ul celui din spate</h3>
-            <div style="background:#fff;padding:14px;border-radius:20px;box-shadow:0 0 30px rgba(0,245,212,0.25);">
-              <svg width="160" height="160" viewBox="0 0 160 160">${rects}</svg>
-            </div>
-            <p style="font-size:12px;color:var(--text-muted);max-width:280px;">
-              Conectează-te instant cu persoana din spatele tău din coadă pentru un duel rapid de 10 secunde.
-            </p>
-            <button class="btn-cyan" id="g9-connect">⚡ Simulează conectarea</button>
-          </div>
-        `;
-        stage.querySelector('#g9-connect').onclick = () => {
-          AudioEngine.sfxGood();
-          showToast('Conectat cu @FestivalFan99! 🔥');
-          renderModeSelect();
-        };
-      }
-
-      function renderModeSelect() {
-        stage.innerHTML = `
-          <div class="game-pad" style="justify-content:center;">
-            <div style="text-align:center;margin-bottom:8px;">
-              <div style="font-size:34px;">⚔️</div>
-              <h3 style="font-size:19px;font-weight:900;">Alege modul de duel</h3>
-            </div>
-            <button class="btn-primary" id="g9-tap-bot">🔥 Tap War (1 vs Străin Bot • 10s)</button>
-            <button class="btn-cyan" id="g9-tap-2p">📱 Tap War (2 Jucători • Ecran împărțit)</button>
-            <button class="btn-gold" id="g9-rps">✊ Piatră-Hârtie-Foarfecă (Best of 3)</button>
-          </div>
-        `;
-        stage.querySelector('#g9-tap-bot').onclick = () => startTapWar(false);
-        stage.querySelector('#g9-tap-2p').onclick = () => startTapWar(true);
-        stage.querySelector('#g9-rps').onclick = () => startRPS();
-      }
+      stage.innerHTML = `
+        <div class="game-pad" style="justify-content:safe center;text-align:center;">
+          <p>Play against a simulated bot or share this screen with a friend.</p>
+          <button class="btn-primary" id="g9-tap-bot">Tap war · Bot · 10s</button>
+          <button class="btn-secondary" id="g9-tap-2p">Tap war · Two players · 10s</button>
+          <button class="btn-secondary" id="g9-rps">Rock, paper, scissors · Bot</button>
+        </div>
+      `;
+      stage.querySelector('#g9-tap-bot').addEventListener('click', () => startTapWar(false), { signal });
+      stage.querySelector('#g9-tap-2p').addEventListener('click', () => startTapWar(true), { signal });
+      stage.querySelector('#g9-rps').addEventListener('click', startRPS, { signal });
 
       function startTapWar(twoPlayer) {
         let timeLeft = 10;
-        let balance = 50; // 0 = P2 wins, 100 = P1 wins
+        let balance = 50;
         let p1Taps = 0, p2Taps = 0;
-
+        const opponentTag = twoPlayer ? 'button' : 'div';
         stage.innerHTML = `
           <div class="split-arena">
-            <div class="split-zone" id="g9-p2" style="background:rgba(255,46,99,0.18);transform:rotate(180deg);">
-              <div>${twoPlayer ? '👆 JUCĂTOR 2 (TAP!)' : '🤖 STRĂINUL DIN SPATE'}</div>
-              <div id="g9-p2-c" style="font-size:14px;opacity:0.8;">0 taps</div>
-            </div>
+            <${opponentTag} class="split-zone" id="g9-p2" style="background:rgba(255,46,99,0.18);${twoPlayer ? 'transform:rotate(180deg);' : ''}">
+              <span>${twoPlayer ? 'Player 2 · Tap or L' : 'Simulated bot'}</span>
+              <span id="g9-p2-c" style="font-size:14px;">0 taps</span>
+            </${opponentTag}>
             <div class="tug-bar-wrap"><div class="tug-fill" id="g9-bar"></div></div>
-            <div class="split-zone" id="g9-p1" style="background:rgba(0,245,212,0.16);">
-              <div>👆 TU (TAP RAPID!)</div>
-              <div id="g9-p1-c" style="font-size:14px;opacity:0.8;">0 taps</div>
-            </div>
+            <button class="split-zone" id="g9-p1" style="background:rgba(0,245,212,0.16);">
+              <span>${twoPlayer ? 'Player 1 · Tap or A' : 'Tap to beat the bot'}</span>
+              <span id="g9-p1-c" style="font-size:14px;">0 taps</span>
+            </button>
           </div>
         `;
 
         const bar = stage.querySelector('#g9-bar');
+        const p1 = stage.querySelector('#g9-p1');
+        const p2 = stage.querySelector('#g9-p2');
+        const p1Count = stage.querySelector('#g9-p1-c');
+        const p2Count = stage.querySelector('#g9-p2-c');
         function updateUI() {
           bar.style.width = `${balance}%`;
-          stage.querySelector('#g9-p1-c').textContent = `${p1Taps} taps`;
-          stage.querySelector('#g9-p2-c').textContent = `${p2Taps} taps`;
-          setHUD(`${timeLeft}s`, `${p1Taps}-${p2Taps}`);
+          p1Count.textContent = `${p1Taps} taps`;
+          p2Count.textContent = `${p2Taps} taps`;
+          setHUD(`${timeLeft}s`, `${p1Taps}–${p2Taps}`);
         }
 
-        stage.querySelector('#g9-p1').addEventListener('pointerdown', e => {
-          e.preventDefault();
+        p1.addEventListener('click', () => {
           p1Taps++;
           balance = Math.min(100, balance + 4);
           AudioEngine.tone(600, 0.03, 'sine', 0.08);
           updateUI();
-        });
+        }, { signal });
 
         if (twoPlayer) {
-          stage.querySelector('#g9-p2').addEventListener('pointerdown', e => {
-            e.preventDefault();
+          p2.addEventListener('click', () => {
             p2Taps++;
             balance = Math.max(0, balance - 4);
             AudioEngine.tone(420, 0.03, 'sine', 0.08);
             updateUI();
-          });
+          }, { signal });
+          stage.addEventListener('keydown', e => {
+            if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+            if (e.key.toLowerCase() === 'a') p1.click();
+            if (e.key.toLowerCase() === 'l') p2.click();
+          }, { signal });
         } else {
-          const botInt = setInterval(() => {
+          botTimer = setInterval(() => {
             p2Taps++;
             balance = Math.max(0, balance - 3.6);
             updateUI();
           }, 210);
-          cleanups.push(() => clearInterval(botInt));
         }
 
         updateUI();
-        const timer = setInterval(() => {
+        p1.focus();
+        timer = setInterval(() => {
           timeLeft--;
           updateUI();
           if (timeLeft <= 0) {
-            clearInterval(timer);
             const won = balance >= 50;
-            finishGame(p1Taps * 5, won ? 30 : 15, won ? 'Ai câștigat Tap War-ul! 🏆' : 'Străinul a fost mai rapid!', won);
+            const result = twoPlayer ? `Player ${won ? 1 : 2} wins!`
+              : won ? 'You beat the simulated bot!' : 'The simulated bot won.';
+            finishGame(p1Taps * 5, won ? 30 : 15, result, won);
           }
         }, 1000);
-        cleanups.push(() => clearInterval(timer));
       }
 
       function startRPS() {
         const CHOICES = [
-          { id: 'r', icon: '✊', name: 'Piatră' },
-          { id: 'p', icon: '✋', name: 'Hârtie' },
-          { id: 's', icon: '✌️', name: 'Foarfecă' }
+          { id: 'r', icon: '✊', name: 'Rock' },
+          { id: 'p', icon: '✋', name: 'Paper' },
+          { id: 's', icon: '✌️', name: 'Scissors' }
         ];
         let pScore = 0, oScore = 0;
-
+        setHUD('First to 2', '0–0');
         stage.innerHTML = `
-          <div class="game-pad" style="justify-content:space-between;text-align:center;">
-            <div style="display:flex;justify-content:space-around;">
-              <div class="pill" style="color:var(--cyan);">Tu: <span id="rps-p">0</span></div>
-              <div class="pill" style="color:var(--magenta);">Adversar: <span id="rps-o">0</span></div>
+          <div class="game-pad" style="justify-content:space-evenly;text-align:center;">
+            <div style="display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap;">
+              <span class="pill" style="color:var(--cyan);">You: <span id="rps-p">0</span></span>
+              <span class="pill" style="color:var(--gold);">Bot: <span id="rps-o">0</span></span>
             </div>
-            <div id="rps-arena" style="font-size:52px;padding:24px;background:var(--bg-card);border-radius:20px;border:1px solid var(--border);">
-              🤜 🆚 🤛
-            </div>
-            <div id="rps-msg" style="font-size:15px;font-weight:800;color:var(--gold);">Primul la 2 victorii!</div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
-              ${CHOICES.map(c => `<button class="btn-secondary rps-btn" data-id="${c.id}" style="padding:18px 8px;font-size:28px;">${c.icon}<div style="font-size:11px;margin-top:4px;">${c.name}</div></button>`).join('')}
+            <div id="rps-arena" style="padding:12px;background:var(--bg-card);border:1px solid var(--border);">You vs. a simulated bot</div>
+            <div id="rps-msg" role="status" style="font-size:15px;font-weight:800;color:var(--gold);">First to two wins</div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+              ${CHOICES.map(c => `<button class="btn-secondary rps-btn" data-id="${c.id}" style="display:flex;flex-direction:column;align-items:center;padding:8px 2px;font-size:12px;"><span aria-hidden="true" style="font-size:24px;">${c.icon}</span>${c.name}</button>`).join('')}
             </div>
           </div>
         `;
 
-        stage.querySelectorAll('.rps-btn').forEach(btn => {
-          btn.onclick = () => {
-            const p = CHOICES.find(c => c.id === btn.dataset.id);
-            const o = CHOICES[Math.floor(Math.random() * 3)];
-            stage.querySelector('#rps-arena').textContent = `${p.icon}  🆚  ${o.icon}`;
-
+        const message = stage.querySelector('#rps-msg');
+        stage.querySelectorAll('.rps-btn').forEach((btn, i) => {
+          btn.addEventListener('click', () => {
+            if (resultTimer != null) return;
+            const p = CHOICES[i], o = CHOICES[Math.floor(Math.random() * 3)];
+            stage.querySelector('#rps-arena').textContent = `You: ${p.name} · Bot: ${o.name}`;
             if (p.id === o.id) {
-              stage.querySelector('#rps-msg').textContent = 'Egalitate! Încă o dată!';
+              message.textContent = 'Tie. Choose again.';
               AudioEngine.sfxClick();
             } else if ((p.id === 'r' && o.id === 's') || (p.id === 'p' && o.id === 'r') || (p.id === 's' && o.id === 'p')) {
               pScore++;
-              stage.querySelector('#rps-msg').textContent = 'Ai câștigat runda! 🔥';
+              message.textContent = 'You win this round!';
               AudioEngine.sfxGood();
             } else {
               oScore++;
-              stage.querySelector('#rps-msg').textContent = 'Adversarul ia runda! 😬';
+              message.textContent = 'The bot wins this round.';
               AudioEngine.sfxBad();
             }
             stage.querySelector('#rps-p').textContent = pScore;
             stage.querySelector('#rps-o').textContent = oScore;
-            setHUD('BO3', `${pScore}-${oScore}`);
-
+            setHUD('First to 2', `${pScore}–${oScore}`);
             if (pScore === 2 || oScore === 2) {
-              setTimeout(() => {
-                finishGame(pScore * 50, pScore === 2 ? 30 : 12, pScore === 2 ? 'Victorie în duelul din coadă!' : 'Revansă data viitoare!', pScore === 2);
+              const won = pScore === 2;
+              resultTimer = setTimeout(() => {
+                finishGame(pScore * 50, won ? 30 : 12, won ? 'You beat the simulated bot!' : 'The simulated bot won.', won);
               }, 600);
             }
-          };
+          }, { signal });
         });
+        stage.querySelector('.rps-btn').focus();
       }
 
-      renderQR();
-      return () => cleanups.forEach(fn => fn());
+      return () => {
+        controls.abort();
+        clearInterval(timer);
+        clearInterval(botTimer);
+        clearTimeout(resultTimer);
+      };
     }
 
     /* ==========================================================================
-       GAME 10: COADA CARE CÂNTĂ (60s, Date.now() Clock-Synced 120 BPM)
+       GAME 10: SINGING QUEUE (60s, 120 BPM)
        ========================================================================== */
     function startGame10(stage) {
       const BEAT_MS = 500; // 120 BPM synced to wall clock Date.now()
@@ -2598,32 +2662,27 @@
       let lastBeatNum = -1;
       let rafId = null;
       let rewardUnlocked = false;
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       stage.innerHTML = `
-        <div class="game-pad" style="justify-content:space-between;overflow:hidden;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span class="pill" id="g10-crowd" style="color:var(--cyan);">👥 ${crowdCount} sincronizați</span>
-            <span class="pill" id="g10-sync" style="color:var(--gold);">Sync: 100%</span>
+        <div class="game-pad" style="justify-content:space-between;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span class="pill" id="g10-crowd" style="color:var(--cyan);">Simulated crowd: ${crowdCount}</span>
+            <span class="pill" id="g10-sync" style="color:var(--gold);">Sync: —</span>
           </div>
-
-          <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:12px;">
-            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px;">
-              <span>💧 Recompensă colectivă: Apă gratuită</span>
+          <div style="background:var(--bg-card);border:1px solid var(--border);padding:12px;">
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;margin-bottom:6px;">
+              <span>Demo goal: water for everyone</span>
               <span id="g10-pct" style="color:var(--cyan);">0%</span>
             </div>
-            <div style="height:12px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
-              <div id="g10-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--magenta),var(--cyan));transition:width 0.15s;"></div>
+            <div style="height:12px;background:rgba(255,255,255,0.08);overflow:hidden;">
+              <div id="g10-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--magenta),var(--cyan));"></div>
             </div>
           </div>
-
-          <div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:160px;">
-            <canvas id="g10-canvas" width="320" height="190" style="width:100%;height:100%;max-height:200px;"></canvas>
+          <div style="position:relative;flex:1;min-height:80px;">
+            <canvas id="g10-canvas" width="320" height="190" aria-label="Tap as the center circle pulses" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;"></canvas>
           </div>
-
-          <button id="g10-tap" class="btn-cyan" style="height:98px;border-radius:24px;font-size:20px;">
-            🌊 BATE RITMUL CU COADA
-            <div style="font-size:12px;font-weight:700;opacity:0.8;margin-top:3px;">Sincronizat pe ceasul telefonului (120 BPM)</div>
-          </button>
+          <button id="g10-tap" class="btn-primary" style="min-height:56px;">Cheer · 120 BPM</button>
         </div>
       `;
 
@@ -2654,11 +2713,13 @@
         if (p >= 100 && !rewardUnlocked) {
           rewardUnlocked = true;
           AudioEngine.sfxGold();
-          showToast('💧 Apă gratuită deblocată pentru toată coada!');
+          showToast('Demo water reward unlocked for the simulated crowd.');
         }
       }
 
-      stage.querySelector('#g10-tap').addEventListener('pointerdown', e => { e.preventDefault(); onTap(); });
+      const tap = stage.querySelector('#g10-tap');
+      tap.onclick = onTap;
+      updateProgress();
 
       function loop() {
         const now = Date.now();
@@ -2673,7 +2734,7 @@
           progress = Math.min(100, progress + 0.45);
           if (Math.random() < 0.25) {
             crowdCount += Math.random() < 0.6 ? 1 : -1;
-            stage.querySelector('#g10-crowd').textContent = `👥 ${crowdCount} sincronizați`;
+            stage.querySelector('#g10-crowd').textContent = `Simulated crowd: ${crowdCount}`;
           }
           updateProgress();
         }
@@ -2689,7 +2750,7 @@
 
         // Crowd wave bars
         for (let i = 0; i < 16; i++) {
-          const h = 16 + Math.sin(phase * Math.PI * 2 + i * 0.5) * 22 + 24;
+          const h = 40 + Math.sin((reducedMotion ? 0 : phase * Math.PI * 2) + i * 0.5) * 22;
           ctx.fillStyle = i % 2 === 0 ? 'rgba(255,46,99,0.65)' : 'rgba(139,92,246,0.65)';
           ctx.fillRect(18 + i * 18, 175 - h, 10, h);
         }
@@ -2710,18 +2771,26 @@
         if (timeLeft <= 0) {
           clearInterval(timer);
           const acc = totalTaps ? Math.round((syncHits / totalTaps) * 100) : 0;
-          finishGame(Math.round(progress), rewardUnlocked ? 40 : 18, rewardUnlocked ? '💧 Apă gratuită deblocată pentru toată coada!' : `Sincronizare personală: ${acc}%`, rewardUnlocked, `${Math.round(progress)}%`);
+          const result = rewardUnlocked ? 'The simulated crowd unlocked the demo water reward.' : 'The simulated crowd missed the goal.';
+          finishGame(Math.round(progress), rewardUnlocked ? 40 : 18, `${result} Your sync: ${acc}%`, rewardUnlocked, `${Math.round(progress)}%`);
         }
       }, 1000);
 
-      return () => { cancelAnimationFrame(rafId); clearInterval(timer); };
+      return () => {
+        tap.onclick = null;
+        cancelAnimationFrame(rafId);
+        clearInterval(timer);
+      };
     }
 
-    // Boot Hub (quest mode: straight into the one game, no hub, no back button)
-    renderHub();
-    if (QUEST_GAME && GAMES.some(g => g.id === QUEST_GAME)) {
+    if (sequence !== null && !liveChallenge) {
+      document.body.textContent = 'Invalid challenge. Open the offer from your fan page.';
+    } else if (QUEST_GAME) {
       document.body.classList.add('quest');
       launchGame(QUEST_GAME);
+    } else {
+      renderHub();
+      if (EMBEDDED_HUB) parent.postMessage({ type: 'arcade-ready' }, location.origin);
     }
   </script>
 </body>

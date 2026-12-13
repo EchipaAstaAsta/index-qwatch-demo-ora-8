@@ -22,15 +22,18 @@
  * Settings (environment variables, all optional)
  *   PORT=8080  CAM_IP=169.254.x.x  CAM_USER=admin  CAM_PASS=...  CAM_CONFIG=/path/to/camera.config.json
  *   FFMPEG=/path/to/ffmpeg  FPS=25   (live video; without ffmpeg the page gets snapshots, about 2 fps)
+ *   QWATCH_LIVE_DEMO=1 requires QWATCH_LAN_IP (assigned private IPv4, or 127.0.0.1 for rehearsal).
+ *   Only the loopback listener serves the organizer and camera. Live mode never discovers cameras.
  */
 const http = require('http'), fs = require('fs'), path = require('path');
-const crypto = require('crypto'), dgram = require('dgram'), os = require('os');
+const crypto = require('crypto'), dgram = require('dgram'), os = require('os'), net = require('net');
 const { spawn } = require('child_process');
+const { createCampaign, CampaignError } = require('./campaign');
 
 const ROOT = path.resolve(__dirname, '..');                       // the app folder
-const PORT = +process.env.PORT || 8080;
-const PUBLIC_DEMO = process.env.QWATCH_PUBLIC_DEMO === '1';
-const CONFIG = process.env.CAM_CONFIG || path.join(ROOT, 'camera.config.json');
+const CONFIG = path.resolve(process.env.CAM_CONFIG || path.join(ROOT, 'camera.config.json'));
+const PINNED_IP = process.env.CAM_IP || null;
+const LOOPBACK = '127.0.0.1';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
                 '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
                 '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.onnx': 'application/octet-stream' };
@@ -38,7 +41,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 // "credentialless" still allows the Google Fonts stylesheet. Browsers without it just run on one thread.
 const ISOLATE = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless' };
 
-const cam = { ip: process.env.CAM_IP || null, model: null, user: null, pass: null, channel: null,
+const cam = { ip: PINNED_IP, model: null, user: null, pass: null, channel: null,
               digest: null, nc: 0, saved: false, error: null, fails: 0 };
 
 /* ---------------- saved login ---------------- */
@@ -78,8 +81,8 @@ function discover() {
   });
 }
 let scanning = null;
-function findCamera() {
-  if (process.env.CAM_IP) return Promise.resolve(cam.ip);    // address pinned by the user: no discovery
+function findCamera(liveDemo) {
+  if (liveDemo || PINNED_IP) return Promise.resolve(PINNED_IP);
   scanning = scanning || discover().then(f => {
     if (f) {
       if (f.ip !== cam.ip) { cam.digest = null; console.log(`Camera found: ${f.model} at ${f.ip}`); }
@@ -130,10 +133,11 @@ async function camFetch(uri) {
 }
 
 /* ---------------- login ---------------- */
-async function login(user, pass, remember) {
+async function login(user, pass, remember, liveDemo) {
+  if (liveDemo && !PINNED_IP) return { ok: false, error: 'No camera configured.' };
   // never send an empty password: every refused try counts toward the camera's lockout
   if (!pass) return { ok: false, error: 'Enter the camera password.' };
-  if (!cam.ip) await findCamera();
+  if (!cam.ip) await findCamera(liveDemo);
   if (!cam.ip) return { ok: false, error: 'No camera found. Check the Ethernet cable and the camera power.' };
   stopVideo(); live.refused = false;
   cam.user = user; cam.pass = pass; cam.digest = null; cam.channel = null;
@@ -150,9 +154,12 @@ async function login(user, pass, remember) {
     }
     if (r.status === 200 && /image/.test(r.type)) {
       cam.channel = ch; cam.error = null; cam.fails = 0;
-      if (remember) saveConfig();
+      if (remember) {
+        saveConfig();
+        if (!process.env.CAM_PASS) savedLoginRefused = false;
+      }
       console.log(`Logged in to ${cam.model || 'camera'} at ${cam.ip}, channel ${ch}${remember ? ', login saved' : ''}`);
-      startVideo();
+      startVideo(liveDemo);
       return { ok: true, ip: cam.ip, model: cam.model };
     }
   }
@@ -160,19 +167,24 @@ async function login(user, pass, remember) {
 }
 
 // log in with the saved login; used at start and to recover after the camera drops
-let autoLogging = null;
-function autoLogin() {
+let autoLogging = null, savedLoginRefused = false;
+function autoLogin(liveDemo) {
+  if (savedLoginRefused || (liveDemo && !PINNED_IP)) return Promise.resolve(false);
   const c = loadConfig();
-  if (!c || !c.pass) return Promise.resolve(false);
+  if (!c || !c.pass || (liveDemo && c.ip !== PINNED_IP)) return Promise.resolve(false);
   cam.saved = !process.env.CAM_PASS;
   autoLogging = autoLogging || (async () => {
     if (!cam.ip && c.ip) cam.ip = c.ip;
-    await findCamera();
-    const r = await login(c.user || 'admin', c.pass, false);
+    await findCamera(liveDemo);
+    const r = await login(c.user || 'admin', c.pass, false, liveDemo);
     if (!r.ok) {
       cam.error = r.error;
       // a refused saved password is never tried again by itself: that could lock the camera account
-      if (/password|locked/i.test(r.error)) { forgetConfig(); console.log('Saved login refused and removed. Log in again from the page.'); }
+      if (/password|locked/i.test(r.error)) {
+        savedLoginRefused = true;
+        forgetConfig();
+        console.log('Saved login refused and removed. Log in again from the page.');
+      }
     }
     return r.ok;
   })().finally(() => { autoLogging = null; });
@@ -181,16 +193,20 @@ function autoLogin() {
 
 // frames: share one in-flight snapshot between page requests; after repeated failures, find the camera again
 let busy = null;
-async function snapshot() {
+async function snapshot(liveDemo) {
+  if (liveDemo && !PINNED_IP) throw new Error('No camera configured.');
   busy = busy || camFetch(`/ISAPI/Streaming/channels/${cam.channel}/picture`).finally(() => { busy = null; });
   try {
     const r = await busy;
-    if (r.status === 200) { cam.fails = 0; return r.body; }
-    if (r.status === 401) { cam.channel = null; stopVideo(); autoLogin(); throw new Error('camera login expired, reconnecting'); }
+    if (r.status === 200 && /image/.test(r.type)) { cam.fails = 0; return r.body; }
+    if (r.status === 401) { cam.channel = null; stopVideo(); autoLogin(liveDemo); throw new Error('camera login expired, reconnecting'); }
     throw new Error('camera answered ' + r.status);
   } catch (e) {
-    console.log(`[${new Date().toISOString()}] frame failed: ${e.message}`);
-    if (++cam.fails === 3) { console.log('Camera not answering, searching again…'); findCamera().then(() => { cam.fails = 0; }); }
+    console.log(`[${new Date().toISOString()}] camera frame failed`);
+    if (!liveDemo && !PINNED_IP && ++cam.fails === 3) {
+      console.log('Camera not answering, searching again…');
+      findCamera(liveDemo).then(() => { cam.fails = 0; });
+    }
     throw e;
   }
 }
@@ -227,14 +243,15 @@ function pushFrame(jpg) {
   }
 }
 
-function startVideo() {
-  if (live.proc || live.refused || !cam.channel || !findFfmpeg()) return;
+function startVideo(liveDemo) {
+  if ((liveDemo && !live.clients.size) || live.proc || live.refused || !cam.channel || !findFfmpeg()) return;
   const url = `rtsp://${encodeURIComponent(cam.user)}:${encodeURIComponent(cam.pass)}@${cam.ip}:554/Streaming/Channels/${cam.channel}`;
   const p = live.proc = spawn(live.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-rtsp_transport', 'tcp', '-i', url,
     '-an', '-r', String(FPS), '-f', 'mjpeg', '-q:v', '5', 'pipe:1'], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   live.started = Date.now();
   let buf = Buffer.alloc(0), err = '';
   p.stdout.on('data', d => {
+    if (live.proc !== p) return;
     buf = buf.length ? Buffer.concat([buf, d]) : d;
     for (;;) {                                        // cut the byte stream into whole JPEGs
       const s = buf.indexOf(SOI); if (s < 0) { buf = Buffer.alloc(0); break; }
@@ -243,28 +260,41 @@ function startVideo() {
     }
   });
   p.stderr.on('data', d => { err = (err + d).slice(-500); });
-  p.on('error', e => { console.log('Live video: ffmpeg could not start: ' + e.message); live.ffmpeg = null; });
+  p.on('error', () => { console.log('Live video: ffmpeg could not start.'); live.ffmpeg = null; });
   p.on('close', code => {
-    if (live.proc === p) live.proc = null;
+    if (live.proc !== p) return;
+    live.proc = null;
     if (/401|unauthorized/i.test(err)) { live.refused = true; console.log('Live video: the camera refused the login, using snapshots.'); return; }
     if (cam.channel && live.ffmpeg) {
-      console.log(`[${new Date().toISOString()}] live video stopped (${err.trim().split('\n').pop() || 'exit ' + code}), restarting`);
-      setTimeout(startVideo, 2000);
+      // ffmpeg diagnostics can contain the authenticated RTSP URL.
+      console.log(`Live video stopped (exit ${code}), restarting`);
+      setTimeout(startVideo, 2000, liveDemo);
     }
   });
 }
-function stopVideo() { if (live.proc) { const p = live.proc; live.proc = null; p.kill(); } }
-// ffmpeg can hang without exiting when the cable is pulled: restart it when frames stop
-setInterval(() => { if (live.proc && Date.now() - Math.max(live.at, live.started) > 8000) { console.log('Live video: no frames for 8 s, restarting'); live.proc.kill(); } }, 2000);
+function stopVideo() {
+  live.frame = null; live.at = 0;
+  if (live.proc) { const p = live.proc; live.proc = null; p.kill(); }
+}
+// ffmpeg can hang without exiting when the cable is pulled: restart it when frames stop.
+function watchVideo() {
+  if (live.proc && Date.now() - Math.max(live.at, live.started) > 8000) {
+    console.log('Live video: no frames for 8 s, restarting');
+    live.proc.kill();
+  }
+}
 
 // keeps /cam.mjpg pages fed from snapshots while ffmpeg is missing, starting or stalled
 let pumping = false;
-async function pump() {
+async function pump(liveDemo) {
   if (pumping) return; pumping = true;
   while (live.clients.size) {
     if (live.proc && fresh(3000)) { await sleep(500); continue; }
     if (!cam.channel) { await sleep(1000); continue; }
-    try { pushFrame(await snapshot()); } catch (_) { await sleep(1000); }
+    try {
+      const jpg = await snapshot(liveDemo);
+      if (live.clients.size) pushFrame(jpg);
+    } catch (_) { await sleep(1000); }
   }
   pumping = false;
 }
@@ -284,54 +314,274 @@ function postCount(u) {
   for (const s in counts) for (const c in counts[s]) if (counts[s][c].t < old) delete counts[s][c];
   return counts;
 }
+const MOBILE_FILES = new Set(['/live/fan.html', '/live/merchant.html', '/live/client.js', '/brand/qwatch.css',
+  '/brand/qwatch-mark.svg', '/games/arcade.html', '/vendor/qr/qrcode.js']);
+const API_ROOT = '/live/api/';
+const MOBILE_API = new Set(['offer', 'start', 'answer', 'pair', 'redeem']);
+const OPERATOR_API = new Set(['operator', 'control', 'sample']);
+const CAMERA_ROUTES = new Set(['/counts', '/cam/status', '/cam/login', '/cam/forget', '/cam.jpg', '/cam.mjpg']);
+const token = () => crypto.randomBytes(16).toString('base64url');
+const authority = (ip, port) => port === 80 ? ip : `${ip}:${port}`;
+const invalid = () => { throw new CampaignError(400, 'invalid_request'); };
+const forbidden = () => { throw new CampaignError(403, 'forbidden'); };
+const wrongMethod = () => { throw new CampaignError(405, 'method_not_allowed'); };
 
-http.createServer(async (req, res) => {
-  const p = decodeURIComponent(req.url.split('?')[0]);
-  if (p === '/counts') {
-    if (PUBLIC_DEMO) return json(res, 403, { error: 'Camera features are disabled in the public demo.' });
+function validateLiveConfig(env, interfaces = os.networkInterfaces()) {
+  if (env.QWATCH_PUBLIC_DEMO === '1') throw new Error('QWATCH_LIVE_DEMO and QWATCH_PUBLIC_DEMO cannot both be enabled.');
+  const ip = env.QWATCH_LAN_IP;
+  const privateIP = net.isIPv4(ip) && /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(ip);
+  if (ip !== LOOPBACK && !(privateIP && Object.values(interfaces).some(entries =>
+    entries?.some(a => (a.family === 'IPv4' || a.family === 4) && !a.internal && a.address === ip)))) {
+    throw new Error('Set QWATCH_LAN_IP to one assigned private IPv4 address or 127.0.0.1 for rehearsal.');
+  }
+  if (env.CAM_IP && !net.isIPv4(env.CAM_IP)) throw new Error('CAM_IP must be a single IPv4 address in live mode.');
+  const port = env.PORT ?? '8080';
+  if (!/^\d+$/.test(port) || +port < 1 || +port > 65535) throw new Error('PORT must be an integer from 1 to 65535.');
+  return { ip, port: +port };
+}
+
+function requestPath(url) {
+  if (!url.startsWith('/') || url.includes('#')) invalid();
+  const p = url.split('?', 1)[0];
+  // Never let URL normalization turn a forbidden path into an allowed one.
+  if (url.includes('%')) {
+    try { decodeURIComponent(url); } catch { invalid(); }
+    if (p.includes('%')) forbidden();
+  }
+  if (/[\\:\0]|\/[./]|[. ](?:\/|$)/.test(p) || path.posix.normalize(p) !== p) forbidden();
+  return p;
+}
+
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+async function liveBody(req) {
+  if (!/^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i.test(req.headers['content-type'] || '')) invalid();
+  let bytes = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes <= 4096) chunks.push(chunk);
+  }
+  if (bytes > 4096) throw new CampaignError(413, 'too_large');
+  let body;
+  try { body = JSON.parse(utf8.decode(chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, bytes))); }
+  catch { invalid(); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) invalid();
+  return body;
+}
+
+function session(req, name, issued) {
+  if (!req.headers.cookie) return null;
+  const prefix = name + '=';
+  for (const field of req.headers.cookie.split(';')) {
+    const cookie = field.trim();
+    if (!cookie.startsWith(prefix)) continue;
+    const value = cookie.slice(prefix.length);
+    return issued.has(value) ? value : null;
+  }
+  return null;
+}
+function grant(res, name, issued) {
+  const value = token();
+  issued.add(value);
+  res.setHeader('Set-Cookie', `${name}=${value}; Path=/live/; HttpOnly; SameSite=Strict`);
+}
+
+// A stalled stream must close admission even before the five-second ledger timeout.
+function invalidateHik(campaign) {
+  if (campaign.sensor === 'hik' && !fresh(3000)) return campaign.sample({ source: 'unavailable', count: null });
+}
+
+async function liveAPI(req, res, route, campaign, auth, links, origin) {
+  const read = route === 'operator' || route === 'offer';
+  if (req.method !== (read ? 'GET' : 'POST')) wrongMethod();
+  if (!read && req.headers.origin !== origin) forbidden();
+  const fan = route === 'offer' || route === 'start' || route === 'answer'
+    ? session(req, 'qw_fan', auth.fans) : null;
+  if ((route === 'start' || route === 'answer') && !fan) forbidden();
+  if (route === 'redeem' && !session(req, 'qw_merchant', auth.merchants)) forbidden();
+  if (req.url.includes('?')) invalid();
+  const body = read ? null : await liveBody(req);
+
+  // No asynchronous work between checking eligibility and reserving or releasing a place.
+  if (route !== 'sample') invalidateHik(campaign);
+  switch (route) {
+    case 'operator': return { state: campaign.state(), ...links, pairingKey: auth.pairingKey };
+    case 'offer': return campaign.offer(fan);
+    case 'control': return campaign.control(body);
+    case 'sample': {
+      // Validate the shape and source lock in the ledger before reporting a missing picture.
+      const result = campaign.sample(body);
+      return invalidateHik(campaign) || result;
+    }
+    case 'start': return campaign.start(fan, body);
+    case 'answer': return campaign.answer(fan, body);
+    case 'pair': {
+      if (Object.keys(body).length !== 1 || typeof body.key !== 'string' || !body.key) invalid();
+      const key = Buffer.from(body.key), expected = Buffer.from(auth.pairingKey);
+      if (key.length !== expected.length || !crypto.timingSafeEqual(key, expected)) forbidden();
+      grant(res, 'qw_merchant', auth.merchants);
+      return { paired: true };
+    }
+    case 'redeem': return campaign.redeem(body);
+  }
+}
+
+async function cameraRoute(req, res, p, liveDemo, publicDemo, origin) {
+  if (p === '/counts' && !publicDemo && !liveDemo) {
     return json(res, 200, req.method === 'POST' ? postCount(await readBody(req)) : counts);
   }
-  if (PUBLIC_DEMO && ['/cam/login', '/cam/forget', '/cam.jpg', '/cam.mjpg'].includes(p)) {
+  if (p === '/counts') return json(res, 403, {error:'Camera sharing disabled'});
+  if (publicDemo) {
+    if (p === '/cam/status') return json(res, 200, { disabled: true, ip: null, loggedIn: false, saved: false, video: 'disabled' });
     return json(res, 403, { error: 'Camera features are disabled in the public demo.' });
   }
+  const noHik = liveDemo && !PINNED_IP;
+  if (p === '/cam/login' || p === '/cam/forget') {
+    if (req.method !== 'POST') wrongMethod();
+    if (noHik || (liveDemo && req.headers.origin !== origin)) forbidden();
+    if (p === '/cam/forget') {
+      if (liveDemo && Object.keys(await liveBody(req)).length) invalid();
+      forgetConfig();
+      return json(res, 200, { ok: true });
+    }
+    const u = liveDemo ? await liveBody(req) : await readBody(req);
+    if (liveDemo && (Object.keys(u).length !== 3 || typeof u.user !== 'string' ||
+        typeof u.pass !== 'string' || typeof u.remember !== 'boolean')) invalid();
+    return json(res, 200, await login(String(u.user || 'admin'), String(u.pass || ''), u.remember !== false, liveDemo));
+  }
+  if (req.method !== 'GET') wrongMethod();
   if (p === '/cam/status') {
-    if (PUBLIC_DEMO) return json(res, 200, { disabled: true, ip: null, loggedIn: false, saved: false, video: 'disabled' });
-    if (!cam.ip || req.url.includes('rescan')) await findCamera();
+    if (noHik) return json(res, 200, { liveDemo: true, ip: null, model: null, loggedIn: false, saved: false, error: null, video: 'disabled' });
+    const rescan = req.url === '/cam/status?rescan=1';
+    if (!cam.ip || rescan) await findCamera(liveDemo);
+    // In live mode the organizer's explicit Hikvision start requests the rescan.
+    if (liveDemo && rescan && !cam.channel && !autoLogging) await autoLogin(liveDemo);
     if (!cam.channel && autoLogging) await autoLogging;
-    return json(res, 200, { ip: cam.ip, model: cam.model, loggedIn: !!cam.channel, saved: cam.saved, error: cam.error,
-                            video: live.proc && fresh(3000) ? `rtsp ${FPS} fps` : 'snapshots' });
+    return json(res, 200, { liveDemo: liveDemo || undefined, ip: cam.ip, model: cam.model, loggedIn: !!cam.channel,
+      saved: cam.saved, error: cam.error, video: live.proc && fresh(3000) ? `rtsp ${FPS} fps` : 'snapshots' });
   }
-  if (p === '/cam/login' && req.method === 'POST') {
-    const u = await readBody(req);
-    return json(res, 200, await login(String(u.user || 'admin'), String(u.pass || ''), u.remember !== false));
-  }
-  if (p === '/cam/forget' && req.method === 'POST') { forgetConfig(); return json(res, 200, { ok: true }); }
+  if (!noHik && !cam.channel && autoLogging) await autoLogging;
+  if (noHik || !cam.channel) return json(res, 409, { error: 'not logged in' });
   if (p === '/cam.jpg') {
-    if (!cam.channel) { if (autoLogging) await autoLogging; if (!cam.channel) return json(res, 409, { error: 'not logged in' }); }
-    try { const jpg = live.proc && fresh(1000) ? live.frame : await snapshot(); res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }); return res.end(jpg); }
-    catch (e) { return json(res, 502, { error: e.message }); }
+    try {
+      const jpg = live.proc && fresh(1000) ? live.frame : await snapshot(liveDemo);
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+      return res.end(jpg);
+    } catch (e) { return json(res, 502, { error: e.message }); }
   }
-  if (p === '/cam.mjpg') {                          // live video: one JPEG after another on one connection
-    if (!cam.channel) { if (autoLogging) await autoLogging; if (!cam.channel) return json(res, 409, { error: 'not logged in' }); }
-    res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=frame', 'Cache-Control': 'no-store', Connection: 'close' });
-    live.clients.add(res); req.on('close', () => live.clients.delete(res));
-    startVideo(); pump(); return;
-  }
-  // static files of the app; the saved login and this plugin's code are never served
-  const file = path.join(ROOT, p === '/' ? 'index.html' : p);
-  if (!file.startsWith(ROOT + path.sep) || file === CONFIG || file.startsWith(__dirname + path.sep)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('not found'); }
-    // the model and runtime are big and never change: let the browser keep them
-    const cache = /[\\/]vendor[\\/]/.test(file) ? 'max-age=86400' : 'no-store';
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': cache, ...ISOLATE });
-    res.end(data);
+  res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=frame', 'Cache-Control': 'no-store', Connection: 'close' });
+  live.clients.add(res);
+  res.on('close', () => {
+    live.clients.delete(res);
+    if (liveDemo && !live.clients.size) stopVideo();
   });
-}).on('error', e => {
-  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is busy: Queue Watch is probably already running. Open http://localhost:${PORT}` : e.message);
-  process.exit(1);
-}).listen(PORT, '0.0.0.0', async () => {
-  console.log(`Queue Watch: http://localhost:${PORT}   (Ctrl+C to stop)`);
-  if (PUBLIC_DEMO) console.log('Public demo mode: camera controls and network discovery are disabled.');
-  else if (!(await autoLogin())) await findCamera();
-});
+  startVideo(liveDemo);
+  pump(liveDemo);
+}
+
+async function staticFile(req, res, p, liveDemo, auth) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') wrongMethod();
+  const file = path.join(ROOT, p === '/' ? 'index.html' : p);
+  if (!file.startsWith(ROOT + path.sep) || file === CONFIG ||
+      /^\/(?:camera-plugin|camera\.config\.json|QWATCH-PLAN\.md|QWATCH_PROJECT_SKILLS_PLAN\.md)(?:\/|$)/i.test(p)) forbidden();
+  let data, size;
+  try {
+    if (await fs.promises.realpath(file) !== file) forbidden(); // no aliases through symlinks
+    if (req.method === 'HEAD') {
+      const stat = await fs.promises.stat(file);
+      if (!stat.isFile()) return json(res, 404, { error: 'not_found' });
+      size = stat.size;
+    } else {
+      data = await fs.promises.readFile(file);
+      size = data.length;
+    }
+  } catch (e) {
+    if (e instanceof CampaignError) throw e;
+    return json(res, 404, { error: 'not_found' });
+  }
+  if (req.method === 'GET' && p === '/live/fan.html' && !session(req, 'qw_fan', auth.fans)) grant(res, 'qw_fan', auth.fans);
+  const cache = !liveDemo && p.startsWith('/vendor/') ? 'max-age=86400' : 'no-store';
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream',
+    'Content-Length': size, 'Cache-Control': cache, ...ISOLATE });
+  res.end(data);
+}
+
+function createHandler({ host, port, remote, liveDemo, publicDemo, campaign, auth, lanOrigin }) {
+  // These are listener properties. Never infer them from the peer address or forwarded headers.
+  const allowed = liveDemo ? new Set([authority(host, port)]) : null;
+  if (liveDemo && !remote) allowed.add(authority('localhost', port));
+  const links = liveDemo && !remote ? { fanUrl: `${lanOrigin}/live/fan.html`, merchantUrl: `${lanOrigin}/live/merchant.html` } : null;
+  return async (req, res) => {
+    try {
+      let origin;
+      if (liveDemo) {
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+        res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        const requested = port === 80 ? req.headers.host?.replace(/:80$/, '') : req.headers.host;
+        if (!allowed.has(requested)) forbidden();
+        // Node's parsed headers can silently discard a second Host.
+        let hostCount = 0;
+        for (let i = 0; i < req.rawHeaders.length; i += 2) {
+          if (/^host$/i.test(req.rawHeaders[i])) hostCount++;
+        }
+        if (hostCount !== 1) forbidden();
+        origin = `http://${requested}`;
+      }
+      const p = requestPath(req.url);
+      if (!liveDemo && /^\/live(?:\/|$)/i.test(p)) return json(res, 404, { error: 'not_found' });
+      const route = p.startsWith(API_ROOT) ? p.slice(API_ROOT.length) : null;
+      if (remote && !MOBILE_FILES.has(p) && !MOBILE_API.has(route)) forbidden();
+      if (route !== null) {
+        if (!MOBILE_API.has(route) && !OPERATOR_API.has(route)) return json(res, 404, { error: 'not_found' });
+        const result = await liveAPI(req, res, route, campaign, auth, links, origin);
+        if (result.state && campaign.rehearsal) res.setHeader('X-Qwatch-Rehearsal', '1');
+        return json(res, 200, result);
+      }
+      if (CAMERA_ROUTES.has(p)) return await cameraRoute(req, res, p, liveDemo, publicDemo, origin);
+      return await staticFile(req, res, p, liveDemo, auth);
+    } catch (e) {
+      if (req.aborted || res.destroyed) return;
+      if (e instanceof CampaignError) return json(res, e.status, { error: e.code });
+      // Keep unexpected failures and any request credentials out of responses and logs.
+      console.error('Queue Watch: request failed.');
+      if (res.headersSent) return res.destroy();
+      return json(res, 500, { error: 'internal_error' });
+    }
+  };
+}
+
+function boot() {
+  const liveDemo = process.env.QWATCH_LIVE_DEMO === '1', publicDemo = process.env.QWATCH_PUBLIC_DEMO === '1';
+  const { ip, port } = liveDemo ? validateLiveConfig(process.env) : { port: +process.env.PORT || 8080 };
+  const shared = { port, liveDemo, publicDemo };
+  if (liveDemo) {
+    shared.lanOrigin = `http://${authority(ip, port)}`;
+    shared.campaign = createCampaign();
+    shared.auth = { pairingKey: token(), fans: new Set(), merchants: new Set() };
+  }
+  const hosts = liveDemo ? (ip === LOOPBACK ? [LOOPBACK] : [LOOPBACK, ip]) : ['0.0.0.0'];
+  const servers = [];
+  let ready = 0;
+  for (const host of hosts) {
+    const remote = liveDemo && host !== LOOPBACK;
+    const server = http.createServer(createHandler({ ...shared, host, remote }));
+    servers.push(server);
+    server.on('error', e => {
+      for (const sibling of servers) sibling.close();
+      console.error(e.code === 'EADDRINUSE' ? `Port ${port} is busy.` : `Cannot start Queue Watch (${e.code}).`);
+      process.exit(1);
+    });
+    server.listen(port, host, async () => {
+      if (++ready !== hosts.length) return;
+      console.log(`Queue Watch: http://${authority(liveDemo ? LOOPBACK : 'localhost', port)}   (Ctrl+C to stop)`);
+      if (publicDemo) return console.log('Public demo mode: camera controls and network discovery are disabled.');
+      if (!liveDemo || PINNED_IP) setInterval(watchVideo, 2000);
+      if (!liveDemo && !(await autoLogin(liveDemo))) await findCamera(liveDemo);
+    });
+  }
+}
+
+module.exports = { createHandler, validateLiveConfig };
+if (require.main === module) boot();
