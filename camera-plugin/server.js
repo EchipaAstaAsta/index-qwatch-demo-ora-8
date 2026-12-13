@@ -303,12 +303,23 @@ async function pump(liveDemo) {
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const readBody = req => new Promise(ok => { let b = ''; req.on('data', c => { b += c; if (b.length > 4096) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b)); } catch (_) { ok({}); } }); });
 
+// Multi-camera counts: each camera's browser posts its own count for the spot it feeds, and reads back the
+// counts of the other cameras on that spot. Each camera counts only its own zone, so the sum is not doubled.
+const counts = {};            // spot -> camera code -> { n, t }
+function postCount(u) {
+  const cam = String(u.cam || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), spot = Number(u.spot), n = Number(u.n);
+  if (cam && Number.isInteger(spot) && spot >= 0 && spot < 100 && Number.isFinite(n) && n >= 0 && n <= 1000)
+    (counts[spot] ||= {})[cam] = { n: Math.round(n), t: Date.now() };
+  const old = Date.now() - 60000;
+  for (const s in counts) for (const c in counts[s]) if (counts[s][c].t < old) delete counts[s][c];
+  return counts;
+}
 const MOBILE_FILES = new Set(['/live/fan.html', '/live/merchant.html', '/live/client.js', '/brand/qwatch.css',
   '/brand/qwatch-mark.svg', '/games/arcade.html', '/vendor/qr/qrcode.js']);
 const API_ROOT = '/live/api/';
 const MOBILE_API = new Set(['offer', 'start', 'answer', 'pair', 'redeem']);
 const OPERATOR_API = new Set(['operator', 'control', 'sample']);
-const CAMERA_ROUTES = new Set(['/cam/status', '/cam/login', '/cam/forget', '/cam.jpg', '/cam.mjpg']);
+const CAMERA_ROUTES = new Set(['/counts', '/cam/status', '/cam/login', '/cam/forget', '/cam.jpg', '/cam.mjpg']);
 const token = () => crypto.randomBytes(16).toString('base64url');
 const authority = (ip, port) => port === 80 ? ip : `${ip}:${port}`;
 const invalid = () => { throw new CampaignError(400, 'invalid_request'); };
@@ -416,6 +427,10 @@ async function liveAPI(req, res, route, campaign, auth, links, origin) {
 }
 
 async function cameraRoute(req, res, p, liveDemo, publicDemo, origin) {
+  if (p === '/counts' && !publicDemo && !liveDemo) {
+    return json(res, 200, req.method === 'POST' ? postCount(await readBody(req)) : counts);
+  }
+  if (p === '/counts') return json(res, 403, {error:'Camera sharing disabled'});
   if (publicDemo) {
     if (p === '/cam/status') return json(res, 200, { disabled: true, ip: null, loggedIn: false, saved: false, video: 'disabled' });
     return json(res, 403, { error: 'Camera features are disabled in the public demo.' });

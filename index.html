@@ -360,8 +360,22 @@
   .trend__y { position: absolute; right: 0; font-size: 11px; color: var(--muted); transform: translateY(-50%); background: var(--bg); padding-left: 6px; }
   .trend__axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--muted); }
 
-  .task { padding: 14px 24px; border-bottom: 1px solid var(--rule); }
+  .task { padding: 0 24px; border-bottom: 1px solid var(--rule); }
   .task__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  summary.task__top { padding: 12px 0; cursor: pointer; list-style: none; }
+  .task[open] > summary.task__top { padding-bottom: 0; }
+  .task > :last-child { margin-bottom: 14px; }
+  /* dropdowns: a chevron that turns when open */
+  details.drop > summary, .task > summary { list-style: none; }
+  details.drop > summary::-webkit-details-marker, .task > summary::-webkit-details-marker { display: none; }
+  details.drop > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; cursor: pointer; }
+  details.drop > summary::before, .task > summary b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 1px;
+    border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; }
+  details.drop[open] > summary::before, .task[open] > summary b::before { transform: rotate(45deg); }
+  details.drop > summary::before { flex: none; align-self: center; margin-bottom: 0; }
+  details.drop > summary > :first-child { margin-right: auto; }
+  details.drop.log-drop > summary { padding: 20px 24px 8px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .drop-n { font: 600 12px var(--sys); color: var(--muted); }
   .task__top b { font: 500 14px/1.3 var(--sys); }
   .task__top span { font: 600 14px/1 var(--sys); color: var(--red); white-space: nowrap; }
   .task p { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
@@ -527,6 +541,17 @@
   .brand__name { display: grid; gap: 4px; }
   .brand__name .logo { font-size: 40px; line-height: .9; letter-spacing: .01em; }
   .brand__name span:last-child { color: var(--muted); font-size: 13px; font-weight: 600; }
+  /* "Made for Beach, Please!": each word is liquid chrome in a BP colour (one tint per shader) */
+  .entry__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+  .bp-lock { display: grid; justify-items: end; gap: 2px; }
+  .bp-lock__for { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .bp-word { display: flex; gap: .22em; font: 400 72px/1 var(--display); }
+  .lm-word { position: relative; display: inline-block; padding: .06em .04em; }
+  .lm-word > span { color: var(--c); }                 /* static fallback until WebGL draws */
+  .lm-word.lit > span { visibility: hidden; }
+  .lm-word canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  html[data-device="phone"] .bp-lock { justify-items: start; }
+  html[data-device="phone"] .bp-word { font-size: 46px; }
   html[data-device="phone"] .qmark { width: 88px; height: 88px; }
   html[data-device="phone"] .brand__name .logo { font-size: 32px; }
 
@@ -623,9 +648,18 @@
 <div id="app">
 
 <section class="entry" id="entry" aria-labelledby="entrytitle">
-  <div class="brand">
-    <div class="qmark" id="qmark" role="img" aria-label="QWATCH logo: a Q drawn as a watch"></div>
-    <div class="brand__name"><span class="logo">QWATCH</span><span>for Beach, Please!</span></div>
+  <div class="entry__top">
+    <div class="brand">
+      <div class="qmark" id="qmark" role="img" aria-label="QWATCH logo: a Q drawn as a watch"></div>
+      <div class="brand__name"><span class="logo">QWATCH</span><span>Queue maps that move the line</span></div>
+    </div>
+    <div class="bp-lock" role="img" aria-label="Made for Beach, Please!">
+      <span class="bp-lock__for" aria-hidden="true">Made for</span>
+      <div class="bp-word" aria-hidden="true">
+        <span class="lm-word" data-tint="#2BFF5A" style="--c:#2BFF5A"><span>BEACH,</span></span>
+        <span class="lm-word" data-tint="#9B3DFF" style="--c:#9B3DFF"><span>PLEASE!</span></span>
+      </div>
+    </div>
   </div>
   <div class="entry__main">
     <h1 id="entrytitle">Know the line before you join&nbsp;it</h1>
@@ -635,7 +669,7 @@
       <button class="role" type="button" data-role="user">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
         <b>Festival-goer</b>
-        <span>Check live lines, play arcade games or win a discount code in Quests.</span>
+        <span>Check live lines and win a discount code in Quests.</span>
       </button>
       <button class="role" type="button" data-role="admin">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>
@@ -683,12 +717,6 @@
         <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>
       </svg>
       <span>Quests</span><span class="qcount num" id="qcount"></span>
-    </a>
-    <a href="#games" class="map-btn map-btn--line" data-open-games>
-      <svg class="map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M7 6h10c3 0 4 5 5 11 0 3-3 3-5 0l-2-2H9l-2 2c-2 3-5 3-5 0C3 11 4 6 7 6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/>
-      </svg>
-      <span>Games</span>
     </a>
     </div>
   </div>
@@ -872,7 +900,6 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span>
     </button>
     <h2 id="questtitle">Quests</h2>
-    <a class="btn btn--line btn--s" href="#games" data-open-games>Games</a>
   </div>
   <div class="questbody">
     <div class="questmain">
@@ -959,6 +986,14 @@ const UNIT = { wc: ['cubicle', 'cubicles'], gate: ['lane', 'lanes'], water: ['ta
 const unit = (s, n) => (UNIT[s.kind] || ['register', 'registers'])[n === 1 ? 0 : 1];
 const FT = [['water', 'Water'], ['food', 'Snacks'], ['bar', 'Drinks'], ['wc', 'Toilets']];
 const ALERT = 15;
+/* Organizer dropdowns (<details data-ui="key">): parts of the page are redrawn every 3 s, so each dropdown's
+   open/closed state is kept here (and on this computer) and written back on every redraw. */
+const uiState = (() => { try { return JSON.parse(localStorage.getItem('qw.ui')) || {}; } catch (_) { return {}; } })();
+const uiOpen = (key, def) => (uiState[key] ?? def) ? ' open' : '';
+document.addEventListener('toggle', e => {
+  const k = e.target.dataset?.ui; if (!k || uiState[k] === e.target.open) return;
+  uiState[k] = e.target.open; try { localStorage.setItem('qw.ui', JSON.stringify(uiState)); } catch (_) {}
+}, true);
 
 const waitMin = s => s.people * s.avg / s.tills / 60;
 const color = m => m < 5 ? 'var(--green)' : m < 15 ? 'var(--amber)' : 'var(--red)';
@@ -1375,17 +1410,17 @@ function renderAdmin() {
       const free = s.max - s.tills, sg = suggest(s);
       const tip = !free ? `All ${unit(s, 2)} are open. Redirect people to a nearby line.`
         : `Open ${sg.n} more ${unit(s, sg.n)} to bring it to about ${Math.round(waitWith(s, s.tills + sg.n))} min.`;
-      return `<div class="task num"><div class="task__top"><b>${s.name}</b><span>${Math.round(waitMin(s))} min</span></div>
+      return `<details class="task num" data-ui="task:${s.name}"${uiOpen('task:' + s.name, false)}><summary class="task__top"><b>${s.name}</b><span>${Math.round(waitMin(s))} min</span></summary>
         <p>${s.people} in line, ${s.tills} of ${s.max} ${unit(s, 2)} open. ${tip}</p>
-        <button class="btn btn--s" type="button" data-i="${SPOTS.indexOf(s)}">Review</button></div>`;
+        <button class="btn btn--s" type="button" data-i="${SPOTS.indexOf(s)}">Review</button></details>`;
     };
     panel.innerHTML = `
       <div class="panel__head"><h3>Needs attention</h3>${closeBtn}</div>
-      <p class="sub">Lines over the ${ALERT} min limit, longest first</p>
+      <p class="sub">Lines over the ${ALERT} min limit, longest first. Open one for what to do.</p>
       <div style="margin-top:12px;border-top:1px solid var(--rule)">${hot.length ? hot.map(task).join('') : '<p class="empty" style="padding-top:16px">No line is over 15 min right now.</p>'}</div>
-      <p class="section-title">Actions taken</p>
+      <details class="drop log-drop" data-ui="actions"${uiOpen('actions', false)}><summary><span>Actions taken</span><span class="drop-n num">${actions.length}</span></summary>
       ${actions.length ? `<ul class="log num">${actions.slice(-6).reverse().map(a => `<li><time>${a.at}</time>Opened ${a.n} ${unit(a.s, a.n)} at ${a.s.name}</li>`).join('')}</ul>`
-                       : '<p class="empty">Nothing yet. Actions you take show up here.</p>'}
+                       : '<p class="empty">Nothing yet. Actions you take show up here.</p>'}</details>
       <div class="only-phone"><p class="section-title">All other lines, longest first</p>
       <ul class="rows list">${listRows(rest, s => Math.round(waitMin(s)))}</ul></div>`;
     return;
@@ -1501,8 +1536,8 @@ function renderTrend() {
   const pts = series.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const now = series[series.length - 1];
   trendEl.innerHTML = `
-    <div class="trend__head"><h3>${s ? `${s.name}: wait` : 'Average wait across all lines'}, last 30 min</h3>
-      <span class="trend__legend num">Now ${Math.round(now)} min<i></i>${ALERT} min limit</span></div>
+    <details class="drop" data-ui="trend"${uiOpen('trend', true)}><summary class="trend__head"><h3>${s ? `${s.name}: wait` : 'Average wait across all lines'}, last 30 min</h3>
+      <span class="trend__legend num">Now ${Math.round(now)} min<i></i>${ALERT} min limit</span></summary>
     <div class="trend__plot">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#25282C" vector-effect="non-scaling-stroke"/>
@@ -1514,7 +1549,7 @@ function renderTrend() {
       <span class="trend__y num" style="top:0">${top} min</span>
       <span class="trend__y num" style="top:50%">${top / 2} min</span>
     </div>
-    <div class="trend__axis num"><span>30 min ago</span><span>20 min ago</span><span>10 min ago</span><span>Now</span></div>`;
+    <div class="trend__axis num"><span>30 min ago</span><span>20 min ago</span><span>10 min ago</span><span>Now</span></div></details>`;
 }
 
 /* open / close map. History is optional: sandboxed viewers block it. */
@@ -2513,6 +2548,13 @@ function createOperator({request, qr}) {
   self.QW_IOU = 0.6;
   const SMOOTH = 3;           // median of the last N counts, so one missed frame doesn't jump the pin
   const NEAR = 0.4;           // "close to the camera": person box at least 40% of the frame height
+  // Several cameras on one line: every camera has its own code, every person it sees gets an ID made of that code
+  // and a track number (A-07), and every camera counts only the people whose feet stand in its own count zone.
+  // Zones of different cameras must not overlap on the ground, so nobody is counted twice. The server adds up the
+  // counts of all cameras that feed the same spot (/counts).
+  const TRACK_IOU = 0.25;     // a box overlapping last frame's box this much is the same person
+  const TRACK_KEEP = 4;       // a person missed for this many detections (about 3 s) loses their ID
+  const SHARE_MS = 10000;     // another camera's count older than this is ignored (camera stopped)
 
   const css = `
   .cam-toggle { position: fixed; left: 12px; bottom: 12px; z-index: 1001; display: flex; align-items: center; gap: 8px;
@@ -2523,7 +2565,14 @@ function createOperator({request, qr}) {
   .cam-toggle.on i { background: var(--red); box-shadow: 0 0 0 3px rgba(255,59,59,.25); }
   .cam { position: fixed; left: 12px; bottom: 56px; z-index: 1001; width: 340px; padding: 14px; background: var(--surface);
     border: 1px solid #333; border-radius: var(--r); font: 500 13px/1.45 var(--body); color: var(--ink); }
-  .cam[hidden] { display: none; }
+  .cam[hidden] { display: none !important; }   /* wins over the two-column grid below */
+  /* never taller than the window: as a last resort the panel scrolls inside */
+  .cam { max-height: calc(100vh - 68px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* settings sit in dropdowns under the picture, so the panel stays short */
+  .cam details.sect { border-top: 1px solid #333; margin-top: 10px; }
+  .cam details.sect > summary { padding: 9px 0 1px; font-weight: 700; color: var(--ink); }
+  .cam details.sect[open] { padding-bottom: 4px; }
+  .cam .zone { margin: 8px 0 0; }
   /* festival-goers never see the camera: only organizers get the panel and the feed */
   body:not(.admin) .cam-toggle, body:not(.admin) .cam, body.picking .cam-toggle, body.picking .cam { display: none !important; }
   .kiosk-feed { margin-top: 14px; padding: 0 22px; }
@@ -2540,10 +2589,6 @@ function createOperator({request, qr}) {
   .cam video { display: none; }
   .cam canvas, .kiosk-feed canvas { object-fit: contain; }
   .cam canvas { width: 100%; height: 100%; display: block; }
-  .cam .zone-fields { margin: 8px 0 0; border: 1px solid #444; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
-  .cam .zone-fields label { grid-template-columns: 1fr 60px; margin: 0; }
-  .cam .zone-fields input, .cam .zone-fields button { height: 44px; color: var(--ink); background: #17191c; border: 1px solid #666; }
-  .zone-fields button { grid-column: 1/-1; }
   .cam .zone-info, .cam .zone-rate { margin: 8px 0; }
   .cam .zone-rate { color: #ffc400; }
   .cam .count { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: rgba(0,0,0,.75); font: 400 26px/1.1 var(--display); }
@@ -2555,12 +2600,16 @@ function createOperator({request, qr}) {
   .cam [data-k="login"][hidden] { display: none; }
   .cam input:not([type]), .cam input[type="password"] { width: 100%; height: 30px; background: #000; color: var(--ink); border: 1px solid #333; border-radius: var(--r); font: inherit; padding: 0 8px; }
   .cam select { width: 100%; height: 30px; background: #000; color: var(--ink); border: 1px solid #333; border-radius: var(--r); font: inherit; padding: 0 6px; }
-  .cam .row { display: flex; gap: 8px; margin-top: 12px; }
+  .cam .row { display: flex; gap: 8px; margin-top: 10px; }
   .cam .row button { flex: 1; height: 34px; border-radius: var(--r); font-weight: 700; border: 1px solid #333; }
   .cam .row button:disabled { opacity: .4; cursor: default; }
   .cam .row .go { background: var(--green); color: #000; border-color: var(--green); }
   .cam .note { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); }
-  .pin.cam-live::after { content: "LIVE"; position: absolute; inset: -14px auto auto 50%; transform: translateX(-50%); padding: 0 4px;
+  .cam .zone { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .cam .zone button { height: 26px; padding: 0 10px; background: #000; color: var(--ink); border: 1px solid #333; border-radius: var(--r); font: 700 12px var(--body); cursor: pointer; }
+  .cam .view.drag-corner { cursor: grab; } .cam .view.drag-move { cursor: move; } .cam .view.dragging { cursor: grabbing; }
+  .cam .multi { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
+  .pin.cam-live::after { content: "LIVE"; position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 0 4px;
     background: var(--red); color: #fff; font: 800 9px/14px var(--body); letter-spacing: .06em; border-radius: 2px; }`;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 
@@ -2574,31 +2623,31 @@ function createOperator({request, qr}) {
         <div class="count num" hidden><span>0</span><small>people</small></div>
         <p class="msg">Looking for the Hikvision camera…</p>
       </div>
+      <div class="row"><button class="go" type="button" data-act="start">Start</button><button type="button" data-act="stop" disabled>Stop</button></div>
+      <details class="drop sect" data-ui="cam-camera"${uiOpen('cam-camera', true)}><summary><span>Camera</span><span class="drop-n" data-k="sum-camera"></span></summary>
       <label>Camera <select data-k="device"><option value="hik">Hikvision (direct)</option><option value="">Laptop / USB camera</option></select></label>
       <div data-k="login">
         <label>User <input data-k="user" value="admin" autocomplete="username" spellcheck="false"></label>
         <label>Password <input data-k="pass" type="password" autocomplete="current-password" placeholder="camera password"></label>
         <label class="chk"><input type="checkbox" data-k="remember" checked> Remember the login on this computer</label>
       </div>
+      </details>
+      <details class="drop sect" data-ui="cam-count"${uiOpen('cam-count', false)}><summary><span>Counting</span><span class="drop-n" data-k="sum-count"></span></summary>
       <label>Feeds spot <select data-k="spot"></select></label>
+      <label>Camera code <input data-k="code" maxlength="6" spellcheck="false" autocomplete="off"></label>
       <label>Demo scale <select data-k="scale">
         <option value="1" selected>×1 (real count)</option><option value="3">×3 each person</option>
         <option value="5">×5 each person</option><option value="10">×10 each person</option></select></label>
       <label class="chk"><input type="checkbox" data-k="count" checked> Count people and feed the map</label>
       <label class="chk"><input type="checkbox" data-k="near"> Only count people close to the camera</label>
       <label class="chk"><input type="checkbox" data-k="private"> Privacy view: boxes only, no picture</label>
-      <div class="row"><button class="go" type="button" data-act="start">Start</button><button type="button" data-act="stop" disabled>Stop</button></div>
-      <div class="row"><button type="button" data-zone-set aria-pressed="false">Set queue zone</button>
-        <button type="button" data-zone-reset>Reset zone</button></div>
-      <fieldset class="zone-fields"><legend>Queue zone · % of frame</legend>
-        <label>Left<input data-edge="left" type="number" min="0" max="100" value="0"></label>
-        <label>Top<input data-edge="top" type="number" min="0" max="100" value="0"></label>
-        <label>Right<input data-edge="right" type="number" min="0" max="100" value="100"></label>
-        <label>Bottom<input data-edge="bottom" type="number" min="0" max="100" value="100"></label>
-        <button type="button" data-zone-apply>Apply</button>
-      </fieldset>
+      </details>
+      <details class="drop sect" data-ui="cam-zone"${uiOpen('cam-zone', false)}><summary><span>Count zone</span><span class="drop-n" data-k="sum-zone"></span></summary>
+      <p class="zone"><span>Drag the corners on the picture. Only people standing inside are counted.</span><button type="button" data-act="zone-reset">Reset</button></p>
+      <p class="multi" data-k="multi">Only this camera on this spot.</p>
       <p class="zone-info" role="status">Service runs toward the bottom of the zone.</p>
       <p class="zone-rate num">Data unavailable</p>
+      </details>
       <p class="note">Counting runs in this browser. No video is saved or sent.</p>
     </section>`);
 
@@ -2613,7 +2662,128 @@ function createOperator({request, qr}) {
 
   toggle.onclick = () => { box.hidden = !box.hidden; toggle.setAttribute('aria-expanded', !box.hidden); };
 
+  // camera code and count zone are kept per computer: every camera keeps its own
+  const store = (k, v) => { try { v === undefined ? (v = localStorage.getItem('qw.' + k)) : localStorage.setItem('qw.' + k, v); } catch (_) {} return v; };
+  const cleanCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  sel('code').value = cleanCode(store('camcode')) || 'CAM' + 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)];
+  const camCode = () => sel('code').value || 'CAM';
+  // Count zone: 4 corners as fractions of the picture (0..1), clockwise from top left. The organizer drags the
+  // corners, or the whole shape, on the picture. A CCTV camera sees more than the line: only feet inside count.
+  // the default zone is the whole picture, edge to edge: someone close to the camera has their box (and "feet")
+  // at the bottom edge and must still count
+  const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const OLD_FULL = '[[0.02,0.02],[0.98,0.02],[0.98,0.98],[0.02,0.98]]';   // earlier default, 2% short of the edges
+  let zonePts = (() => { try { const v = store('zone2'), z = JSON.parse(v); if (v !== OLD_FULL && Array.isArray(z) && z.length === 4) return z; } catch (_) {} return FULL.map(p => [...p]); })();
+  const saveZone = () => { invalidateCount(); store('zone2', JSON.stringify(zonePts.map(p => p.map(v => Math.round(v * 1000) / 1000)))); zoneNote(); };
+  const inside = (x, y) => {                         // point in polygon, ray casting
+    let r = false;
+    for (let i = 0, j = 3; i < 4; j = i++) {
+      const [xi, yi] = zonePts[i], [xj, yj] = zonePts[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
+    }
+    return r;
+  };
+  sel('code').onchange = () => { sel('code').value = cleanCode(sel('code').value) || 'CAM'; store('camcode', sel('code').value); tracks = []; };
+  box.querySelector('[data-act="zone-reset"]').onclick = () => { zonePts = FULL.map(p => [...p]); saveZone(); };
+  store('camcode', sel('code').value);
+
+  // Person IDs: match each new box to last detection's boxes by overlap (or nearby centre), so the same person
+  // keeps the same number while they stand in line. New people get the next number.
+  let tracks = [], nextId = 1;
+  const iou = (a, b) => {
+    const x = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
+    const y = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+    const i = x * y; return i / (a[2] * a[3] + b[2] * b[3] - i || 1);
+  };
+  function track(dets) {
+    const free = new Set(tracks), out = [];
+    for (const d of [...dets].sort((a, b) => b.score - a.score)) {
+      let best = null, bestScore = 0;
+      for (const t of free) {
+        const o = iou(d.bbox, t.bbox);
+        const dx = (d.bbox[0] + d.bbox[2] / 2) - (t.bbox[0] + t.bbox[2] / 2), dy = (d.bbox[1] + d.bbox[3] / 2) - (t.bbox[1] + t.bbox[3] / 2);
+        const near = Math.hypot(dx, dy) < .5 * Math.max(d.bbox[2], d.bbox[3]);
+        const sc = o >= TRACK_IOU ? 1 + o : near ? .5 : 0;
+        if (sc > bestScore) { best = t; bestScore = sc; }
+      }
+      if (best) free.delete(best);
+      const t = best || { id: nextId++ };
+      if (nextId > 999) nextId = 1;
+      t.bbox = d.bbox; t.miss = 0; d.id = t.id; out.push(t);
+    }
+    for (const t of free) if (++t.miss < TRACK_KEEP) out.push(t);
+    tracks = out;
+    return dets;
+  }
+  // feet on (or past) the picture's edge are moved just inside it, so the edge of a full-picture zone counts
+  const edge = v => Math.min(.999, Math.max(.001, v));
+  // in or out of the zone changes only after 2 detections in a row agree, so a person standing on the zone's
+  // edge doesn't flicker between counted and "other zone"
+  function zoneVote(d, now) {
+    const t = tracks.find(t => t.id === d.id);
+    if (!t) return now;
+    if (t.zin === undefined) t.zin = now ? 2 : -2;
+    else t.zin = now ? Math.min(2, t.zin + 1) : Math.max(-2, t.zin - 1);
+    return t.zin > 0;
+  }
+  // The detector sometimes adds a second, smaller box inside one person (head and shoulders inside the whole
+  // body). Overlap filtering misses it because the boxes differ a lot in size, so a box that lies mostly
+  // (80%) inside a stronger box is dropped.
+  function dedupe(dets) {
+    const keep = [];
+    for (const d of [...dets].sort((a, b) => b.score - a.score)) {
+      const [x, y, w, h] = d.bbox;
+      const inBig = keep.some(k => {
+        const ix = Math.max(0, Math.min(x + w, k.bbox[0] + k.bbox[2]) - Math.max(x, k.bbox[0]));
+        const iy = Math.max(0, Math.min(y + h, k.bbox[1] + k.bbox[3]) - Math.max(y, k.bbox[1]));
+        return ix * iy >= .8 * Math.min(w * h, k.bbox[2] * k.bbox[3]);
+      });
+      if (!inBig) keep.push(d);
+    }
+    return keep;
+  }
+  const pid = d => `${camCode()}-${String(d.id).padStart(2, '0')}`;
+
+  // counts from the other cameras on the same spot, shared through the server
+  let others = {};            // code -> count, for the spot this camera feeds
+  let canShare = true;        // false once the server says it has no /counts (older server.js still running)
+  async function share(n) {
+    if (!canShare) return;
+    try {
+      const r = await fetch('counts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cam: camCode(), spot: +sel('spot').value, n }) });
+      if (r.status === 404) { canShare = false; sel('multi').textContent = 'Restart the server to combine several cameras.'; zoneNote(); return; }
+      if (!r.ok) return;
+      const all = (await r.json())[sel('spot').value] || {}, now = Date.now();
+      others = {};
+      for (const [c, v] of Object.entries(all)) if (c !== camCode() && now - v.t < SHARE_MS) others[c] = v.n;
+    } catch (_) { others = {}; }
+    const list = Object.entries(others);
+    sel('multi').textContent = list.length
+      ? `Also on this spot: ${list.map(([c, n]) => `${c} (${n})`).join(', ')}. Their zones must not overlap this one.`
+      : 'Only this camera on this spot.';
+    zoneNote();
+  }
+  // the zone in words, next to the other cameras on the spot
+  function zoneNote() {
+    const full = zonePts.every((p, i) => p[0] === FULL[i][0] && p[1] === FULL[i][1]);
+    const t = sel('multi').textContent.replace(/^Counts [^.]*\. /, '');
+    sel('multi').textContent = (full ? 'Counts the whole picture. ' : 'Counts only inside the green shape. ') + t;
+    if (typeof camSummary === 'function') camSummary();
+  }
+  // one-line summaries on the closed dropdowns, so the settings can be read without opening them
+  function camSummary() {
+    const d = sel('device'), opt = d.options[d.selectedIndex];
+    sel('sum-camera').textContent = (opt ? opt.textContent.replace(/\s*\(.*$/, '') : '') + (running ? ' · on' : '');
+    sel('sum-count').textContent = sel('count').checked
+      ? `${SPOTS[+sel('spot').value]?.name || ''} · ${camCode()} · ×${sel('scale').value}` : 'off';
+    sel('sum-zone').textContent = zonePts.every((p, i) => p[0] === FULL[i][0] && p[1] === FULL[i][1]) ? 'whole picture' : 'custom shape';
+  }
+  box.addEventListener('change', camSummary);
+  const othersSum = () => Object.values(others).reduce((a, b) => a + b, 0);
+
   let stream = null, model = null, running = false, timer = 0, raw = [], liveSpot = null, lastBoxes = [];
+  zoneNote();                 // zone line and dropdown summaries, once the camera state exists
   let frame = null;            // what is drawn and detected: the <video> or the last Hikvision ImageBitmap
   const say = t => { msg.textContent = t; msg.hidden = !t; };
   const hik = () => sel('device').value === 'hik';
@@ -2654,7 +2824,7 @@ function createOperator({request, qr}) {
       sel('device').value = ''; showLogin(); say('No Hikvision camera found. Check its cable and power, or use a laptop camera.');
     } else if (r.loggedIn) return start();
     else say(r.error ? r.error + ' Enter the password and press Start.' : 'Camera found. Enter its password once and press Start.');
-    btnStart.disabled = false;
+    btnStart.disabled = false; camSummary();
   });
   showLogin();
 
@@ -2666,6 +2836,7 @@ function createOperator({request, qr}) {
     device.replaceChildren(device.querySelector('[value="hik"]'), ...options);
     if (!devs.length) device.add(new Option('Laptop / USB camera',''));
     device.value = cur === 'hik' || devs.some(d => d.deviceId === cur) ? cur : devs[0]?.deviceId || '';
+    camSummary();
     return devs;
   }
 
@@ -2832,7 +3003,7 @@ function createOperator({request, qr}) {
       if (id !== generation) return;
       if (counting()) bindSpot();
       say('');
-      running = true; toggle.classList.add('on');
+      running = true; btnStop.disabled = false; camSummary(); countEl.hidden = !counting(); toggle.classList.add('on');
       draw(); loop(id);
     } catch (e) {
       if (id !== generation) return;
@@ -2844,6 +3015,7 @@ function createOperator({request, qr}) {
   }
   function invalidateCount() {
     filterVersion++;
+    tracks = [];
     queue = null; rate.textContent = 'Data unavailable';
     clearTimeout(staleTimer);
     raw = []; lastBoxes = [];
@@ -2859,7 +3031,7 @@ function createOperator({request, qr}) {
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = video.srcObject = frame = null;
     invalidateCount(); unbindSpot();
-    btnStart.disabled = false; btnStop.disabled = true; toggle.classList.remove('on');
+    btnStart.disabled = false; btnStop.disabled = true; toggle.classList.remove('on'); camSummary();
     ctx.clearRect(0,0,canvas.width,canvas.height);
     feedCtx.clearRect(0,0,feedCanvas.width,feedCanvas.height);
     say('Stopped. Data unavailable.');
@@ -2893,7 +3065,7 @@ function createOperator({request, qr}) {
     let changed = false;
     for (const s of SPOTS) {
       if (s !== liveSpot && !s.cam) continue;
-      const n = s === liveSpot ? liveCount() * +sel('scale').value : 0;
+      const n = s === liveSpot ? (liveCount() + othersSum()) * +sel('scale').value : 0;
       if (s.people !== n || s.wasFresh !== hasData(s)) changed = true;
       s.people = s.base = n;
       s.wasFresh = hasData(s);
@@ -2958,23 +3130,27 @@ function createOperator({request, qr}) {
         const detectMs = Math.round(performance.now()-detectStart);
         if (id !== generation || filter !== filterVersion || !counting()) return;
         if (performance.now() - t0 >= 5000) throw new Error('Detection too old');
-        const width = src.videoWidth || src.width, height = src.videoHeight || src.height;
-        const nearOnly = sel('near').checked, points = [];
-        lastBoxes = [];
-        for (const d of found) {
-          if (d.class !== 'person') continue;
-          const [x,y,w,h] = d.bbox;
-          const point = {x:(x+w/2)/width,y:(y+h)/height,near:!nearOnly || h >= NEAR*height};
-          points.push(point);
-          lastBoxes.push({...d,near:QWatchDecisions.inZone(point,zone)});
-        }
+        // a person counts as "in line" only if they are close to the camera (tall box),
+        // so people walking around in the background are not counted
+        const fh = src.videoHeight || src.height, nearOnly = sel('near').checked;
+        const fw = src.videoWidth || src.width;
+        // a person counts only if their feet (bottom centre of the box) stand inside the count zone
+        lastBoxes = track(dedupe(found.filter(d => d.class === 'person'))).map(d => ({ ...d, near: !nearOnly || d.bbox[3] >= NEAR * fh,
+          // "feet": just above the bottom of the box (95% of its height), so feet on a zone edge or the picture's
+          // edge are inside, and so are people whose legs are cut off by the bottom of the picture
+          inZone: zoneVote(d, inside(edge((d.bbox[0] + d.bbox[2] / 2) / fw), edge((d.bbox[1] + d.bbox[3] * .95) / fh))) }));
+        const points = lastBoxes.map(({bbox:[x,y,w,h], near, inZone}) => ({
+          x:edge((x+w/2)/fw), y:edge((y+h*.95)/fh), near:near && inZone
+        }));
+        const zone = serviceZone();
         const now = performance.now();
         if (queue && now - queue.lastAt >= 5000) raw = [];
-        queue = QWatchDecisions.queueStep(queue,{now,zone,points,width,height});
+        queue = QWatchDecisions.queueStep(queue,{now,zone,points,width:fw,height:fh});
         rate.textContent = 'Estimated crossings · last 60s: ' + queue.perMinute + ' · Waiting: ' + queue.waiting +
           ' · ' + (queue.waitMinutes === null ? 'Calibrating' : 'Estimated wait: ' + queue.waitMinutes.toFixed(1) + ' min') +
           ' · Detector: ' + detectMs + ' ms';
         raw.push(queue.count); if (raw.length > SMOOTH) raw.shift();
+        if (!liveMode) share(liveCount());
         countNum.textContent = liveCount();
         liveSpot.detectedAt = performance.now();
         countEl.hidden = false;
@@ -3002,13 +3178,28 @@ function createOperator({request, qr}) {
     if (priv) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); } else ctx.drawImage(frame, 0, 0, vw, vh);
     const fs = Math.round(vw / 40);
     ctx.lineWidth = Math.max(2, vw / 320); ctx.font = `700 ${fs}px Montserrat, sans-serif`;
-    // green = counted (close to the camera), grey dashed = seen but too far away to be in line
+    // outside the count zone: shaded, nobody there is counted; the zone has a green outline and corner handles
+    ctx.beginPath(); ctx.rect(0, 0, vw, vh);
+    zonePts.forEach(([x, y], i) => i ? ctx.lineTo(x * vw, y * vh) : ctx.moveTo(x * vw, y * vh)); ctx.closePath();
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill('evenodd');
+    ctx.beginPath(); zonePts.forEach(([x, y], i) => i ? ctx.lineTo(x * vw, y * vh) : ctx.moveTo(x * vw, y * vh)); ctx.closePath();
+    ctx.strokeStyle = '#00FF00'; ctx.setLineDash([fs / 2, fs / 3]); ctx.stroke(); ctx.setLineDash([]);
+    const hs = Math.max(10, vw / 45);
+    for (const [x, y] of zonePts) {                 // handles stay fully on the picture, also at the edges
+      const hx = Math.min(vw - hs, Math.max(0, x * vw - hs / 2)), hy = Math.min(vh - hs, Math.max(0, y * vh - hs / 2));
+      ctx.fillStyle = '#00FF00'; ctx.fillRect(hx, hy, hs, hs); ctx.strokeStyle = '#000'; ctx.strokeRect(hx, hy, hs, hs);
+    }
+    // green = counted, with the person's ID; grey dashed = seen but too far away or in another camera's zone
     for (const d of lastBoxes) {
-      const [x, y, w, h] = d.bbox, c = d.near ? '#00FF00' : 'rgba(200,200,200,.6)';
-      ctx.setLineDash(d.near ? [] : [fs / 2, fs / 3]);
-      if (priv && d.near) { ctx.fillStyle = 'rgba(0,255,0,.12)'; ctx.fillRect(x, y, w, h); }
+      const counted = d.near && d.inZone, [x, y, w, h] = d.bbox, c = counted ? '#00FF00' : 'rgba(200,200,200,.6)';
+      ctx.setLineDash(counted ? [] : [fs / 2, fs / 3]);
+      if (priv && counted) { ctx.fillStyle = 'rgba(0,255,0,.12)'; ctx.fillRect(x, y, w, h); }
       ctx.strokeStyle = c; ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = c; ctx.fillText(d.near ? Math.round(d.score * 100) + '%' : 'excluded', x + 4, y + fs + 2);
+      const label = !d.inZone ? 'other zone' : !d.near ? 'too far' : pid(d);
+      const tw = ctx.measureText(label).width + 8;
+      if (counted) { ctx.fillStyle = '#00FF00'; ctx.fillRect(x, y, tw, fs + 8); ctx.fillStyle = '#000'; }
+      else ctx.fillStyle = c;
+      ctx.fillText(label, x + 4, y + fs + 2);
     }
     ctx.setLineDash([]);
     drawZone(vw,vh);
@@ -3040,52 +3231,57 @@ function createOperator({request, qr}) {
       sel('count').checked = false; say('Could not load the person detector: ' + e.message);
     }
   };
-  const fullZone = {left:0,top:0,right:1,bottom:1};
-  const edges = box.querySelectorAll('[data-edge]'), zoneButton = box.querySelector('[data-zone-set]');
-  const zoneInfo = box.querySelector('.zone-info'), rate = box.querySelector('.zone-rate');
-  let zone = fullZone, queue = null, corner = null;
-  function editZone(active) {
-    zoneButton.setAttribute('aria-pressed', String(active));
-    zoneButton.textContent = active ? 'Cancel selection' : 'Set queue zone';
-    corner = null;
-    zoneInfo.textContent = active ? 'Tap two opposite corners on the picture.' : 'Service runs toward the bottom of the zone.';
-  }
-  function applyZone(next) {
-    editZone(false);
-    if (!Object.values(next).every(n => Number.isFinite(n) && n >= 0 && n <= 1) ||
-        next.right-next.left < .1 - 1e-10 || next.bottom-next.top < .1 - 1e-10) {
-      zoneInfo.textContent = 'Zone unchanged. Use 0–100%, at least 10% wide and high.';
-      return;
-    }
-    zone = next;
-    for (const input of edges) input.value = Math.round(zone[input.dataset.edge]*100);
-    zoneInfo.textContent = 'Zone applied. Service boundary at 80%.';
-    if (running && liveSpot) invalidateCount();
-  }
-  zoneButton.onclick = () => editZone(zoneButton.getAttribute('aria-pressed') !== 'true');
-  box.querySelector('[data-zone-reset]').onclick = () => applyZone(fullZone);
-  box.querySelector('[data-zone-apply]').onclick = () => applyZone(Object.fromEntries(
-    Array.from(edges, el => [el.dataset.edge,el.valueAsNumber/100])));
-  box.querySelector('.view').onclick = e => {
-    if (zoneButton.getAttribute('aria-pressed') !== 'true') return box.classList.toggle('big');
-    const rect = canvas.getBoundingClientRect();
-    const scale = Math.min(rect.width/canvas.width, rect.height/canvas.height);
-    const normalize = (offset,outer,size) => Math.round(Math.max(0, Math.min(1, .5 + (offset-outer/2)/(size*scale)))*100)/100;
-    const x = normalize(e.clientX-rect.left,rect.width,canvas.width);
-    const y = normalize(e.clientY-rect.top,rect.height,canvas.height);
-    if (!corner) { corner = {x,y}; zoneInfo.textContent = 'Now tap the opposite corner.'; return; }
-    applyZone({left:Math.min(corner.x,x), top:Math.min(corner.y,y), right:Math.max(corner.x,x), bottom:Math.max(corner.y,y)});
+  // On the picture: drag a corner to reshape the count zone, drag inside it to move it; a plain click (no drag)
+  // still makes the panel bigger or smaller.
+  const view = box.querySelector('.view');
+  let drag = null;
+  const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r]; };
+  const hit = e => {
+    const [x, y, r] = at(e), tol = 14;              // corner grab radius, CSS pixels
+    const c = zonePts.findIndex(([px, py]) => Math.hypot((px - x) * r.width, (py - y) * r.height) < tol);
+    return c >= 0 ? { corner: c } : inside(x, y) ? { move: true } : null;
   };
+  const clamp = v => Math.min(1, Math.max(0, v));
+  view.addEventListener('pointerdown', e => {
+    if (!running) return;
+    const h = hit(e); if (!h) return;
+    const [x, y] = at(e);
+    drag = { ...h, x, y, start: zonePts.map(p => [...p]), moved: false };
+    try { view.setPointerCapture(e.pointerId); } catch (_) {}
+    view.classList.remove('drag-corner', 'drag-move'); view.classList.add('dragging');
+  });
+  view.addEventListener('pointermove', e => {
+    if (!drag) { const h = running && hit(e); view.classList.toggle('drag-corner', h?.corner !== undefined); view.classList.toggle('drag-move', !!h?.move); return; }
+    const [x, y, r] = at(e), dx = x - drag.x, dy = y - drag.y;
+    // a click with a shaky hand is not a drag: the shape moves only after the mouse travelled 6 px
+    if (!drag.moved && Math.hypot(dx * r.width, dy * r.height) < 6) return;
+    drag.moved = true;
+    if (drag.corner !== undefined) zonePts[drag.corner] = [clamp(drag.start[drag.corner][0] + dx), clamp(drag.start[drag.corner][1] + dy)];
+    else {                                           // move the whole shape, kept inside the picture
+      const xs = drag.start.map(p => p[0]), ys = drag.start.map(p => p[1]);
+      const mx = Math.min(Math.max(dx, -Math.min(...xs)), 1 - Math.max(...xs)), my = Math.min(Math.max(dy, -Math.min(...ys)), 1 - Math.max(...ys));
+      zonePts = drag.start.map(([px, py]) => [px + mx, py + my]);
+    }
+  });
+  const endDrag = () => { if (!drag) return; if (drag.moved) { saveZone(); view.dataset.dragged = '1'; } drag = null; view.classList.remove('dragging'); };
+  view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag);
+  view.onclick = () => { if (view.dataset.dragged) { delete view.dataset.dragged; return; } box.classList.toggle('big'); };
+  const rate = box.querySelector('.zone-rate');
+  let queue = null;
+  // Polygon votes determine membership. Measure progress down the zone’s vertical span.
+  function serviceZone() {
+    const ys = zonePts.map(p => p[1]);
+    return {left:0,right:1,top:Math.min(...ys),bottom:Math.max(...ys)};
+  }
   function drawZone(w,h) {
-    const x = zone.left*w, y = zone.top*h, width = (zone.right-zone.left)*w, height = (zone.bottom-zone.top)*h;
-    const serviceY = y + .8*height, mid = x + width/2, a = Math.min(width/5,height/10,w/45);
+    const {top,bottom} = serviceZone();
+    const y = h*(top+.8*(bottom-top));
     ctx.save();
-    ctx.strokeStyle = '#ffc400'; ctx.lineWidth = Math.max(3, w/260);
-    ctx.strokeRect(x,y,width,height);
-    ctx.setLineDash([a,a/2]); ctx.beginPath(); ctx.moveTo(x,serviceY); ctx.lineTo(x+width,serviceY); ctx.stroke();
-    ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(mid,serviceY-2*a); ctx.lineTo(mid,serviceY+a);
-    ctx.moveTo(mid-a,serviceY); ctx.lineTo(mid,serviceY+a); ctx.lineTo(mid+a,serviceY); ctx.stroke();
-    if (corner) { ctx.beginPath(); ctx.arc(corner.x*w,corner.y*h,Math.max(3,w/100),0,Math.PI*2); ctx.stroke(); }
+    ctx.beginPath();
+    zonePts.forEach(([u,v],i) => i ? ctx.lineTo(u*w,v*h) : ctx.moveTo(u*w,v*h));
+    ctx.clip('evenodd');
+    ctx.strokeStyle = '#ffc400'; ctx.lineWidth = Math.max(3,w/260);
+    ctx.setLineDash([12,8]); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
     ctx.restore();
   }
   sel('pass').addEventListener('keydown', e => { if (e.key === 'Enter' && !btnStart.disabled) start(); });
@@ -3096,28 +3292,47 @@ function createOperator({request, qr}) {
 })();
 </script>
 <script type="module">
-/* QWATCH logo as liquid metal: @paper-design/shaders 0.0.84 (Apache-2.0, by Paper), vendored in
-   vendor/paper-shaders, no React. Same setup as their React <LiquidMetal>: the mark's alpha is pre-processed
-   into an edge map, then drawn by ShaderMount. If WebGL or processing fails, the static SVG stays. */
+/* Liquid-metal brand on the start screen: @paper-design/shaders 0.0.84 (Apache-2.0, by Paper), vendored in
+   vendor/paper-shaders, no React. Same setup as their React <LiquidMetal>: the shape's alpha is pre-processed
+   into an edge map, then drawn by ShaderMount. If WebGL or processing fails, the static version stays.
+   - QWATCH mark (brand/qwatch-mark.svg), lime tint
+   - "BEACH, PLEASE!" wordmark: each word drawn in Anton on a transparent canvas (an SVG used as an image can't
+     load web fonts), green and purple tint, the Beach, Please! colours */
 import { ShaderMount, liquidMetalFragmentShader, toProcessedLiquidMetal, getShaderColorFromString,
          ShaderFitOptions, LiquidMetalShapes, defaultObjectSizing } from './vendor/paper-shaders/index.js';
-const box = document.getElementById('qmark');
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-try {
-  const { pngBlob } = await toProcessedLiquidMetal('brand/qwatch-mark.svg');
+const still = matchMedia('(prefers-reduced-motion: reduce)'), mounts = [];
+async function liquid(box, src, tint, scale, look = {}) {
+  const { pngBlob } = await toProcessedLiquidMetal(src);
   const img = new Image(); img.src = URL.createObjectURL(pngBlob); await img.decode();
   const z = defaultObjectSizing;
-  const mount = new ShaderMount(box, liquidMetalFragmentShader, {
+  mounts.push(new ShaderMount(box, liquidMetalFragmentShader, {
     u_colorBack: getShaderColorFromString('#00000000'),   // transparent: the page shows through
-    u_colorTint: getShaderColorFromString('#B6FF00'),     // festival lime burned into the chrome
+    u_colorTint: getShaderColorFromString(tint),
     u_image: img, u_isImage: true, u_shape: LiquidMetalShapes.none,
-    u_repetition: 2, u_softness: .1, u_shiftRed: .3, u_shiftBlue: .3, u_distortion: .07, u_contour: .4, u_angle: 70,
-    u_fit: ShaderFitOptions.contain, u_scale: .8, u_rotation: z.rotation, u_offsetX: z.offsetX, u_offsetY: z.offsetY,
+    u_repetition: 2, u_softness: .1, u_shiftRed: .3, u_shiftBlue: .3, u_distortion: .07, u_contour: .4, u_angle: 70, ...look,
+    u_fit: ShaderFitOptions.contain, u_scale: scale, u_rotation: z.rotation, u_offsetX: z.offsetX, u_offsetY: z.offsetY,
     u_originX: z.originX, u_originY: z.originY, u_worldWidth: z.worldWidth, u_worldHeight: z.worldHeight,
-  }, undefined, still.matches ? 0 : 1, 0, 2, undefined, ['u_image']);
+  }, undefined, still.matches ? 0 : 1, 0, 2, undefined, ['u_image']));
   box.classList.add('lit');
-  still.addEventListener('change', () => mount.setSpeed(still.matches ? 0 : 1));
-} catch (e) { console.warn('QWATCH logo: showing the static mark', e); }
+}
+// a word as a white-on-transparent PNG, cropped tight to the letters
+async function wordImage(text) {
+  await document.fonts.load('400 240px Anton');
+  const c = document.createElement('canvas'), g = c.getContext('2d'), font = '400 240px Anton, Impact, sans-serif';
+  g.font = font; const m = g.measureText(text), pad = 12;
+  c.width = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + pad * 2;
+  c.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + pad * 2;
+  g.font = font; g.fillStyle = '#fff'; g.fillText(text, pad + m.actualBoundingBoxLeft, pad + m.actualBoundingBoxAscent);
+  return URL.createObjectURL(await new Promise(r => c.toBlob(r, 'image/png')));
+}
+liquid(document.getElementById('qmark'), 'brand/qwatch-mark.svg', '#B6FF00', .8)
+  .catch(e => console.warn('QWATCH logo: showing the static mark', e));
+for (const box of document.querySelectorAll('.lm-word'))
+  // text: fewer, softer stripes so thin letter strokes stay readable
+  wordImage(box.textContent.trim()).then(src => liquid(box, src, box.dataset.tint, 1,
+    { u_repetition: 1.5, u_softness: .3, u_contour: .25, u_distortion: .05, u_shiftRed: .2, u_shiftBlue: .2 }))
+    .catch(e => console.warn('Beach, Please! wordmark: showing the static text', e));
+still.addEventListener('change', () => mounts.forEach(m => m.setSpeed(still.matches ? 0 : 1)));
 </script>
 </body>
 </html>

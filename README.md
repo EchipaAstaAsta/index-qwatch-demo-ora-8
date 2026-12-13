@@ -11,8 +11,8 @@ In this demo one line (the **Live Kiosk**) is counted by a real Hikvision camera
 - **Quests:** when a line gets long, a quieter place nearby lowers its prices (3 for 2, 2 for 1, up to -35%).
   GPS (simulated in the demo) sends the quest only to phones standing in the long line. A code is won by playing a
   short minigame; each quest has only as many codes as people needed to even out the two lines.
-- **Games:** Choose **Festival-goer → Games** for 12 arcade games, including Light Rig and Queue Switch.
-  No quest is required. Back returns to the festival or Quests. The standalone gallery is at `/games/arcade.html`.
+- **Games:** Open `/#games` for 12 arcade games, including Light Rig and Queue Switch.
+  No quest is required. The standalone gallery is at `/games/arcade.html`.
   Choose **Quests → Play to win a code** in a line with an active offer for seven quest games.
   Arcade points, rewards and quest codes are simulations, not merchant vouchers.
 - **Organizer view:** lines over 15 min flagged, registers to open, festival totals, 30-minute trend, live camera.
@@ -25,7 +25,7 @@ In this demo one line (the **Live Kiosk**) is counted by a real Hikvision camera
   adoption and redemption, then scrub through 15 simulated minutes. Reset keeps the snapshot.
 - **Sponsor report:** In the isolated campaign, compare redemption spend with a separate hypothetical
   contribution calculation. A redemption does not establish an additional sale.
-- **Queue zone:** In Live camera, tap two corners or enter percentages. Crossings toward the bottom
+- **Queue zone:** In Live camera, drag the four corners to fit the line. Crossings toward the bottom
   estimate throughput. The wait estimate needs a full minute and at least three recent crossings.
 
 ## Run it
