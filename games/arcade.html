@@ -20,6 +20,7 @@
     :root {
       color-scheme: dark;
       --pad: clamp(16px, 4vw, 48px);
+      --lime: #b6ff00;
       --bg-card: var(--surface);
       --border: var(--rule);
       --border-strong: #595959;
@@ -47,6 +48,19 @@
       padding-left: max(var(--pad), env(safe-area-inset-left));
       padding-right: max(var(--pad), env(safe-area-inset-right));
     }
+    .arcade-hero {
+      display: grid; grid-template-columns: minmax(0, 1fr) clamp(72px, 28vw, 340px);
+      margin-top: clamp(16px, 3vw, 32px); background: var(--surface); border: 1px solid var(--rule);
+    }
+    .arcade-intro { padding: clamp(16px, 4vw, 48px); align-self: center; }
+    .arcade-kicker { color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .arcade-title { color: var(--lime); font-size: clamp(42px, 9vw, 88px); margin-block: 8px 12px; }
+    .arcade-lead { max-width: 46ch; color: var(--text-muted); font-size: clamp(13px, 2vw, 16px); }
+    .arcade-mark { display: grid; place-items: center; background: var(--lime); clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); }
+    .arcade-mark::after {
+      content: ""; width: min(58%, 144px); aspect-ratio: 1; background: var(--bg);
+      mask: url("../brand/qwatch-mark.svg") center / contain no-repeat;
+    }
     .hub-tools, .header-actions, .filter-bar { display: flex; align-items: center; gap: 8px; }
     .hub-tools { flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-block: 16px; }
     .header-actions { flex-wrap: wrap; margin-left: auto; }
@@ -58,7 +72,7 @@
       font-size: 14px; font-weight: 700;
     }
     .filter-tab span { font-size: 12px; font-weight: 600; }
-    .filter-tab[aria-pressed=true] { color: #000; background: var(--green); border-color: var(--green); font-weight: 800; }
+    .filter-tab[aria-pressed=true] { color: #000; background: var(--lime); border-color: var(--lime); font-weight: 800; }
     .filter-tab[aria-pressed=true] span { text-decoration: underline; text-underline-offset: 3px; }
     .games-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .game-card {
@@ -68,7 +82,7 @@
     }
     .preview {
       display: block; width: 100%; height: 128px; border-radius: var(--r) var(--r) 0 0;
-      background: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, currentColor 16%, transparent), transparent 75%), #101010;
+      background: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, currentColor 12%, transparent), transparent 75%), var(--bg);
       border-bottom: 1px solid var(--rule);
     }
     .game-card-body { display: flex; flex-direction: column; flex: 1; width: 100%; gap: 8px; padding: 16px; }
@@ -76,7 +90,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       font: 400 24px/1.16 var(--display); text-transform: uppercase; overflow-wrap: anywhere;
     }
-    .game-card-title svg { width: 20px; height: 20px; flex: none; fill: var(--green); }
+    .game-card-title svg { width: 20px; height: 20px; flex: none; fill: var(--lime); }
     .game-card-desc { color: #c4c4c4; font-size: 14px; line-height: 1.45; margin-bottom: 8px; }
     .game-card-meta {
       margin-top: auto; border-top: 1px solid var(--rule); padding-top: 12px;
@@ -85,7 +99,7 @@
     }
     .tag-best { margin-left: auto; color: var(--ink); }
     @media (hover: hover) {
-      .filter-tab:hover, .game-card:hover { border-color: var(--green); }
+      .filter-tab:hover, .game-card:hover { border-color: var(--lime); }
     }
     @media (min-width: 600px) {
       .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -119,13 +133,14 @@
       min-height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--rule);
     }
     #btn-back-hub { padding-inline: 12px; }
-    .game-topbar-title { flex: 1; font-size: 19px; line-height: 1.14; overflow-wrap: anywhere; }
+    .game-topbar-title { flex: 1; font-size: 19px; line-height: 1.14; overflow-wrap: anywhere; color: var(--lime); }
     .game-hud { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
     .hud-box { white-space: nowrap; }
     .hud-box + .hud-box { border-left: 1px solid var(--border-strong); padding-left: 8px; }
     #hud-score { color: var(--green); }
     #game-objective { color: #d6d6d6; margin: 8px 12px 4px; font-size: 13px; line-height: 1.4; }
     #game-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    #game-stage:focus { outline: none; }
     .quest #game-screen { max-height: none; }
     .quest .game-topbar { min-height: 32px; justify-content: center; padding: 4px 8px; }
     .quest #btn-back-hub, .quest #active-game-title, .quest #game-objective { display: none; }
@@ -170,6 +185,7 @@
       position: relative; border-radius: 16px; border: 2px solid transparent; color: #080808;
       font-weight: 800; font-size: 15px; transition: transform .08s, box-shadow .08s;
     }
+    .simon-pad:focus-visible { outline-color: var(--ink); }
     .simon-pad.lit { transform: scale(.96); border-color: #fff; box-shadow: inset 0 0 0 4px #fff, 0 0 16px var(--glow); }
     .simon-pad.lit::before {
       content: ""; position: absolute; right: 10px; top: 10px; width: 10px; height: 10px;
@@ -213,6 +229,7 @@
       margin: auto; padding: 0; color: var(--ink); background: var(--surface);
       border: 1px solid var(--border-strong); border-radius: var(--r); overscroll-behavior: contain;
     }
+    #summary-modal, #rewards-modal { border-top: 3px solid var(--lime); }
     dialog::backdrop { background: #000c; }
     .modal-card { display: flex; flex-direction: column; padding: 16px; gap: 12px; font-size: 14px; }
     .modal-header, .reward-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -259,6 +276,14 @@
       </header>
       <div class="hub-gutters">
         <div class="hub-content">
+          <div class="arcade-hero">
+            <div class="arcade-intro">
+              <p class="arcade-kicker">QWATCH / Beach, Please!</p>
+              <h2 class="qw-title arcade-title">Arcade</h2>
+              <p class="arcade-lead">Pick a game while you wait. Set a personal best and earn demo points.</p>
+            </div>
+            <div class="arcade-mark" aria-hidden="true"></div>
+          </div>
           <div class="hub-tools">
             <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter games"></div>
             <div class="header-actions">
@@ -784,7 +809,10 @@
       const run = {};
       activeRun = run;
       run.cleanup = starters[id](stage);
-      if (!stage.contains(document.activeElement)) {
+      if (id === 6) {
+        // Keep focus on the quest dialog's Close button until the player enters the frame.
+        if (!QUEST_GAME) stage.focus({ preventScroll: true });
+      } else if (!stage.contains(document.activeElement)) {
         const target = stage.querySelector('[autofocus]') || stage.querySelector('button:enabled, [tabindex="0"]') || stage;
         target.focus({ preventScroll: true });
       }
