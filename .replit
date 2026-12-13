@@ -1,4 +1,4 @@
-modules = ["web", "bash"]
+modules = ["web", "bash", "nodejs-26"]
 
 [workflows]
 runButton = "Project"

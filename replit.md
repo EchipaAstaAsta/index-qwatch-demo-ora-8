@@ -1,7 +1,8 @@
 # Running QWATCH on Replit
 
 The project uses its existing dependency-free Node.js server. The Replit workflow
-starts it with `PORT=5000 npm start`; open the app through the Replit preview.
+starts it with `QWATCH_PUBLIC_DEMO=1 PORT=5000 npm start`; open the app through
+the Replit preview.
 
 Node.js 18 or newer is required. There are no npm packages to install.
 
