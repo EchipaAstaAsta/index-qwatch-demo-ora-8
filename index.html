@@ -94,6 +94,7 @@
   /* side panel */
   .panel { border-left: 1px solid var(--rule); overflow: auto; }
   .panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 12px; }
+  .panel__head--unavailable { flex-wrap: wrap; }
   .panel h3 { font: 400 32px/1 var(--display); text-transform: uppercase; margin: 0; }
   .panel .sub { color: var(--muted); padding: 0 24px; margin: 0; }
 
@@ -1329,8 +1330,11 @@ function suggest(s) {
 
 function renderPanel() {
   if (selected && !hasData(selected)) {
-    panel.innerHTML = `<div class="panel__head"><h3>${selected.name}</h3>${closeBtn}</div>
-      <p class="sub">Data unavailable</p><div class="rows"><button class="btn btn--line" data-close-panel>Back to list</button></div>`;
+    panel.innerHTML = `<div class="panel__head panel__head--unavailable">
+      <h3>${selected.name}</h3>
+      <button type="button" class="btn btn--line btn--s" data-close-panel>Back to list</button>
+    </div>
+    <p class="sub">Data unavailable</p>`;
     return;
   }
   if (admin) return renderAdmin();
@@ -2645,7 +2649,7 @@ function createOperator({request, qr}) {
   .cam .zone { margin: 8px 0 0; }
   /* festival-goers never see the camera: only organizers get the panel and the feed */
   body:not(.admin) .cam-toggle, body:not(.admin) .cam, body.picking .cam-toggle, body.picking .cam { display: none !important; }
-  .kiosk-feed { margin-top: 14px; padding: 0 22px; }
+  .kiosk-feed { margin-top: 16px; padding: 0 24px; }
   .kiosk-feed h4 { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
   .kiosk-feed canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rule); border-radius: var(--r); }
   .kiosk-feed p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
@@ -2872,7 +2876,11 @@ function createOperator({request, qr}) {
   let liveMode = false, generation = 0, filterVersion = 0, lastVideo = -1, staleTimer, drawing;
   btnStart.disabled = true;
   camStatus().then(async r => {
-    if (r.disabled) { toggle.hidden = true; box.hidden = true; return; }
+    if (r.disabled) {
+      toggle.hidden = box.hidden = feedCanvas.hidden = true;
+      feedNote.textContent = 'Camera access is disabled in the public demo. Run QWATCH locally to connect a camera.';
+      return;
+    }
     liveMode = !!r.liveDemo;
     if (liveMode) {
       sel('scale').value = '1'; sel('private').checked = true;
@@ -3171,9 +3179,11 @@ function createOperator({request, qr}) {
   renderPanel = function () {
     baseRenderPanel();
     if (!admin || !selected || selected !== liveSpot && !selected.cam) return;
-    feedNote.textContent = running && hasData(selected) && selected === liveSpot
-      ? `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`
-      : 'Data unavailable. Open Live camera and check counting.';
+    if (!feedCanvas.hidden) {
+      feedNote.textContent = running && hasData(selected) && selected === liveSpot
+        ? `${liveCount()} ${liveCount() === 1 ? 'person' : 'people'} in view now. Only organizers see this picture.`
+        : 'Open Live camera and check counting.';
+    }
     const anchor = panel.querySelector('.rows');
     if (anchor) anchor.after(feed); else panel.appendChild(feed);
   };

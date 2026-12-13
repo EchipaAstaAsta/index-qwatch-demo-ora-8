@@ -21,13 +21,9 @@
       color-scheme: dark;
       --pad: clamp(16px, 4vw, 48px);
       --lime: #b6ff00;
-      --bg-card: var(--surface);
-      --border: var(--rule);
+      --graphite: #1a1a1a;
       --border-strong: #595959;
       --text-muted: #b6b6b6;
-      --magenta: #ff527e;
-      --gold: #ffd60a;
-      --cyan: #00f5d4;
       --danger: #ff7189;
     }
     html, body, #app-shell { height: 100%; margin: 0; overflow: hidden; }
@@ -131,15 +127,20 @@
     .game-topbar {
       display: flex; flex: none; align-items: center; gap: 8px;
       min-height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--rule);
+      background: var(--surface); box-shadow: inset 0 2px var(--lime);
     }
     #btn-back-hub { padding-inline: 12px; }
     .game-topbar-title { flex: 1; font-size: 19px; line-height: 1.14; overflow-wrap: anywhere; color: var(--lime); }
     .game-hud { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
     .hud-box { white-space: nowrap; }
     .hud-box + .hud-box { border-left: 1px solid var(--border-strong); padding-left: 8px; }
-    #hud-score { color: var(--green); }
-    #game-objective { color: #d6d6d6; margin: 8px 12px 4px; font-size: 13px; line-height: 1.4; }
-    #game-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    #hud-score { color: var(--lime); }
+    #game-objective { color: var(--text-muted); margin: 8px 12px 4px; font-size: 13px; line-height: 1.4; }
+    #game-stage {
+      position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+      background: radial-gradient(ellipse at center top, var(--graphite), var(--bg) 70%);
+    }
+    #game-screen :focus-visible, #summary-modal :focus-visible { outline-color: white; }
     #game-stage:focus { outline: none; }
     .quest #game-screen { max-height: none; }
     .quest .game-topbar { min-height: 32px; justify-content: center; padding: 4px 8px; }
@@ -150,60 +151,76 @@
     }
     .game-pad > * { flex-shrink: 0; }
     .game-pad button { overflow-wrap: anywhere; }
-    .btn-primary, .btn-secondary, .btn-gold, .btn-cyan {
+    .btn-primary, .btn-secondary {
       width: 100%; padding: 12px; border-radius: var(--r); font-size: 15px; font-weight: 700;
-      color: #000; background: var(--green);
     }
-    .btn-secondary { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
-    .btn-cyan { background: var(--cyan); }
-    .btn-gold { background: var(--gold); }
+    .btn-primary, #summary-modal .btn--primary { color: var(--bg); background: var(--lime); }
+    .btn-secondary, #game-screen .btn--line, #summary-modal .btn--line {
+      background: var(--graphite); color: var(--ink); box-shadow: inset 0 0 0 2px var(--border-strong);
+    }
     .pill {
       display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: var(--r);
-      background: var(--surface); border: 1px solid var(--border); font-size: 12px; font-weight: 700;
+      background: var(--surface); border: 1px solid var(--rule); font-size: 12px; font-weight: 700;
     }
     .canvas-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
     .canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     .canvas-wrap:focus-visible, .canvas-wrap canvas:focus-visible, .split-zone:focus-visible { outline-offset: -4px; }
     .eq-wrap {
       height: 112px; padding: 12px; border-radius: var(--r); background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--rule);
       display: flex; align-items: flex-end; justify-content: center; gap: 6px;
     }
-    .eq-bar { width: 10px; height: 16px; max-height: 100%; background: linear-gradient(var(--cyan), var(--magenta)); transition: height .1s; }
+    .eq-bar { width: 10px; height: 16px; max-height: 100%; background: linear-gradient(var(--lime), var(--graphite)); transition: height .1s; }
     .quiz-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: auto; }
     .quiz-btn {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r);
+      background: var(--graphite); color: var(--ink); border: 1px solid var(--border-strong); border-radius: var(--r);
       padding: 12px; font-weight: 700; text-align: left;
     }
-    .quiz-btn.correct { border-color: var(--cyan); color: var(--cyan); background: #002722; }
-    .quiz-btn.wrong { border-color: var(--danger); color: var(--danger); background: #310911; }
+    .quiz-btn.correct { color: var(--lime); }
+    .quiz-btn.wrong { color: var(--danger); }
+    .quiz-btn.correct, .quiz-btn.wrong {
+      border-color: currentColor; background: color-mix(in srgb, currentColor 12%, var(--surface));
+    }
     .simon-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(44px, 1fr));
       gap: 12px; flex: 1 0 100px; max-height: 420px; margin-block: auto;
     }
     .simon-pad {
-      position: relative; border-radius: 16px; border: 2px solid transparent; color: #080808;
+      position: relative; border-radius: var(--r); border: 2px solid var(--border-strong);
+      background: var(--graphite); color: var(--ink);
       font-weight: 800; font-size: 15px; transition: transform .08s, box-shadow .08s;
     }
-    .simon-pad:focus-visible { outline-color: var(--ink); }
-    .simon-pad.lit { transform: scale(.96); border-color: #fff; box-shadow: inset 0 0 0 4px #fff, 0 0 16px var(--glow); }
+    .simon-pad::after {
+      content: ""; position: absolute; inset: auto 30% 6px; height: 4px;
+      background: var(--cue); pointer-events: none;
+    }
+    .simon-pad.lit {
+      transform: scale(.96); background: var(--cue); color: var(--bg);
+      border-color: white; box-shadow: inset 0 0 0 4px white, 0 0 16px var(--cue);
+    }
     .simon-pad.lit::before {
       content: ""; position: absolute; right: 10px; top: 10px; width: 10px; height: 10px;
       border-radius: 50%; background: white; border: 1px solid #000;
     }
-    .simon-0 { --glow: #ff2e63; background: radial-gradient(circle, #ff5e84, #ff2e63); }
-    .simon-1 { --glow: #00f5d4; background: radial-gradient(circle, #5cffee, #00c4aa); }
-    .simon-2 { --glow: #ffd60a; background: radial-gradient(circle, #ffe55c, #ffb800); }
-    .simon-3 { --glow: #8b5cf6; background: radial-gradient(circle, #a78bfa, #7c3aed); }
+    .simon-0 { --cue: #ff527e; }
+    .simon-1 { --cue: #00dcc0; }
+    .simon-2 { --cue: var(--amber); }
+    .simon-3 { --cue: #a78bfa; }
     .emoji-stage {
       text-align: center; font-size: clamp(32px, 11vw, 48px); line-height: 1.25; letter-spacing: 4px;
       padding: 24px 8px; border: 1px solid var(--rule); border-radius: var(--r);
-      background: radial-gradient(ellipse, #23153d, var(--surface));
+      background: radial-gradient(ellipse, var(--graphite), var(--surface));
     }
     .split-arena, .split-zone { display: flex; flex-direction: column; flex: 1; }
-    .split-zone { align-items: center; justify-content: center; font-weight: 800; font-size: 20px; gap: 6px; }
-    .tug-bar-wrap { height: 20px; background: var(--surface); }
-    .tug-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--magenta), var(--cyan)); transition: width .08s; }
+    .split-zone {
+      align-items: center; justify-content: center; font-weight: 800; font-size: 20px; gap: 6px;
+      background: color-mix(in srgb, var(--side) 16%, var(--surface)); box-shadow: inset 4px 0 var(--side);
+    }
+    #g9-p1 { --side: var(--lime); }
+    #g9-p2 { --side: var(--amber); }
+    .tug-bar-wrap { height: 20px; background: color-mix(in srgb, var(--amber) 40%, var(--surface)); }
+    .tug-fill { height: 100%; width: 50%; background: var(--lime); transition: width .08s; }
     .feedback-pop {
       position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
       font-size: 28px; font-weight: 800; pointer-events: none; text-shadow: 0 2px 6px #000;
@@ -241,12 +258,12 @@
     .badge-grid, .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .badge-chip, .summary-stat { padding: 8px; background: var(--bg); border: 1px solid var(--rule); border-radius: var(--r); }
     .badge-chip { font-size: 13px; overflow-wrap: anywhere; }
-    .badge-chip.unlocked, .badge-chip.unlocked small, #summary-badge-box { color: var(--green); }
+    .badge-chip.unlocked, .badge-chip.unlocked small { color: var(--green); }
     #summary-modal { text-align: center; }
     #summary-modal .preview { height: 88px; }
     .summary-big-score { font: 400 40px/1.1 var(--display); }
     .summary-stat strong { font-size: 18px; }
-    #summary-badge-box { font-weight: 700; }
+    #summary-badge-box { color: var(--lime); font-weight: 700; }
     #toast {
       position: fixed; inset-inline: 12px; bottom: max(12px, env(safe-area-inset-bottom));
       margin: auto; width: fit-content; max-width: calc(100% - 24px); padding: 8px 12px;
@@ -345,6 +362,23 @@
   <div id="toast" role="status"></div>
 
   <script>
+    let canvasPalette;
+    function getCanvasPalette() {
+      if (canvasPalette) return canvasPalette;
+      const root = getComputedStyle(document.documentElement);
+      canvasPalette = {};
+      for (const name of ['bg', 'graphite', 'ink', 'lime', 'amber', 'danger']) {
+        const hex = root.getPropertyValue(`--${name}`).trim();
+        canvasPalette[name] = hex.length === 4 ? hex.replace(/[\da-f]/gi, '$&$&') : hex;
+      }
+      return canvasPalette;
+    }
+
+    function withAlpha(hex, opacity) {
+      const alpha = Math.round(Math.max(0, Math.min(1, opacity)) * 255);
+      return hex + alpha.toString(16).padStart(2, '0');
+    }
+
     const STORAGE_KEY = 'bp_arcade_state_v1';
     const GAMES = [
       { id: 1, title: 'Guess the intro', duration: '30s', maxSeconds: 30, type: 'offline', desc: 'Listen to the intro and choose the track. Score 60 to win.', badge: 'Queue DJ' },
@@ -1043,6 +1077,9 @@
        GAME 2: TAP THE BEAT (30s, 120 BPM)
        ========================================================================== */
     function startGame2(stage) {
+      const { lime, ink, amber, danger } = getCanvasPalette();
+      const targetRing = withAlpha(lime, 0.9);
+      const pulseFill = withAlpha(lime, 0.16);
       const BPM = 120;
       const BEAT_MS = 60000 / BPM; // 500ms
       let timeLeft = 30;
@@ -1058,8 +1095,8 @@
       stage.innerHTML = `
         <div class="game-pad" style="align-items:center;justify-content:space-between;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-            <span class="pill" id="g2-combo" style="color:var(--gold);">Combo: 0×</span>
-            <span class="pill" id="g2-acc" style="color:var(--cyan);">Accuracy: —</span>
+            <span class="pill" id="g2-combo" style="color:var(--amber);">Combo: 0×</span>
+            <span class="pill" id="g2-acc" style="color:var(--lime);">Accuracy: —</span>
           </div>
           <div style="position:relative;width:100%;flex:1;min-height:96px;">
             <canvas id="g2-canvas" width="240" height="240" aria-label="The rings meet on each beat" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;"></canvas>
@@ -1090,17 +1127,17 @@
           combo++;
           hits++;
           score += 20 + Math.min(combo * 2, 20);
-          showFb('Perfect!', '#00F5D4');
+          showFb('Perfect!', lime);
           AudioEngine.tone(880, 0.06, 'sine', 0.14);
         } else if (dist <= 145) {
           combo++;
           hits += 0.7;
           score += 10;
-          showFb('Good', '#FFD60A');
+          showFb('Good', amber);
           AudioEngine.tone(587, 0.06, 'sine', 0.1);
         } else {
           combo = 0;
-          showFb('Miss', '#FF4D6D');
+          showFb('Miss', danger);
           AudioEngine.sfxBad();
         }
         if (combo > maxCombo) maxCombo = combo;
@@ -1130,7 +1167,7 @@
         // Target ring
         ctx.beginPath();
         ctx.arc(120, 120, 56, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(0, 245, 212, 0.9)';
+        ctx.strokeStyle = targetRing;
         ctx.lineWidth = 5;
         ctx.stroke();
 
@@ -1138,7 +1175,7 @@
         const r = 115 - phase * 59;
         ctx.beginPath();
         ctx.arc(120, 120, r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(255, 46, 99, ${0.3 + phase * 0.7})`;
+        ctx.strokeStyle = withAlpha(ink, 0.3 + phase * 0.7);
         ctx.lineWidth = 4;
         ctx.stroke();
 
@@ -1146,7 +1183,7 @@
         const pulse = 36 + (1 - phase) * 14;
         ctx.beginPath();
         ctx.arc(120, 120, pulse, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(139, 92, 246, 0.25)';
+        ctx.fillStyle = pulseFill;
         ctx.fill();
 
         rafId = requestAnimationFrame(loop);
@@ -1176,6 +1213,9 @@
        GAME 3: CATCH THE WRISTBANDS (45s)
        ========================================================================== */
     function startGame3(stage) {
+      const { lime, amber, danger } = getCanvasPalette();
+      const colors = { neon: lime, gold: amber, bad: danger };
+      const glows = { neon: withAlpha(lime, 0.2), gold: withAlpha(amber, 0.2), bad: withAlpha(danger, 0.2) };
       stage.innerHTML = `
         <div class="canvas-wrap">
           <canvas id="g3-canvas" tabindex="0" aria-label="Catcher. Tap, drag or press Left and Right to move. Catch ribbons and crowns."></canvas>
@@ -1258,19 +1298,18 @@
         if (spawnTimer <= 0) {
           spawnTimer = 0.55 + Math.random() * 0.35;
           const r = Math.random();
-          let type = 'neon', emoji = '🎗️', color = '#FF2E63', pts = 10;
-          if (r > 0.84) { type = 'gold'; emoji = '👑'; color = '#FFD60A'; pts = 25; }
+          let type = 'neon', emoji = '🎗️', pts = 10;
+          if (r > 0.84) { type = 'gold'; emoji = '👑'; pts = 25; }
           else if (r < 0.28) {
             type = 'bad';
             emoji = ['🌧️', '🪫', '🍾'][Math.floor(Math.random() * 3)];
-            color = '#FF4D6D';
             pts = -1;
           }
           items.push({
             x: 28 + Math.random() * (W - 56),
             y: -24,
             vy: 170 + Math.random() * 130,
-            type, emoji, color, pts
+            type, emoji, pts
           });
         }
 
@@ -1278,15 +1317,15 @@
 
         // Catcher
         const cy = H - 56;
-        ctx.fillStyle = 'rgba(0, 245, 212, 0.2)';
-        ctx.strokeStyle = '#00F5D4';
+        ctx.fillStyle = glows.neon;
+        ctx.strokeStyle = lime;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.roundRect(catcherX - catcherW / 2, cy, catcherW, 18, 9);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#00F5D4';
+        ctx.fillStyle = lime;
         ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1300,8 +1339,9 @@
           // Glow circle
           ctx.beginPath();
           ctx.arc(it.x, it.y, 19, 0, Math.PI * 2);
-          ctx.fillStyle = it.color + '33';
+          ctx.fillStyle = glows[it.type];
           ctx.fill();
+          ctx.fillStyle = colors[it.type];
           ctx.font = '24px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -1313,7 +1353,7 @@
               lives--;
               stage.querySelector('#g3-lives').textContent = `Lives: ${lives}`;
               AudioEngine.sfxBad();
-              spawnBurst(it.x, it.y, '#FF4D6D');
+              spawnBurst(it.x, it.y, danger);
               if (lives <= 0) {
                 finishGame(score, Math.max(10, Math.round(score / 8)), 'Out of lives!', score >= 100);
                 return;
@@ -1321,7 +1361,7 @@
             } else {
               score += it.pts;
               it.type === 'gold' ? AudioEngine.sfxGold() : AudioEngine.sfxGood();
-              spawnBurst(it.x, it.y, it.color);
+              spawnBurst(it.x, it.y, colors[it.type]);
             }
             setHUD(`${timeLeft}s`, score);
             items.splice(i, 1);
@@ -1376,7 +1416,7 @@
       stage.innerHTML = `
         <button class="canvas-wrap" aria-label="Drop a cup" style="width:100%;padding:0;border:0;background:transparent;">
           <canvas id="g4-canvas" aria-hidden="true"></canvas>
-          <span id="g4-height" role="status" style="position:absolute;top:8px;left:12px;font-size:13px;font-weight:700;color:var(--gold);">Cups: 1</span>
+          <span id="g4-height" role="status" style="position:absolute;top:8px;left:12px;font-size:13px;font-weight:700;color:var(--amber);">Cups: 1</span>
         </button>
       `;
       const wrap = stage.querySelector('.canvas-wrap');
@@ -1388,6 +1428,12 @@
       let timeLeft = 60;
       let score = 0;
       const CUP_W = 68, CUP_H = 44;
+      const { graphite, bg, lime, ink } = getCanvasPalette();
+      const cupFill = ctx.createLinearGradient(0, -CUP_H / 2, 0, CUP_H / 2);
+      cupFill.addColorStop(0, graphite);
+      cupFill.addColorStop(1, bg);
+      const platform = withAlpha(ink, 0.08);
+      const guide = withAlpha(ink, 0.2);
       const stack = [{ offset: 0 }]; // base cup
       let tiltAngle = 0;
       let swayPhase = 0;
@@ -1427,15 +1473,12 @@
         ctx.lineTo(CUP_W / 2 - 8, CUP_H / 2);
         ctx.lineTo(-CUP_W / 2 + 8, CUP_H / 2);
         ctx.closePath();
-        const grad = ctx.createLinearGradient(0, -CUP_H / 2, 0, CUP_H / 2);
-        grad.addColorStop(0, '#8B5CF6');
-        grad.addColorStop(1, '#FF2E63');
-        ctx.fillStyle = grad;
+        ctx.fillStyle = cupFill;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.strokeStyle = lime;
         ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = ink;
         ctx.font = '900 13px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1495,7 +1538,7 @@
         ctx.clearRect(0, 0, W, H);
 
         // Floor
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillStyle = platform;
         ctx.fillRect(0, H - 16, W, 16);
 
         // Draw tilted stack
@@ -1513,7 +1556,7 @@
         if (fallingCup) {
           drawCup(fallingCup.x, fallingCup.y);
         } else {
-          ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+          ctx.strokeStyle = guide;
           ctx.beginPath();
           ctx.moveTo(swingX, 0);
           ctx.lineTo(swingX, 42);
@@ -1548,10 +1591,12 @@
        GAME 5: FIND THE GOLD WRISTBAND (3 × 20s)
        ========================================================================== */
     function startGame5(stage) {
+      const { bg, ink, lime, amber } = getCanvasPalette();
+      const spotlight = withAlpha(ink, 0.08);
       const SCENES = [
-        { name: '1/3 · Sunset stage', bg: ['#1A0B2E', '#FF2E63', '#FFD60A'], sponsor: 'BP ENERGY', spots: [[90, 290], [275, 220], [180, 340], [310, 310]] },
-        { name: '2/3 · Food court', bg: ['#0B1B2E', '#00B4D8', '#00F5D4'], sponsor: 'FRESH BAR', spots: [[75, 210], [260, 175], [140, 320], [300, 275]] },
-        { name: '3/3 · Merch tent', bg: ['#120A24', '#8B5CF6', '#EC4899'], sponsor: 'BP MERCH', spots: [[110, 185], [240, 295], [70, 330], [295, 195]] }
+        { name: '1/3 · Sunset stage', bg: ['#10140c', '#28311a', lime], sponsor: 'BP ENERGY', spots: [[90, 290], [275, 220], [180, 340], [310, 310]] },
+        { name: '2/3 · Food court', bg: ['#111414', '#243033', ink], sponsor: 'FRESH BAR', spots: [[75, 210], [260, 175], [140, 320], [300, 275]] },
+        { name: '3/3 · Merch tent', bg: ['#16140f', '#352e1b', '#d5d0bd'], sponsor: 'BP MERCH', spots: [[110, 185], [240, 295], [70, 330], [295, 195]] }
       ];
 
       let sceneIdx = 0;
@@ -1564,7 +1609,7 @@
 
       stage.innerHTML = `
         <div style="padding:4px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span id="g5-scene-name" role="status" style="font-size:13px;font-weight:800;color:var(--gold);"></span>
+          <span id="g5-scene-name" role="status" style="font-size:13px;font-weight:800;color:var(--amber);"></span>
           <div role="group" aria-label="Zoom" style="display:flex;gap:4px;">
             ${[1, 2, 3].map(z => `<button class="pill g5-z" data-z="${z}" style="min-width:44px;min-height:44px;padding:4px;">${z}×</button>`).join('')}
           </div>
@@ -1597,24 +1642,24 @@
         const grad = ctx.createLinearGradient(0, 0, 0, H);
         grad.addColorStop(0, sc.bg[0]);
         grad.addColorStop(0.55, sc.bg[1]);
-        grad.addColorStop(1, '#090912');
+        grad.addColorStop(1, bg);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, W, H);
 
         // Stage / Tents / Structures
-        ctx.fillStyle = 'rgba(10,10,18,0.85)';
+        ctx.fillStyle = bg;
         ctx.fillRect(40, 120, 280, 120);
         // Sponsor Banner
         ctx.fillStyle = sc.bg[2];
         ctx.fillRect(110, 130, 140, 24);
-        ctx.fillStyle = '#0A0A12';
+        ctx.fillStyle = bg;
         ctx.font = '900 12px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(sc.sponsor, 180, 146);
 
         // Light beams
+        ctx.fillStyle = spotlight;
         for (let i = 0; i < 5; i++) {
-          ctx.fillStyle = 'rgba(255,255,255,0.08)';
           ctx.beginPath();
           ctx.moveTo(60 + i * 60, 120);
           ctx.lineTo(20 + i * 75, 0);
@@ -1628,7 +1673,7 @@
           const y = 245 + row * 28;
           for (let col = 0; col < 14; col++) {
             const x = 15 + col * 26 + (row % 2) * 10;
-            ctx.fillStyle = `hsl(${(col * 37 + row * 50 + sceneIdx * 90) % 360}, 35%, ${14 + row * 3}%)`;
+            ctx.fillStyle = `hsl(${(col * 37 + row * 50 + sceneIdx * 90) % 360}, 10%, ${14 + row * 3}%)`;
             ctx.beginPath();
             ctx.arc(x, y, 10, 0, Math.PI * 2);
             ctx.fill();
@@ -1640,12 +1685,12 @@
         ctx.save();
         ctx.translate(target.x, target.y);
         ctx.rotate(-0.35);
-        ctx.fillStyle = '#FFD60A';
+        ctx.fillStyle = amber;
         ctx.fillRect(-10, -4, 20, 8);
         ctx.strokeStyle = '#FFF7B2';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(-10, -4, 20, 8);
-        ctx.fillStyle = '#0A0A12';
+        ctx.fillStyle = bg;
         ctx.font = 'bold 6px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('BP', 0, 2);
@@ -1657,7 +1702,7 @@
           const y = H / 2 + panY + (cursorY - H / 2) * zoom;
           ctx.beginPath();
           ctx.arc(x, y, 16, 0, Math.PI * 2);
-          ctx.strokeStyle = '#000';
+          ctx.strokeStyle = bg;
           ctx.lineWidth = 5;
           ctx.stroke();
           ctx.strokeStyle = '#fff';
@@ -1683,8 +1728,8 @@
         zoomButtons.forEach(btn => {
           const selected = Number(btn.dataset.z) === zoom;
           btn.setAttribute('aria-pressed', selected);
-          btn.style.background = selected ? 'var(--cyan)' : '';
-          btn.style.color = selected ? '#041A17' : '';
+          btn.style.background = selected ? 'var(--lime)' : '';
+          btn.style.color = selected ? 'var(--bg)' : '';
           btn.style.textDecoration = selected ? 'underline' : '';
         });
         if (keyboard) focusCursor();
@@ -1858,7 +1903,7 @@
       function setTurn(ready) {
         accepting = ready;
         padEls.forEach(btn => btn.setAttribute('aria-disabled', !ready));
-        statusEl.style.color = ready ? 'var(--cyan)' : 'var(--gold)';
+        statusEl.style.color = ready ? 'var(--lime)' : 'var(--amber)';
         statusEl.textContent = ready ? 'Your turn' : 'Watch the pattern';
       }
 
@@ -1950,7 +1995,7 @@
       stage.innerHTML = `
         <div class="game-pad">
           <div style="text-align:center;">
-            <span class="pill" id="g7-streak" role="status" style="color:var(--gold);">Streak: 0</span>
+            <span class="pill" id="g7-streak" role="status" style="color:var(--amber);">Streak: 0</span>
           </div>
           <div class="emoji-stage" id="g7-emoji" aria-live="polite"></div>
           <div class="quiz-options" id="g7-opts">${'<button class="quiz-btn"></button>'.repeat(4)}</div>
@@ -2013,6 +2058,9 @@
        GAME 8: TRACE THE LOGO (10s)
        ========================================================================== */
     function startGame8(stage) {
+      const { ink, amber, lime } = getCanvasPalette();
+      const guideColor = withAlpha(ink, 0.22);
+      const hintColor = withAlpha(amber, 0.7);
       stage.innerHTML = `
         <div class="canvas-wrap">
           <canvas id="g8-canvas" tabindex="0" aria-label="Trace BP. Drag from Start or press Space or Enter to start, move with the arrows and press again to finish."></canvas>
@@ -2066,7 +2114,7 @@
         ctx.save();
         ctx.beginPath();
         guidePts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.strokeStyle = guideColor;
         ctx.lineWidth = 10;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -2078,15 +2126,15 @@
           const hIdx = Math.floor(hintPhase) % guidePts.length;
           ctx.beginPath();
           ctx.arc(guidePts[hIdx].x, guidePts[hIdx].y, 6, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(0, 245, 212, 0.7)';
+          ctx.fillStyle = hintColor;
           ctx.fill();
         }
 
         ctx.beginPath();
         ctx.arc(guidePts[0].x, guidePts[0].y, 12, 0, Math.PI * 2);
-        ctx.fillStyle = '#00F5D4';
+        ctx.fillStyle = amber;
         ctx.fill();
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = ink;
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -2096,11 +2144,11 @@
         if (userPts.length > 1) {
           ctx.beginPath();
           userPts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-          ctx.strokeStyle = '#FF2E63';
+          ctx.strokeStyle = lime;
           ctx.lineWidth = 8;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-          ctx.shadowColor = '#FF2E63';
+          ctx.shadowColor = lime;
           ctx.shadowBlur = 14;
           ctx.stroke();
           ctx.shadowBlur = 0;
@@ -2269,10 +2317,12 @@
           }
           .g11 .lights { display:grid; grid-template:repeat(3,minmax(44px,1fr)) / repeat(3,minmax(44px,1fr)); gap:6px; }
           .g11 .lights button {
-            position:relative; border:1px solid #536069; background:#10181c; color:#aab7bf;
+            position:relative; border:1px solid var(--border-strong); background:var(--graphite); color:var(--ink);
             border-radius:var(--r); font-size:12px; font-weight:800;
           }
-          .g11 .lights button[aria-pressed=true] { border-color:#ffdc67; color:#ffe78d; background:#2b230f; }
+          .g11 .lights button[aria-pressed=true] {
+            border-color:var(--lime); color:var(--lime); background:color-mix(in srgb, var(--lime) 12%, var(--surface));
+          }
           .g11 .lights button[aria-pressed=false] .beam { display:none; }
           .g11 .lights svg { position:absolute; inset:0; width:100%; height:100%; }
           .g11 .lights span { position:absolute; top:4px; left:6px; }
@@ -2290,12 +2340,12 @@
                 <button aria-label="Light ${i + 1}" data-light="${i}">
                   <svg viewBox="0 0 96 84" aria-hidden="true">
                     <path d="M25 10h46M33 10v17l15 7 15-7V10" fill="none" stroke="currentColor" stroke-width="3"/>
-                    <path d="M39 14h18l5 17H34z" fill="#060b0e" stroke="currentColor" stroke-width="3"/>
+                    <path d="M39 14h18l5 17H34z" fill="var(--bg)" stroke="currentColor" stroke-width="3"/>
                     <path d="M35 36h26" stroke="currentColor" stroke-width="3"/>
                     <g class="beam">
-                      <path d="M36 39h24l21 32H15z" fill="#ffc400" opacity=".55"/>
-                      <path d="M41 39h14l9 32H32z" fill="#ffe987"/>
-                      <ellipse cx="48" cy="71" rx="33" ry="5" fill="#fff5bf"/>
+                      <path d="M36 39h24l21 32H15z" fill="var(--lime)" opacity=".55"/>
+                      <path d="M41 39h14l9 32H32z" fill="var(--ink)"/>
+                      <ellipse cx="48" cy="71" rx="33" ry="5" fill="var(--ink)"/>
                     </g>
                   </svg>
                   <span aria-hidden="true">${i + 1}</span>
@@ -2391,11 +2441,11 @@
           .g12 .progress, .g12 .tools { display:flex; justify-content:space-between; align-items:center; gap:6px; }
           .g12 .lanes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
           .g12 .lane {
-            --lane:#6beaff; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly;
+            --lane:var(--lime); display:flex; flex-direction:column; align-items:center; justify-content:space-evenly;
             min-width:0; border:1px solid var(--lane); border-radius:var(--r);
-            background:#101617; color:var(--ink); font-size:14px; font-weight:700;
+            background:var(--graphite); color:var(--ink); font-size:14px; font-weight:700;
           }
-          .g12 .lane + .lane { --lane:#ffcc58; background:#19150d; }
+          .g12 .lane + .lane { --lane:var(--amber); }
           .g12 .lane:disabled { opacity:1; cursor:default; }
           .g12 .lane strong { color:var(--lane); font:400 clamp(24px,13cqh,48px)/1 var(--display); }
           .g12 .lane b { background:var(--lane); color:#000; padding:4px 8px; border-radius:var(--r); }
@@ -2551,12 +2601,12 @@
         const opponentTag = twoPlayer ? 'button' : 'div';
         stage.innerHTML = `
           <div class="split-arena">
-            <${opponentTag} class="split-zone" id="g9-p2" style="background:rgba(255,46,99,0.18);${twoPlayer ? 'transform:rotate(180deg);' : ''}">
+            <${opponentTag} class="split-zone" id="g9-p2" style="${twoPlayer ? 'transform:rotate(180deg);' : ''}">
               <span>${twoPlayer ? 'Player 2 · Tap or L' : 'Simulated bot'}</span>
               <span id="g9-p2-c" style="font-size:14px;">0 taps</span>
             </${opponentTag}>
             <div class="tug-bar-wrap"><div class="tug-fill" id="g9-bar"></div></div>
-            <button class="split-zone" id="g9-p1" style="background:rgba(0,245,212,0.16);">
+            <button class="split-zone" id="g9-p1">
               <span>${twoPlayer ? 'Player 1 · Tap or A' : 'Tap to beat the bot'}</span>
               <span id="g9-p1-c" style="font-size:14px;">0 taps</span>
             </button>
@@ -2627,11 +2677,11 @@
         stage.innerHTML = `
           <div class="game-pad" style="justify-content:space-evenly;text-align:center;">
             <div style="display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap;">
-              <span class="pill" style="color:var(--cyan);">You: <span id="rps-p">0</span></span>
-              <span class="pill" style="color:var(--gold);">Bot: <span id="rps-o">0</span></span>
+              <span class="pill" style="color:var(--lime);">You: <span id="rps-p">0</span></span>
+              <span class="pill" style="color:var(--amber);">Bot: <span id="rps-o">0</span></span>
             </div>
-            <div id="rps-arena" style="padding:12px;background:var(--bg-card);border:1px solid var(--border);">You vs. a simulated bot</div>
-            <div id="rps-msg" role="status" style="font-size:15px;font-weight:800;color:var(--gold);">First to two wins</div>
+            <div id="rps-arena" style="padding:12px;background:var(--surface);border:1px solid var(--rule);">You vs. a simulated bot</div>
+            <div id="rps-msg" role="status" style="font-size:15px;font-weight:800;color:var(--amber);">First to two wins</div>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
               ${CHOICES.map(c => `<button class="btn-secondary rps-btn" data-id="${c.id}" style="display:flex;flex-direction:column;align-items:center;padding:8px 2px;font-size:12px;"><span aria-hidden="true" style="font-size:24px;">${c.icon}</span>${c.name}</button>`).join('')}
             </div>
@@ -2682,6 +2732,9 @@
        GAME 10: SINGING QUEUE (60s, 120 BPM)
        ========================================================================== */
     function startGame10(stage) {
+      const { lime, ink } = getCanvasPalette();
+      const crowdInk = withAlpha(ink, 0.35);
+      const crowdLime = withAlpha(lime, 0.45);
       const BEAT_MS = 500; // 120 BPM synced to wall clock Date.now()
       let timeLeft = 60;
       let progress = 0; // 0..100 collective bar
@@ -2695,16 +2748,16 @@
       stage.innerHTML = `
         <div class="game-pad" style="justify-content:space-between;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-            <span class="pill" id="g10-crowd" style="color:var(--cyan);">Simulated crowd: ${crowdCount}</span>
-            <span class="pill" id="g10-sync" style="color:var(--gold);">Sync: —</span>
+            <span class="pill" id="g10-crowd">Simulated crowd: ${crowdCount}</span>
+            <span class="pill" id="g10-sync" style="color:var(--amber);">Sync: —</span>
           </div>
-          <div style="background:var(--bg-card);border:1px solid var(--border);padding:12px;">
+          <div style="background:var(--surface);border:1px solid var(--rule);padding:12px;">
             <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;margin-bottom:6px;">
               <span>Demo goal: water for everyone</span>
-              <span id="g10-pct" style="color:var(--cyan);">0%</span>
+              <span id="g10-pct" style="color:var(--lime);">0%</span>
             </div>
-            <div style="height:12px;background:rgba(255,255,255,0.08);overflow:hidden;">
-              <div id="g10-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--magenta),var(--cyan));"></div>
+            <div style="height:12px;background:var(--graphite);overflow:hidden;">
+              <div id="g10-bar" style="height:100%;width:0%;background:var(--lime);"></div>
             </div>
           </div>
           <div style="position:relative;flex:1;min-height:80px;">
@@ -2772,21 +2825,21 @@
         const r = 24 + phase * 76;
         ctx.beginPath();
         ctx.arc(160, 95, r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(0, 245, 212, ${1 - phase})`;
+        ctx.strokeStyle = withAlpha(lime, 1 - phase);
         ctx.lineWidth = 4;
         ctx.stroke();
 
         // Crowd wave bars
         for (let i = 0; i < 16; i++) {
           const h = 40 + Math.sin((reducedMotion ? 0 : phase * Math.PI * 2) + i * 0.5) * 22;
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,46,99,0.65)' : 'rgba(139,92,246,0.65)';
+          ctx.fillStyle = i % 2 === 0 ? crowdInk : crowdLime;
           ctx.fillRect(18 + i * 18, 175 - h, 10, h);
         }
 
         // Core beat circle
         ctx.beginPath();
         ctx.arc(160, 95, 22 + (1 - phase) * 8, 0, Math.PI * 2);
-        ctx.fillStyle = '#00F5D4';
+        ctx.fillStyle = lime;
         ctx.fill();
 
         rafId = requestAnimationFrame(loop);
