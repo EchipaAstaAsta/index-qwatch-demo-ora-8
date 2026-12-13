@@ -28,9 +28,14 @@ waitForPort = 5000
 localPort = 5000
 externalPort = 80
 
+[[ports]]
+localPort = 5001
+externalPort = 3000
+
 [deployment]
 deploymentTarget = "autoscale"
-run = ["bash", "-lc", "QWATCH_PUBLIC_DEMO=1 PORT=5000 node camera-plugin/server.js"]
+run = ["bash", "-c", "QWATCH_PUBLIC_DEMO=1 PORT=5000 npm start"]
 
 [nix]
 channel = "stable-25_05"
+packages = ["nodejs_24"]
